@@ -1005,8 +1005,8 @@ export function MainLayout() {
   return (
     <div
       className={`app-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''} ${
-        arrivingFromLogin ? 'app-shell--arriving' : ''
-      }`}
+        sidebarOpen ? 'sidebar-is-open' : ''
+      } ${arrivingFromLogin ? 'app-shell--arriving' : ''}`}
     >
       <header className="main-header" ref={headerRef}>
         <button
