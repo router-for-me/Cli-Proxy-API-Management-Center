@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
+import { keepInViewport } from '@/components/ui/keepInViewport';
 import { getModelPickerView } from '../resourceView';
 import type { ProviderSortBy, SortDir } from '../types';
 import styles from './ResourceToolbar.module.scss';
@@ -165,6 +166,7 @@ export function ResourceToolbar({
           <div
             id={popoverId}
             className={styles.popover}
+            ref={keepInViewport}
             role="dialog"
             aria-label={t('providersPage.toolbar.filter.allModels')}
           >
