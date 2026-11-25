@@ -12,7 +12,7 @@ import {
   useThemeStore,
 } from '@/stores';
 import { apiClient, configApi, versionApi } from '@/services/api';
-import { useApiKeysForModels } from '@/hooks/useApiKeysForModels';
+import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { formatDateTimeValue } from '@/utils/format';
 import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
@@ -107,7 +107,7 @@ export function SystemPage() {
     return resolvedTheme === 'dark' ? iconEntry.dark : iconEntry.light;
   };
 
-  const resolveApiKeysForModels = useApiKeysForModels();
+  const resolveApiKey = useApiKeyForModels();
 
   const fetchModels = async ({ forceRefresh = false }: { forceRefresh?: boolean } = {}) => {
     if (auth.connectionStatus !== 'connected') {
@@ -123,11 +123,12 @@ export function SystemPage() {
       return;
     }
 
+    // A logout or connection switch mid-request must not paint the old backend's result.
+    const revision = apiClient.getConnectionRevision();
     setModelStatus({ type: 'muted', message: t('system_info.models_loading') });
     try {
-      const apiKeys = await resolveApiKeysForModels({ force: forceRefresh });
-      const primaryKey = apiKeys[0];
-      const list = await fetchModelsFromStore(auth.apiBase, primaryKey, forceRefresh);
+      const list = await fetchModelsFromStore(auth.apiBase, resolveApiKey, forceRefresh);
+      if (revision !== apiClient.getConnectionRevision()) return;
       const hasModels = list.length > 0;
       setModelStatus({
         // An empty list is a plain fact, not an alert: it renders once as meta text.
@@ -137,6 +138,7 @@ export function SystemPage() {
           : t('system_info.models_empty'),
       });
     } catch (err: unknown) {
+      if (revision !== apiClient.getConnectionRevision()) return;
       const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
       const suffix = message ? `: ${message}` : '';
       const text = `${t('system_info.models_error')}${suffix}`;
