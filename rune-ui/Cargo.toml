@@ -1,0 +1,102 @@
+[package]
+name = "cpamc-ui"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "CLI Proxy API Management Center rewritten in Rust on the Rune GPU UI framework (native + WebGPU/WASM)."
+publish = false
+# Rune at this rev pins toolchain 1.99.1 (its rust-toolchain.toml).
+rust-version = "1.99"
+
+# Standalone workspace: Rune's `[patch.crates-io]` block only applies at a workspace root, and the
+# React project around this folder has no Cargo workspace.
+[workspace]
+
+[lib]
+name = "cpamc_ui"
+path = "src/lib.rs"
+# `cdylib` for the wasm-bindgen web build (web/build-web.sh), `rlib` for the native binary and tests.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "cpamc-ui"
+path = "src/main.rs"
+
+[features]
+default = []
+# Let Rune fall back to WebGL2 on browsers without WebGPU (bigger wasm). Off by default: the web
+# page detects WebGPU itself and otherwise lets Rune run on its CPU canvas.
+webgl = ["rune/webgl"]
+
+[dependencies]
+# Rune: GPU UI framework + component kit, pinned to one `dev` rev (README "Add it").
+rune = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+rune-kit = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217", default-features = false }
+
+# Shared by the UI and the Management API layer (src/api/*).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml = "0.9"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde", "wasmbind"] }
+thiserror = "2"
+base64 = "0.22"
+urlencoding = "2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# Versions match Rune's Cargo.lock at the pinned rev (wasm-bindgen 0.2.129); the wasm-bindgen CLI
+# used by web/build-web.sh must be exactly this version.
+wasm-bindgen = "=0.2.129"
+wasm-bindgen-futures = "0.4.79"
+js-sys = "0.3.106"
+web-sys = { version = "0.3.106", features = [
+    "Window",
+    "Location",
+    "Storage",
+    "Response",
+    "Request",
+    "RequestInit",
+    "RequestMode",
+    "Headers",
+    "Blob",
+    "BlobPropertyBag",
+    "Url",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlAnchorElement",
+    "HtmlInputElement",
+    "File",
+    "FileList",
+    "FileReader",
+    "Clipboard",
+    "Navigator",
+    "Performance",
+    "console",
+] }
+console_error_panic_hook = "0.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+
+# Cargo does not inherit `[patch.crates-io]` from a dependency: this list is copied from Rune's
+# workspace Cargo.toml at the pinned rev and must move with it (same URL, same rev).
+[patch.crates-io]
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+winit = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "7e4730f0559b16639bad57ebc3eb5d2bf8b58217" }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 16
+incremental = true

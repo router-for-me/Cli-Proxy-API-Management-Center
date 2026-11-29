@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CLI Proxy API Management Center">
+  <defs>
+    <linearGradient id="cpamc-tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#143f8a"/>
+      <stop offset="0.5" stop-color="#061636"/>
+      <stop offset="1" stop-color="#030a1a"/>
+    </linearGradient>
+    <radialGradient id="cpamc-core" cx="0.49" cy="0.5" r="0.55">
+      <stop offset="0" stop-color="#2f82e6" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#2f82e6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cpamc-ring" x1="0.1" y1="0.05" x2="0.85" y2="0.95">
+      <stop offset="0" stop-color="#edf5ff"/>
+      <stop offset="0.4" stop-color="#7cc0ff"/>
+      <stop offset="1" stop-color="#2f82e6"/>
+    </linearGradient>
+    <linearGradient id="cpamc-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.38"/>
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#7cc0ff" stop-opacity="0.2"/>
+    </linearGradient>
+    <pattern id="cpamc-dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="1.7" fill="#7cc0ff"/>
+    </pattern>
+    <radialGradient id="cpamc-dotfade" cx="0.5" cy="0.5" r="0.62">
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.55"/>
+    </radialGradient>
+    <mask id="cpamc-dotmask">
+      <rect width="512" height="512" fill="url(#cpamc-dotfade)"/>
+    </mask>
+    <filter id="cpamc-halo" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12" result="blur"/>
+      <feFlood flood-color="#2f82e6" flood-opacity="0.75"/>
+      <feComposite in2="blur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="cpamc-spark" x="-150%" y="-80%" width="400%" height="260%">
+      <feGaussianBlur stdDeviation="15" result="blur"/>
+      <feFlood flood-color="#7cc0ff"/>
+      <feComposite in2="blur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- tile -->
+  <rect width="512" height="512" rx="116" fill="url(#cpamc-tile)"/>
+  <rect width="512" height="512" rx="116" fill="url(#cpamc-core)"/>
+  <rect width="512" height="512" rx="116" fill="url(#cpamc-dots)" mask="url(#cpamc-dotmask)"/>
+  <rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="url(#cpamc-rim)" stroke-width="6"/>
+
+  <!-- gateway ring: every client call enters one loop -->
+  <circle cx="250" cy="256" r="125" fill="#030a1a" opacity="0.45"/>
+  <path d="M360.2 160.2A146 146 0 1 0 360.2 351.8" fill="none" stroke="url(#cpamc-ring)" stroke-width="42" stroke-linecap="round" filter="url(#cpamc-halo)"/>
+
+  <!-- prompt chevron: the CLI, pointing out through the gate -->
+  <path d="M212 192l68 64-68 64" fill="none" stroke="#edf5ff" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- cursor: the live request leaving for a provider -->
+  <rect x="377" y="212" width="38" height="88" rx="13" fill="#ffffff" filter="url(#cpamc-spark)"/>
+</svg>

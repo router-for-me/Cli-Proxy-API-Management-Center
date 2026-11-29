@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<title>CLI Proxy API Management Center</title>
+<link rel="icon" type="image/svg+xml" id="cpamc-favicon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 role=%22img%22 aria-label=%22CLI Proxy API Management Center%22%3E%3Cdefs%3E%3ClinearGradient id=%22cpamc-tile%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22#143f8a%22/%3E%3Cstop offset=%220.5%22 stop-color=%22#061636%22/%3E%3Cstop offset=%221%22 stop-color=%22#030a1a%22/%3E%3C/linearGradient%3E%3CradialGradient id=%22cpamc-core%22 cx=%220.49%22 cy=%220.5%22 r=%220.55%22%3E%3Cstop offset=%220%22 stop-color=%22#2f82e6%22 stop-opacity=%220.6%22/%3E%3Cstop offset=%221%22 stop-color=%22#2f82e6%22 stop-opacity=%220%22/%3E%3C/radialGradient%3E%3ClinearGradient id=%22cpamc-ring%22 x1=%220.1%22 y1=%220.05%22 x2=%220.85%22 y2=%220.95%22%3E%3Cstop offset=%220%22 stop-color=%22#edf5ff%22/%3E%3Cstop offset=%220.4%22 stop-color=%22#7cc0ff%22/%3E%3Cstop offset=%221%22 stop-color=%22#2f82e6%22/%3E%3C/linearGradient%3E%3ClinearGradient id=%22cpamc-rim%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22#ffffff%22 stop-opacity=%220.38%22/%3E%3Cstop offset=%220.5%22 stop-color=%22#ffffff%22 stop-opacity=%220.03%22/%3E%3Cstop offset=%221%22 stop-color=%22#7cc0ff%22 stop-opacity=%220.2%22/%3E%3C/linearGradient%3E%3Cpattern id=%22cpamc-dots%22 width=%2228%22 height=%2228%22 patternUnits=%22userSpaceOnUse%22%3E%3Ccircle cx=%2214%22 cy=%2214%22 r=%221.7%22 fill=%22#7cc0ff%22/%3E%3C/pattern%3E%3CradialGradient id=%22cpamc-dotfade%22 cx=%220.5%22 cy=%220.5%22 r=%220.62%22%3E%3Cstop offset=%220.55%22 stop-color=%22#fff%22 stop-opacity=%220%22/%3E%3Cstop offset=%221%22 stop-color=%22#fff%22 stop-opacity=%220.55%22/%3E%3C/radialGradient%3E%3Cmask id=%22cpamc-dotmask%22%3E%3Crect width=%22512%22 height=%22512%22 fill=%22url(#cpamc-dotfade)%22/%3E%3C/mask%3E%3Cfilter id=%22cpamc-halo%22 x=%22-30%25%22 y=%22-30%25%22 width=%22160%25%22 height=%22160%25%22%3E%3CfeGaussianBlur stdDeviation=%2212%22 result=%22blur%22/%3E%3CfeFlood flood-color=%22#2f82e6%22 flood-opacity=%220.75%22/%3E%3CfeComposite in2=%22blur%22 operator=%22in%22/%3E%3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode in=%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3Cfilter id=%22cpamc-spark%22 x=%22-150%25%22 y=%22-80%25%22 width=%22400%25%22 height=%22260%25%22%3E%3CfeGaussianBlur stdDeviation=%2215%22 result=%22blur%22/%3E%3CfeFlood flood-color=%22#7cc0ff%22/%3E%3CfeComposite in2=%22blur%22 operator=%22in%22/%3E%3CfeMerge%3E%3CfeMergeNode/%3E%3CfeMergeNode/%3E%3CfeMergeNode in=%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3C/defs%3E%3Crect width=%22512%22 height=%22512%22 rx=%22116%22 fill=%22url(#cpamc-tile)%22/%3E%3Crect width=%22512%22 height=%22512%22 rx=%22116%22 fill=%22url(#cpamc-core)%22/%3E%3Crect width=%22512%22 height=%22512%22 rx=%22116%22 fill=%22url(#cpamc-dots)%22 mask=%22url(#cpamc-dotmask)%22/%3E%3Crect x=%223%22 y=%223%22 width=%22506%22 height=%22506%22 rx=%22113%22 fill=%22none%22 stroke=%22url(#cpamc-rim)%22 stroke-width=%226%22/%3E%3Ccircle cx=%22250%22 cy=%22256%22 r=%22125%22 fill=%22#030a1a%22 opacity=%220.45%22/%3E%3Cpath d=%22M360.2 160.2A146 146 0 1 0 360.2 351.8%22 fill=%22none%22 stroke=%22url(#cpamc-ring)%22 stroke-width=%2242%22 stroke-linecap=%22round%22 filter=%22url(#cpamc-halo)%22/%3E%3Cpath d=%22M212 192l68 64-68 64%22 fill=%22none%22 stroke=%22#edf5ff%22 stroke-width=%2242%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3Crect x=%22377%22 y=%22212%22 width=%2238%22 height=%2288%22 rx=%2213%22 fill=%22#ffffff%22 filter=%22url(#cpamc-spark)%22/%3E%3C/svg%3E">
+<style>
+  :root {
+    --page: #0d0f12; --surface: #14171d; --raised: #1a1d24; --border: #262a33;
+    --text: #e7e9ee; --muted: #9aa1ad; --faint: #6b7280; --accent: #5b8cff; --warn: #fbbf24;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --page: #f5f6f8; --surface: #ffffff; --raised: #f0f2f5; --border: #e2e5ea;
+      --text: #111318; --muted: #5b6270; --faint: #8a909c; --accent: #2f6bff; --warn: #d97706;
+    }
+  }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden; overscroll-behavior: none;
+    touch-action: none; background: var(--page); color: var(--text);
+    font: 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  #boot {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    padding: 16px; box-sizing: border-box; z-index: 10;
+  }
+  #boot[hidden] { display: none; }
+  .card {
+    width: min(460px, 100%); box-sizing: border-box; padding: 24px; border-radius: 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .mark { width: 40px; height: 40px; flex: none; filter: drop-shadow(0 6px 16px rgb(20 63 138 / 0.45)); }
+  .mark svg { display: block; width: 100%; height: 100%; }
+  .brand b { display: block; font-size: 15px; }
+  .brand span { color: var(--faint); font-size: 12px; }
+  /* Boot-card element styles stay inside #boot: Rune mirrors its accessibility tree into real
+     DOM (<h1>, <p>, <button>…) over the canvas, and unscoped rules would paint on it (e.g. the
+     warning dot that used to sit over the "C" of the login heading). */
+  .status { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .spinner {
+    width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--border);
+    border-top-color: var(--accent); animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  #boot h1 { font-size: 15px; margin: 0 0 6px; display: flex; gap: 8px; align-items: center; }
+  #boot h1::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+  #boot p { margin: 0 0 10px; color: var(--muted); }
+  #boot ul { margin: 0 0 14px; padding-left: 18px; color: var(--muted); }
+  #boot li { margin: 3px 0; }
+  #boot code {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--raised);
+    border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; color: var(--text);
+  }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  #boot button {
+    font: inherit; font-weight: 500; height: 32px; padding: 0 14px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--raised); color: var(--text); cursor: pointer;
+  }
+  #boot button.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  #boot button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .detail { margin-top: 12px; color: var(--faint); font-size: 12px; word-break: break-word; }
+  #banner {
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 20;
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; color: var(--muted);
+    background: var(--surface); border: 1px solid var(--border);
+  }
+  #banner[hidden] { display: none; }
+</style>
+</head>
+<body>
+<div id="boot" role="status" aria-live="polite">
+  <div class="card">
+    <div class="brand"><div class="mark"><!-- cpamc:icon:start --><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="cpamc-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#143f8a"/><stop offset="0.5" stop-color="#061636"/><stop offset="1" stop-color="#030a1a"/></linearGradient><radialGradient id="cpamc-core" cx="0.49" cy="0.5" r="0.55"><stop offset="0" stop-color="#2f82e6" stop-opacity="0.6"/><stop offset="1" stop-color="#2f82e6" stop-opacity="0"/></radialGradient><linearGradient id="cpamc-ring" x1="0.1" y1="0.05" x2="0.85" y2="0.95"><stop offset="0" stop-color="#edf5ff"/><stop offset="0.4" stop-color="#7cc0ff"/><stop offset="1" stop-color="#2f82e6"/></linearGradient><linearGradient id="cpamc-rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.38"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0.03"/><stop offset="1" stop-color="#7cc0ff" stop-opacity="0.2"/></linearGradient><pattern id="cpamc-dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="14" cy="14" r="1.7" fill="#7cc0ff"/></pattern><radialGradient id="cpamc-dotfade" cx="0.5" cy="0.5" r="0.62"><stop offset="0.55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0.55"/></radialGradient><mask id="cpamc-dotmask"><rect width="512" height="512" fill="url(#cpamc-dotfade)"/></mask><filter id="cpamc-halo" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="12" result="blur"/><feFlood flood-color="#2f82e6" flood-opacity="0.75"/><feComposite in2="blur" operator="in"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="cpamc-spark" x="-150%" y="-80%" width="400%" height="260%"><feGaussianBlur stdDeviation="15" result="blur"/><feFlood flood-color="#7cc0ff"/><feComposite in2="blur" operator="in"/><feMerge><feMergeNode/><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><rect width="512" height="512" rx="116" fill="url(#cpamc-tile)"/><rect width="512" height="512" rx="116" fill="url(#cpamc-core)"/><rect width="512" height="512" rx="116" fill="url(#cpamc-dots)" mask="url(#cpamc-dotmask)"/><rect x="3" y="3" width="506" height="506" rx="113" fill="none" stroke="url(#cpamc-rim)" stroke-width="6"/><circle cx="250" cy="256" r="125" fill="#030a1a" opacity="0.45"/><path d="M360.2 160.2A146 146 0 1 0 360.2 351.8" fill="none" stroke="url(#cpamc-ring)" stroke-width="42" stroke-linecap="round" filter="url(#cpamc-halo)"/><path d="M212 192l68 64-68 64" fill="none" stroke="#edf5ff" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/><rect x="377" y="212" width="38" height="88" rx="13" fill="#ffffff" filter="url(#cpamc-spark)"/></svg><!-- cpamc:icon:end --></div><div><b>CLI Proxy API</b><span>Management Center · rune · WebGPU</span></div></div>
+    <div id="boot-body" class="status"><div class="spinner" aria-hidden="true"></div><span id="boot-text">Checking WebGPU…</span></div>
+  </div>
+</div>
+<div id="banner" hidden></div>
+<script type="module">
+// CPAMC web bootstrap: detect WebGPU, explain clearly when it's missing, then start the Rune
+// app. `loadApp()` is replaced in the single-file management.html build (web/build-web.sh).
+const boot = document.getElementById('boot');
+const bootBody = document.getElementById('boot-body');
+const bootText = document.getElementById('boot-text');
+const banner = document.getElementById('banner');
+
+/* cpamc:loader:start */
+async function loadApp() {
+  const { default: init } = await import('./app.js');
+  await init();
+}
+/* cpamc:loader:end */
+
+async function probeWebGPU() {
+  if (!window.isSecureContext) {
+    return { ok: false, reason: 'insecure', detail: `This page is served over ${location.protocol} from ${location.host || 'a file'}; WebGPU requires HTTPS or localhost.` };
+  }
+  if (!('gpu' in navigator) || !navigator.gpu) {
+    return { ok: false, reason: 'missing', detail: 'navigator.gpu is undefined in this browser.' };
+  }
+  try {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (!adapter) {
+      return { ok: false, reason: 'adapter', detail: 'navigator.gpu.requestAdapter() returned null (GPU blocklisted, disabled, or unavailable).' };
+    }
+    const info = adapter.info || {};
+    return { ok: true, detail: [info.vendor, info.architecture, info.description].filter(Boolean).join(' · ') };
+  } catch (error) {
+    return { ok: false, reason: 'adapter', detail: `requestAdapter() failed: ${error}` };
+  }
+}
+
+function showDiagnostic(probe) {
+  const reasons = {
+    insecure: 'WebGPU needs a secure context',
+    missing: 'This browser does not support WebGPU',
+    adapter: 'No usable GPU adapter',
+  };
+  bootBody.className = '';
+  bootBody.innerHTML = `
+    <h1>${reasons[probe.reason] || 'WebGPU unavailable'}</h1>
+    <p>The Management Center renders with WebGPU. To use it at full speed:</p>
+    <ul>
+      <li>Use a current Chrome or Edge (113+), Safari 26+, or Firefox 141+ (Windows) / Nightly.</li>
+      <li>Open it over <code>https://</code> or on <code>localhost</code>.</li>
+      <li>Make sure hardware acceleration is on (<code>chrome://gpu</code>, <code>about:support</code>).</li>
+    </ul>
+    <p>You can continue anyway; rendering falls back to the CPU and may be slower.</p>
+    <div class="actions">
+      <button class="primary" id="continue">Continue without WebGPU</button>
+      <button id="retry">Retry</button>
+    </div>
+    <div class="detail">${escapeHtml(probe.detail || '')}</div>`;
+  document.getElementById('continue').onclick = () => start(true);
+  document.getElementById('retry').onclick = () => location.reload();
+  document.getElementById('continue').focus();
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function showError(error) {
+  bootBody.className = '';
+  bootBody.innerHTML = `<h1>The app failed to start</h1><p>Reload to try again. If it keeps failing, check the browser console.</p>
+    <div class="actions"><button class="primary" id="retry">Reload</button></div><div class="detail">${escapeHtml(error)}</div>`;
+  document.getElementById('retry').onclick = () => location.reload();
+  console.error(error);
+}
+
+document.addEventListener('runegpufallback', (event) => {
+  const { stage, reason } = event.detail || {};
+  banner.textContent = 'GPU unavailable — rendering on the CPU';
+  banner.title = `${stage || ''} ${reason || ''}`.trim();
+  banner.hidden = false;
+  console.warn('Rune GPU fallback', event.detail);
+});
+
+async function start(withoutGpu) {
+  bootBody.className = 'status';
+  bootBody.innerHTML = '<div class="spinner" aria-hidden="true"></div><span>Loading Management Center…</span>';
+  if (withoutGpu) {
+    banner.textContent = 'WebGPU unavailable — rendering on the CPU';
+    banner.hidden = false;
+  }
+  try {
+    await loadApp();
+    boot.hidden = true;
+  } catch (error) {
+    showError(error);
+  }
+}
+
+const probe = await probeWebGPU();
+if (probe.ok) {
+  bootText.textContent = 'Loading Management Center…';
+  start(false);
+} else {
+  showDiagnostic(probe);
+}
+</script>
+</body>
+</html>
