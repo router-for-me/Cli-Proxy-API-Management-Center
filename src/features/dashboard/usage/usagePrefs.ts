@@ -11,14 +11,14 @@ export interface UsagePrefs {
 
 export const DEFAULT_USAGE_PREFS: UsagePrefs = {
   days: 30,
-  groupBy: 'client',
+  groupBy: 'model',
   metric: 'tokens',
   view: 'model',
 };
 
 export function useUsagePrefs() {
   const [stored, setStored] = useLocalStorage<UsagePrefs>(
-    'cli-proxy-dashboard-usage-prefs',
+    'cli-proxy-dashboard-usage-prefs-v2',
     DEFAULT_USAGE_PREFS
   );
   const prefs: UsagePrefs = { ...DEFAULT_USAGE_PREFS, ...stored };
