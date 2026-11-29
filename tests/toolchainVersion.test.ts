@@ -16,11 +16,34 @@ describe('Bun toolchain version', () => {
     expect(readProjectFile('.github/workflows/ci.yml')).toContain(`bun-version: '${bunVersion}'`);
   });
 
-  test.each(['README.md', 'README_CN.md'])('%s documents the pinned Bun release', (path) => {
-    expect(readProjectFile(path)).toContain(`**Bun ${bunVersion}**`);
-  });
-
   test('repository guidance documents the pinned Bun release', () => {
     expect(readProjectFile('AGENTS.md')).toContain(`\`bun@${bunVersion}\``);
   });
+});
+
+const rustVersion = readProjectFile('rune-ui/rust-toolchain.toml').match(
+  /^channel = "(\d+\.\d+\.\d+)"$/m
+)?.[1];
+const wasmBindgenVersion = readProjectFile('rune-ui/Cargo.lock').match(
+  /\[\[package\]\]\nname = "wasm-bindgen"\nversion = "([^"]+)"/
+)?.[1];
+
+describe('Rust toolchain version', () => {
+  test('pins an exact Rust release', () => {
+    expect(rustVersion).toBeDefined();
+  });
+
+  test.each(['README.md', 'README_CN.md'])('%s documents the pinned Rust release', (path) => {
+    expect(readProjectFile(path)).toContain(`**Rust ${rustVersion}**`);
+  });
+
+  test.each(['README.md', 'README_CN.md'])(
+    '%s installs the wasm-bindgen CLI locked in Cargo.lock',
+    (path) => {
+      expect(wasmBindgenVersion).toBeDefined();
+      expect(readProjectFile(path)).toContain(
+        `cargo install wasm-bindgen-cli --version ${wasmBindgenVersion} --locked`
+      );
+    }
+  );
 });

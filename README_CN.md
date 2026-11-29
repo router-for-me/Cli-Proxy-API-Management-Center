@@ -1,21 +1,26 @@
 <div align="center">
 
-<img src="./logo.jpg" alt="CLI Proxy API" width="144">
+<img src="./src/assets/brand/cpamc-icon.svg" alt="CLI Proxy API 管理中心标志" width="128">
 
 # CLI Proxy API 管理中心
 
 **运行状态，一目了然。服务配置，尽在掌握。**
 
-为 CLI Proxy API 打造的轻量 Web 管理界面。<br>
-提供商、凭据、配额与日志，一个 HTML 文件即可管理。
+为 CLI Proxy API 打造的高性能 GPU 渲染管理界面，使用 Rust 编写。<br>
+用量、流量、配额、提供商与路由，一个 HTML 文件即可管理。
 
 [![后端：v8](https://img.shields.io/badge/Backend-v8-5865F2?style=flat-square)](https://github.com/router-for-me/CLIProxyAPI)
+[![Rust 1.99.1](https://img.shields.io/badge/Rust-1.99.1-B7410E?style=flat-square&logo=rust)](rune-ui/rust-toolchain.toml)
 [![单文件构建](https://img.shields.io/badge/Build-single_HTML-0F766E?style=flat-square)](#部署)
 [![许可证：MIT](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
 [English](README.md) · **简体中文**
 
 [快速开始](#快速开始) · [功能一览](#功能一览) · [本地开发](#本地开发) · [下载发布版本](https://github.com/router-for-me/Cli-Proxy-API-Management-Center/releases)
+
+<br>
+
+<img src="./docs/screenshots/usage.png" alt="用量视图：令牌、费用、请求与延迟汇总，下方为令牌与费用堆叠图" width="900">
 
 </div>
 
@@ -25,14 +30,43 @@
 
 从日常配置到故障排查，让常用操作触手可及。
 
-| 配置服务 | 接入模型 | 观察运行 |
+| 观察运行 | 接入模型 | 掌控配置 |
 | --- | --- | --- |
-| 可视化或 YAML 编辑，保存前查看差异。 | 统一管理提供商密钥、认证文件与 OAuth 授权。 | 查看服务状态、提供商配额与请求日志。 |
+| 查看用量、费用、实时流量与配额余量。 | 管理提供商、凭据、OAuth 登录与代理密钥。 | 调整路由池、模型别名与运行配置。 |
 
-**单文件部署** · **响应式布局** · **四种界面语言**
+**单文件部署** · **WebGPU 渲染** · **浏览器或原生桌面应用均可运行**
 
 > [!IMPORTANT]
 > 需要 **CLI Proxy API ≥ 8.0.0**，推荐使用最新 v8 版本。本仓库仅包含管理界面，**不是代理本体，不参与流量转发**。仅使用 **v8 Management API**（`/v8/management`）与 v8 配置结构，不提供 v0 回退；插件资源与自定义扩展保留后端声明的路径。
+
+## 界面一览
+
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/screenshots/traffic.png" alt="流量视图：实时请求日志，以及单个请求的详情与原始日志行"></td>
+    <td width="50%"><img src="./docs/screenshots/quotas.png" alt="账户与配额视图：每个凭据的请求健康度与配额窗口"></td>
+  </tr>
+  <tr>
+    <td><b>流量</b> — 实时跟踪请求，按状态筛选，查看任一请求的错误与原始日志行。</td>
+    <td><b>账户与配额</b> — 每个凭据的请求健康度、套餐与剩余配额窗口。</td>
+  </tr>
+  <tr>
+    <td><img src="./docs/screenshots/routing.png" alt="路由视图：分发流程、凭据池权重、模型别名与排除规则"></td>
+    <td><img src="./docs/screenshots/settings.png" alt="设置视图：已配置的提供商与凭据，含状态与开关"></td>
+  </tr>
+  <tr>
+    <td><b>路由</b> — 查看分发流程，调整凭据权重，管理模型别名与排除规则。</td>
+    <td><b>设置</b> — 提供商、代理密钥、运行配置、模型、插件与备份。</td>
+  </tr>
+  <tr>
+    <td><img src="./docs/screenshots/light.png" alt="浅色主题下的用量视图"></td>
+    <td align="center"><img src="./docs/screenshots/login.png" alt="登录卡片：管理 API 地址与管理密钥" width="300"></td>
+  </tr>
+  <tr>
+    <td><b>浅色主题</b> — 跟随系统外观，也可手动切换。</td>
+    <td><b>登录</b> — 使用管理密钥连接。</td>
+  </tr>
+</table>
 
 ## 快速开始
 
@@ -70,66 +104,96 @@
 
 | 模块 | 你可以做什么 |
 | --- | --- |
-| **仪表盘** | 快速查看连接状态、服务版本、构建时间与可用模型概览。 |
-| **配置面板** | 可视化编辑常用设置与客户端密钥；也可使用支持搜索、高亮和保存前差异预览的 YAML 编辑器。 |
-| **AI 提供商** | 配置 Gemini、Codex、Claude、Vertex 与 OpenAI 兼容提供商，管理密钥、请求头、代理和模型映射。 |
-| **认证文件与 OAuth** | 上传、下载和整理凭据，通过 OAuth 或设备码流程连接支持的提供商，管理模型别名与排除规则。 |
-| **配额** | 查看支持的提供商的配额与使用情况，包括 Claude、Antigravity、Codex、Kimi 和 xAI/Grok 等。 |
-| **日志** | 自动刷新、搜索日志、隐藏管理端流量，以及下载请求错误日志。 |
-| **插件** | 在已声明支持插件的后端上使用插件管理功能。 |
-| **系统信息** | 检查更新、查看可用模型，以及清理本地登录数据。 |
+| **用量** | 按客户端、提供商、模型或账户分组，查看 24 小时至 90 天内的令牌、预估费用、请求数与延迟；导出与导入用量快照。 |
+| **流量** | 实时跟踪请求日志，按状态筛选或搜索，查看请求详情与原始日志行，导出记录，打开错误日志文件。 |
+| **账户与配额** | 查看每个凭据的请求健康度、套餐与配额窗口；刷新配额、启用或停用凭据、管理其模型。 |
+| **路由** | 选择策略（轮询、加权、优先填满），设置凭据池权重，编辑模型别名与排除规则，然后应用路由方案。 |
+| **设置** | 通过 OAuth、API Key 或认证文件添加提供商；管理代理密钥、运行配置（结构化或原始 YAML）、模型目录与插件；导出或导入工作区备份。 |
+| **快捷操作** | 按 <kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 快速跳转或执行操作。 |
+| **关于** | 查看连接与后端版本、切换主题、检查更新或断开连接。 |
 
-支持 **English、简体中文、繁體中文和 Русский**，自动识别浏览器语言，也可手动切换。响应式布局适配桌面、平板与手机，支持现代 Chrome、Firefox、Safari 和 Edge 浏览器。
+界面使用 Rust GPU 界面框架 [Rune](https://github.com/anomalyco/rune) 渲染：在浏览器中使用 WebGPU（不可用时自动回退到 CPU 渲染），在桌面上则以原生窗口运行。界面目前仅提供英文。
 
 ## 部署
 
-如需自行构建单文件界面，使用 **Bun 1.4.3**：
+发布产物是单个 **`management.html`**：WebAssembly 应用、JavaScript 胶水代码与字体均经 gzip 压缩后内联，后端可直接作为单文件托管。
+
+自行构建需要：
+
+- **Rust 1.99.1** 及 `wasm32-unknown-unknown` 目标 — `rustup` 会根据 [`rune-ui/rust-toolchain.toml`](rune-ui/rust-toolchain.toml) 自动安装。
+- 版本与 `rune-ui/Cargo.lock` 完全一致的 **`wasm-bindgen` CLI**。
+- **Python 3.11+**（构建脚本用于打包单文件）。
 
 ```bash
-bun install --frozen-lockfile
-bun run build
+cd rune-ui
+rustup toolchain install
+cargo install wasm-bindgen-cli --version 0.2.129 --locked
+./web/build-web.sh
 ```
 
-产物为 **`dist/index.html`**，JavaScript、CSS 与打包资源均已内联。发布工作流会将其重命名为 `management.html`，供后端托管。
+产物为 **`rune-ui/dist-rune/management.html`**。构建同时会在 `rune-ui/target/web` 生成多文件静态站点，可用于本地测试：
 
-使用 `bun run preview` 本地预览。建议通过 HTTP 服务访问，直接用 `file://` 打开可能受到浏览器 CORS 限制。
+```bash
+python3 -m http.server 8000 -d target/web   # 然后打开 http://localhost:8000
+```
+
+> [!NOTE]
+> WebGPU 需要安全上下文（HTTPS 或 `localhost`）以及支持 WebGPU 的浏览器。其他情况下（例如通过 `http://` 访问远程主机），界面会说明原因，并允许改用 CPU 渲染继续运行；CPU 渲染随处可用，但速度较慢。
 
 <details>
-<summary><strong>发布细节</strong></summary>
+<summary><strong>构建选项与发布细节</strong></summary>
 
-- `vX.Y.Z` 格式的标签会触发[发布工作流](.github/workflows/release.yml)。
-- UI 版本在构建时注入，依次取自 `VERSION`、git tag、package 版本，最终回退为 `dev`。
-- 使用 Hash 路由与 ES2020 构建目标，保持部署简单。
+- `./web/build-web.sh --dev` 以较少优化加快构建；`--opt` 额外运行 `wasm-opt -Oz`（需要 binaryen）；`--no-single` 跳过单文件打包。
+- 使用 `--features webgl` 构建时，Rune 会回退到 WebGL2 而不是 CPU，代价是下载体积更大。
+- `vX.Y.Z` 格式的标签会触发[发布工作流](.github/workflows/release.yml)，运行 `build-web.sh` 并将 `management.html` 附加到发布版本。
+- 应用内显示的 UI 版本在构建时取自 `CPAMC_UI_VERSION`（即发布标签），否则回退为 crate 版本。
 
 </details>
 
 ## 本地开发
 
+应用位于 [`rune-ui/`](rune-ui)。最快的开发方式是原生桌面构建：
+
 ```bash
-bun install --frozen-lockfile
-bun run dev
+cd rune-ui
+cargo run
 ```
 
-打开 `http://localhost:5173`，连接你的后端实例。
+开发 Web 版本时，运行 `./web/build-web.sh --dev --no-single`，再按上文方式托管 `target/web`。
 
-**技术栈**：React 19 · TypeScript 6 · Vite 8 · Zustand · Axios · React Router 7 · Motion · CodeMirror 6 · SCSS Modules · i18next。
+**技术栈**：Rust · [Rune](https://github.com/anomalyco/rune) 与 rune-kit（wgpu）· wasm-bindgen · web-sys · reqwest · Tokio · Serde。
 
-| 命令 | 用途 |
+| 命令（在 `rune-ui/` 中） | 用途 |
 | --- | --- |
-| `bun run dev` | 启动 Vite 开发服务器 |
-| `bun run build` | TypeScript 编译与生产构建 |
-| `bun run preview` | 本地预览构建产物 |
-| `bun run test` | 运行 Bun 测试 |
-| `bun run lint` | 运行 ESLint，警告不视为失败 |
-| `bun run type-check` | 运行 `tsc --noEmit` |
-| `bun run verify` | 运行测试、lint 与构建 |
-| `bun run format` | 使用 Prettier 格式化源文件 |
+| `cargo run` | 运行原生桌面应用 |
+| `cargo test` | 运行测试 |
+| `cargo clippy --all-targets` | 代码检查 |
+| `cargo fmt` | 格式化代码 |
+| `./web/build-web.sh` | 构建 Web 应用与单文件 `management.html` |
+| `./web/build-web.sh --dev --no-single` | 快速构建 Web 版本到 `target/web` |
+
+<details>
+<summary><strong>截图与无头快照</strong></summary>
+
+Debug 构建可以使用内置的脱敏演示数据无头渲染任意视图，不涉及后端或真实凭据。上方截图即由此生成：
+
+```bash
+cd rune-ui
+for scene in usage traffic quotas routing settings light; do
+  cargo run -- --snap ../docs/screenshots/$scene.png --scene $scene --settle --size 1280x800 --scale 2
+done
+cargo run -- --snap ../docs/screenshots/login.png --scene login --settle --size 1280x800 --scale 2 --crop login-card
+```
+
+运行 `cargo run -- --help` 查看全部选项。
+
+</details>
 
 欢迎提交 Issue 与 PR。请附上复现步骤、后端与 UI 版本、界面改动截图和验证结果。仓库约定见 [AGENTS.md](AGENTS.md)。
 
 ## 安全提示
 
-请妥善保管管理密钥。启用 **记住密码** 后，密钥会以可逆混淆形式保存在浏览器存储中，**这不是加密**。
+请妥善保管管理密钥。在浏览器中启用 **Remember on this device**（在此设备上记住）后，密钥会以可逆混淆形式保存在 `localStorage` 中，**这不是加密**。原生应用不会保存密钥。
 
 建议使用可信设备或独立浏览器配置。开启远程管理前，请评估服务的暴露范围。
 
@@ -140,16 +204,24 @@ bun run dev
 
 - **无法连接 / 401**：检查 API 地址与管理密钥；远程连接可能需要服务端开启远程管理。
 - **反复鉴权失败**：服务端可能临时封禁远程 IP。
+- **提示 “Outdated v0 backend detected”**：服务端不支持 v8 Management API，请将 CLI Proxy API 升级到 8.0.0 或更高版本。
 
 </details>
 
 <details>
-<summary><strong>页面缺失、功能不支持或测试失败</strong></summary>
+<summary><strong>渲染缓慢或提示 “WebGPU unavailable”</strong></summary>
 
-- **日志页面不显示**：请在基础设置中开启“写入日志文件”。
-- **功能提示不支持**：检查后端版本与相关接口是否启用，部分能力依赖后端支持。
+- 通过 HTTPS 或 `localhost` 打开界面；浏览器仅在安全上下文中启用 WebGPU。
+- 使用支持 WebGPU 且已开启硬件加速的新版浏览器。
+- 没有 WebGPU 时界面仍可通过 CPU 渲染使用，只是速度较慢。
+
+</details>
+
+<details>
+<summary><strong>功能不支持或缺失</strong></summary>
+
+- **功能提示不支持**：检查后端版本与相关接口是否启用，部分能力（如插件）依赖后端支持。
 - **无法获取模型列表**：查询 `/v1/models` 至少需要一个代理 API Key。
-- **OpenAI 提供商测试失败**：测试在浏览器侧执行，受提供商网络可达性与 CORS 策略影响；失败不一定代表后端无法连接。
 
 </details>
 
@@ -157,6 +229,6 @@ bun run dev
 
 <div align="center">
 
-[CLI Proxy API](https://github.com/router-for-me/CLIProxyAPI) · [反馈问题](https://github.com/router-for-me/Cli-Proxy-API-Management-Center/issues) · [MIT 许可证](LICENSE)
+[CLI Proxy API](https://github.com/router-for-me/CLIProxyAPI) · [提交问题](https://github.com/router-for-me/Cli-Proxy-API-Management-Center/issues) · [MIT 许可证](LICENSE)
 
 </div>
