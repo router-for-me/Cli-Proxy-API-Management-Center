@@ -19,29 +19,38 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Install Rust toolchain
+        working-directory: rune-ui
+        # rust-toolchain.toml pins the channel and the wasm32 target.
+        run: rustup toolchain install
+
+      - name: Resolve wasm-bindgen version
+        id: wasm-bindgen
+        run: |
+          version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("rune-ui/Cargo.lock","rb"))["package"] if p["name"]=="wasm-bindgen"))')
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Install wasm-bindgen CLI
+        uses: taiki-e/install-action@v2
         with:
-          node-version: '24'
+          tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
         with:
-          bun-version: '1.4.3'
+          workspaces: rune-ui
 
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      - name: Build all-in-one HTML
-        run: bun run build
+      - name: Build Rune UI all-in-one HTML
+        working-directory: rune-ui
+        run: ./web/build-web.sh
         env:
-          VERSION: ${{ github.ref_name }}
+          CPAMC_UI_VERSION: ${{ github.ref_name }}
 
       - name: Prepare release assets
         run: |
-          cd dist
-          mv index.html management.html
-          ls -lh management.html
+          mkdir -p dist
+          cp rune-ui/dist-rune/management.html dist/management.html
+          ls -lh dist/management.html
 
       - name: Generate release notes
         run: |

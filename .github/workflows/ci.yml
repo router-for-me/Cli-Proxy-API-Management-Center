@@ -30,3 +30,41 @@ jobs:
 
       - name: Verify
         run: bun run verify
+
+  rune-ui:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        working-directory: rune-ui
+        # rust-toolchain.toml pins the channel and the wasm32 target.
+        run: rustup toolchain install
+
+      - name: Resolve wasm-bindgen version
+        id: wasm-bindgen
+        run: |
+          version=$(python3 -c 'import tomllib; print(next(p["version"] for p in tomllib.load(open("rune-ui/Cargo.lock","rb"))["package"] if p["name"]=="wasm-bindgen"))')
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Install wasm-bindgen CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@${{ steps.wasm-bindgen.outputs.version }}
+
+      - name: Cache cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rune-ui
+
+      - name: Build Rune UI all-in-one HTML
+        working-directory: rune-ui
+        run: ./web/build-web.sh
+
+      - name: Upload management.html
+        uses: actions/upload-artifact@v4
+        with:
+          name: management-html
+          path: rune-ui/dist-rune/management.html
