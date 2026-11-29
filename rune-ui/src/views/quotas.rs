@@ -2,12 +2,15 @@
 //! per-account credential cards (request health strip, file metadata, grouped quota meters and
 //! credential actions), the `MODEL RULES` summary and the reset timeline.
 //!
-//! Data comes from `GET /credentials` plus each credential's quota plugin
-//! (`POST /plugins/{id}/quota`); see [`refresh_all_quotas`] and [`refresh_single_quota`].
+//! Data comes from `GET /credentials` plus each credential's quota fetcher (built-in provider
+//! queries via `POST /requests/api-call` or plugin quota via `POST /plugins/{id}/quota`); see
+//! [`refresh_all_quotas`] and [`refresh_single_quota`].
 //! Credential actions (status toggle, token refresh, download, delete, models) go through
 //! `crate::api::providers`. Every async answer is dropped when the session revision changed.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use rune::shape::Shape;
 use rune::tok::TextStyle;
@@ -969,12 +972,15 @@ fn provider_color(t: &Theme, provider: &str) -> Color {
         "antigravity" => srgb(0x2DD4BF),
         "claude" | "anthropic" => srgb(0xD4A373),
         "codex" | "openai" => srgb(0x10B981),
+        "devin" => srgb(0x38BDF8),
         "gemini" | "gemini cli" | "ai studio" => srgb(0x4F7CFF),
+        "meta" => srgb(0x3B82F6),
         "vertex" => srgb(0x60A5FA),
-        "kimi" => srgb(0xA78BFA),
+        "kimi" | "kimi-ai" => srgb(0xA78BFA),
         "qwen" => srgb(0x8B5CF6),
         "iflow" => srgb(0xF472B6),
-        "copilot" => srgb(0x94A3B8),
+        "copilot" | "github-copilot" => srgb(0x94A3B8),
+        "xai" | "x-ai" | "grok" => srgb(0xE2E8F0),
         "" => t.p.text_faint,
         _ => {
             let h = lower.bytes().fold(0usize, |h, b| h.wrapping_mul(31).wrapping_add(b as usize));
@@ -990,13 +996,16 @@ fn provider_label(key: &str) -> String {
         "antigravity" => "Antigravity",
         "claude" | "anthropic" => "Claude",
         "codex" | "openai" => "Codex",
+        "devin" => "Devin",
         "gemini" | "gemini-cli" => "Gemini",
         "aistudio" | "ai-studio" => "AI Studio",
+        "meta" => "Meta",
         "vertex" => "Vertex",
-        "kimi" => "Kimi",
+        "kimi" | "kimi-ai" => "Kimi",
         "qwen" => "Qwen",
         "iflow" => "iFlow",
         "copilot" | "github-copilot" => "Copilot",
+        "xai" | "x-ai" | "grok" => "xAI",
         "" | "unknown" => "Other",
         _ => "",
     };
@@ -1144,8 +1153,8 @@ fn groups_from_snapshot(snap: &QuotaSnapshot) -> Vec<QuotaWindowGroup> {
             name: b.label.clone(),
             used: (1.0 - b.remaining_fraction.clamp(0.0, 1.0)) as f32,
             resets_at: b.reset_at_ms.map(|ms| ms / 1000),
-            status_text: None,
-            reset_label: None,
+            status_text: b.status_text.clone(),
+            reset_label: b.reset_label.clone(),
         };
         match groups.iter_mut().find(|g| g.heading == heading) {
             Some(g) => g.windows.push(window),
@@ -1220,7 +1229,15 @@ fn land_credentials(s: &mut AppState, files: &[AuthFileItem], fetching: &[String
         .iter()
         .map(|f| {
             let mut c = card_from_item(f, prev.iter().find(|p| p.id == f.name));
-            c.loading = fetching.contains(&f.name);
+            let is_fetching = fetching.contains(&f.name);
+            c.loading = is_fetching;
+            let cred_failing = f.unavailable
+                || f.status
+                    .as_deref()
+                    .is_some_and(|st| st.eq_ignore_ascii_case("error"));
+            if is_fetching && !cred_failing {
+                c.error = None;
+            }
             c
         })
         .collect();
@@ -1264,8 +1281,9 @@ async fn plugin_list(client: &ApiClient) -> Option<PluginList> {
     if client.supports_plugins() { api::plugins::list_plugins(client).await.ok() } else { None }
 }
 
-/// Reloads every credential, then fetches fresh quota through each credential's quota plugin.
-/// Cards land as soon as the credential list arrives; each card's quota lands as it is fetched.
+/// Reloads every credential, then fetches fresh quota concurrently for every enabled credential
+/// supported by a built-in provider fetcher or a quota plugin.
+/// Cards land as soon as the credential list arrives; each card's quota lands as it completes.
 pub fn refresh_all_quotas(s: &mut AppState) {
     let Some((client, revision, handle)) = session_ctx(s) else {
         s.quotas.loading = false;
@@ -1289,48 +1307,66 @@ pub fn refresh_all_quotas(s: &mut AppState) {
                 return;
             }
         };
-        let plugins = plugin_list(&client).await;
-        let fetching: Vec<String> = files
+        let needs_plugins = files.iter().any(api::quotas::is_plugin_quota_file);
+        let plugins = Arc::new(if needs_plugins { plugin_list(&client).await } else { None });
+        let targets: Vec<AuthFileItem> = files
             .iter()
-            .filter(|f| f.auth_index.is_some() && api::quotas::resolve_quota_plugin(f, plugins.as_ref()).is_some())
-            .map(|f| f.name.clone())
+            .filter(|f| !f.disabled && api::quotas::can_fetch_quota(&client, f, plugins.as_ref().as_ref()))
+            .cloned()
             .collect();
-        let (listed, names) = (files.clone(), fetching.clone());
+        let fetching: Vec<String> = targets.iter().map(|f| f.name.clone()).collect();
+        let (listed, names) = (files, fetching);
+        let total = targets.len();
         handle.update_if(move |s, _| {
             if !s.session.is_current(revision) {
                 return false;
             }
             land_credentials(s, &listed, &names);
+            if total == 0 {
+                let now = api::http::now_ms() / 1000;
+                s.quotas.loading = false;
+                s.quotas.updated_at = Some(now);
+                rebuild_timeline(&mut s.quotas, now);
+            }
             true
         });
-        for file in files.iter().filter(|f| fetching.contains(&f.name)) {
-            if !client.is_current() {
-                return;
-            }
-            let result = api::quotas::fetch_plugin_quota(&client, file, plugins.as_ref()).await.map_err(|e| e.to_string());
-            let name = file.name.clone();
-            handle.update_if(move |s, _| {
-                if !s.session.is_current(revision) {
-                    return false;
+        if total == 0 {
+            return;
+        }
+        let remaining = Arc::new(AtomicUsize::new(total));
+        for file in targets {
+            let client = client.clone();
+            let handle = handle.clone();
+            let plugins = Arc::clone(&plugins);
+            let remaining = Arc::clone(&remaining);
+            spawn_task(async move {
+                if !client.is_current() {
+                    return;
                 }
-                land_quota(s, &name, result);
-                true
+                let result = api::quotas::fetch_credential_quota(&client, &file, plugins.as_ref().as_ref())
+                    .await
+                    .map_err(|e| e.to_string());
+                let name = file.name.clone();
+                let is_last = remaining.fetch_sub(1, Ordering::SeqCst) == 1;
+                handle.update_if(move |s, _| {
+                    if !s.session.is_current(revision) {
+                        return false;
+                    }
+                    land_quota(s, &name, result);
+                    if is_last {
+                        let now = api::http::now_ms() / 1000;
+                        s.quotas.loading = false;
+                        s.quotas.updated_at = Some(now);
+                        rebuild_timeline(&mut s.quotas, now);
+                    }
+                    true
+                });
             });
         }
-        handle.update_if(move |s, _| {
-            if !s.session.is_current(revision) {
-                return false;
-            }
-            let now = api::http::now_ms() / 1000;
-            s.quotas.loading = false;
-            s.quotas.updated_at = Some(now);
-            rebuild_timeline(&mut s.quotas, now);
-            true
-        });
     });
 }
 
-/// Re-reads one credential and fetches its quota.
+/// Re-reads one credential and fetches its quota (built-in provider or plugin).
 pub fn refresh_single_quota(s: &mut AppState, card_id: &str) {
     let Some((client, revision, handle)) = session_ctx(s) else { return };
     let Some(card) = s.quotas.cards.iter_mut().find(|c| c.id == card_id) else { return };
@@ -1340,14 +1376,14 @@ pub fn refresh_single_quota(s: &mut AppState, card_id: &str) {
     spawn_task(async move {
         let result = match api::quotas::get_credential(&client, &name).await {
             Ok(Some(file)) => {
-                let plugins = plugin_list(&client).await;
-                if file.auth_index.is_none() {
-                    Err("This credential has no auth index yet, so its quota cannot be queried.".to_owned())
-                } else if api::quotas::resolve_quota_plugin(&file, plugins.as_ref()).is_none() {
-                    Err("No quota plugin reports quota for this credential.".to_owned())
+                let plugins = if api::quotas::is_plugin_quota_file(&file) {
+                    plugin_list(&client).await
                 } else {
-                    api::quotas::fetch_plugin_quota(&client, &file, plugins.as_ref()).await.map_err(|e| e.to_string())
-                }
+                    None
+                };
+                api::quotas::fetch_credential_quota(&client, &file, plugins.as_ref())
+                    .await
+                    .map_err(|e| e.to_string())
             }
             Ok(None) => Err("Credential no longer exists.".to_owned()),
             Err(err) => Err(err.to_string()),
@@ -1675,6 +1711,11 @@ mod tests {
     #[test]
     fn labels_and_readouts() {
         assert_eq!(provider_label("gemini-cli"), "Gemini");
+        assert_eq!(provider_label("devin"), "Devin");
+        assert_eq!(provider_label("meta"), "Meta");
+        assert_eq!(provider_label("x-ai"), "xAI");
+        assert_eq!(provider_label("grok"), "xAI");
+        assert_eq!(provider_label("kimi-ai"), "Kimi");
         assert_eq!(provider_label("my-custom_provider"), "My Custom Provider");
         assert_eq!(fmt_size(512), "512 B");
         assert_eq!(reset_readout(100 + 3 * 3600 + 45 * 60, 100), "Refreshes in 3h 45m");

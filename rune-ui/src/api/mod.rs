@@ -20,6 +20,7 @@ pub mod http;
 pub mod logs;
 pub mod plugins;
 pub mod providers;
+pub mod quota_providers;
 pub mod quotas;
 pub mod routing;
 pub mod types;

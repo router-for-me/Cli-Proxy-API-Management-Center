@@ -265,6 +265,18 @@ pub struct AuthFileItem {
     pub supports_quota: bool,
     pub quota_provider: Option<String>,
     pub quota_plugin_id: Option<String>,
+    /// Non-secret Codex claims from `id_token` / metadata (used for `Chatgpt-Account-Id` header).
+    #[serde(default)]
+    pub chatgpt_account_id: Option<String>,
+    /// Non-secret plan hint from `id_token` / metadata (e.g., Codex plan_type).
+    #[serde(default)]
+    pub plan_type: Option<String>,
+    /// Non-secret user/subject identifier (used by xAI `x-userid` header).
+    #[serde(default)]
+    pub user_id: Option<String>,
+    /// Whether the credential is marked as using the official paid API (used by xAI).
+    #[serde(default)]
+    pub using_api: bool,
     pub success_count: Option<u64>,
     pub failure_count: Option<u64>,
     /// `None`: runtime state unknown (older server); `Some([])`: known, nothing cooling.
@@ -330,6 +342,12 @@ pub struct QuotaBucket {
     pub remaining_fraction: f64,
     pub reset_time: Option<String>,
     pub reset_at_ms: Option<i64>,
+    /// Optional explicit status text (e.g. "42 / 50 (84% remaining)", "$12.50 / $50.00", "Chat OK").
+    #[serde(default)]
+    pub status_text: Option<String>,
+    /// Optional explicit reset readout.
+    #[serde(default)]
+    pub reset_label: Option<String>,
 }
 
 /// Quota state of one credential at `fetched_at_ms`.

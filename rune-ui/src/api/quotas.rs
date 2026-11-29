@@ -5,6 +5,10 @@ use serde_json::{Value, json};
 
 use super::http::{ApiClient, ApiError, ApiRequest, encode_segment};
 use super::json::{flag, integer, opt_text, text, timestamp_ms};
+pub use super::quota_providers::{
+    can_fetch_quota, fetch_credential_quota, is_built_in_quota_provider, is_plugin_quota_file,
+    resolve_quota_provider,
+};
 use super::types::{
     AuthFileCooldown, AuthFileItem, PluginList, QuotaBucket, QuotaSnapshot, RecentRequestBucket,
 };
@@ -118,6 +122,42 @@ pub fn recent_request_outcomes(buckets: &[RecentRequestBucket]) -> Vec<bool> {
         .collect()
 }
 
+fn nested_opt_text(r: &serde_json::Map<String, Value>, keys: &[&str]) -> Option<String> {
+    let sub_maps: Vec<&serde_json::Map<String, Value>> = [
+        Some(r),
+        r.get("id_token").and_then(Value::as_object),
+        r.get("metadata").and_then(Value::as_object),
+        r.get("attributes").and_then(Value::as_object),
+        r.get("oauth").and_then(Value::as_object),
+        r.get("user").and_then(Value::as_object),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    for map in sub_maps {
+        for key in keys {
+            if let Some(v) = opt_text(map.get(*key)) {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+fn nested_flag(r: &serde_json::Map<String, Value>, keys: &[&str]) -> bool {
+    let sub_maps: Vec<&serde_json::Map<String, Value>> = [
+        Some(r),
+        r.get("metadata").and_then(Value::as_object),
+        r.get("attributes").and_then(Value::as_object),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    sub_maps
+        .into_iter()
+        .any(|map| keys.iter().any(|key| flag(map.get(*key))))
+}
+
 /// Normalize one credential. Account fields are never read (they may hold API keys).
 pub fn normalize_credential(value: &Value, observed_at: Option<&str>) -> Option<AuthFileItem> {
     let r = value.as_object()?;
@@ -128,13 +168,18 @@ pub fn normalize_credential(value: &Value, observed_at: Option<&str>) -> Option<
     let recent_request_buckets = normalize_recent_request_buckets(
         r.get("recent_requests").or_else(|| r.get("recentRequests")),
     );
+    let project_id = nested_opt_text(r, &["project_id", "projectId", "gemini_virtual_project"]);
+    let chatgpt_account_id = nested_opt_text(r, &["chatgpt_account_id", "chatgptAccountId"]);
+    let plan_type = nested_opt_text(r, &["plan_type", "planType"]);
+    let user_id = nested_opt_text(r, &["sub", "subject", "user_id", "userId"]);
+    let using_api = nested_flag(r, &["using_api", "usingApi"]);
     Some(AuthFileItem {
         name,
         auth_index: auth_index(r.get("auth_index").or_else(|| r.get("authIndex"))),
         file_type: opt_text(r.get("type")),
         provider: opt_text(r.get("provider")),
         email: opt_text(r.get("email")),
-        project_id: opt_text(r.get("project_id")),
+        project_id,
         size: count(r.get("size")),
         disabled: r.get("disabled") == Some(&Value::Bool(true)),
         unavailable: r.get("unavailable") == Some(&Value::Bool(true)),
@@ -154,6 +199,10 @@ pub fn normalize_credential(value: &Value, observed_at: Option<&str>) -> Option<
         supports_quota: flag(r.get("supports_quota")),
         quota_provider: opt_text(r.get("quota_provider")).map(|s| s.to_ascii_lowercase()),
         quota_plugin_id: opt_text(r.get("quota_plugin_id")),
+        chatgpt_account_id,
+        plan_type,
+        user_id,
+        using_api,
         success_count: count(r.get("success")),
         failure_count: count(r.get("failed")),
         cooldowns: normalize_cooldowns(r.get("cooldowns")),
@@ -179,16 +228,30 @@ pub async fn reset_cooldown(client: &ApiClient, auth_index: &str) -> Result<Vec<
 /* ------------------------------------------------------------------------------------------ */
 
 /// The quota plugin for a credential: the host's selection first, else a plugin declaring the
-/// credential's quota provider.
+/// credential's quota provider (or matching id / OAuth provider / sole quota plugin).
 pub fn resolve_quota_plugin(file: &AuthFileItem, plugins: Option<&PluginList>) -> Option<String> {
     if let Some(id) = file.quota_plugin_id.as_ref().filter(|s| !s.is_empty()) {
         return Some(id.clone());
     }
     let provider = file.quota_provider.as_deref()?;
-    plugins?
-        .plugins
+    let list = plugins?;
+    let candidates: Vec<_> = list.plugins.iter().filter(|p| p.supports_quota).collect();
+    candidates
         .iter()
-        .find(|p| p.supports_quota && p.quota_provider.as_deref() == Some(provider))
+        .find(|p| p.quota_provider.as_deref() == Some(provider))
+        .or_else(|| {
+            candidates
+                .iter()
+                .find(|p| p.id.eq_ignore_ascii_case(provider))
+        })
+        .or_else(|| {
+            candidates.iter().find(|p| {
+                p.oauth_providers
+                    .iter()
+                    .any(|o| o.eq_ignore_ascii_case(provider))
+            })
+        })
+        .or_else(|| (candidates.len() == 1).then_some(&candidates[0]))
         .map(|p| p.id.clone())
 }
 
@@ -265,6 +328,8 @@ pub fn normalize_quota_payload(payload: &Value) -> Vec<QuotaBucket> {
                     .as_ref()
                     .and_then(|t| timestamp_ms(Some(&Value::String(t.clone())))),
                 reset_time,
+                status_text: None,
+                reset_label: None,
             });
         }
     }

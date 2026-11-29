@@ -829,6 +829,24 @@ pub async fn api_call(
     auth_index: Option<&str>,
     proxy_url: Option<&str>,
 ) -> Result<ApiCallResult, ApiError> {
+    api_call_with_timeout(
+        client, method, url, headers, data, auth_index, proxy_url, None,
+    )
+    .await
+}
+
+/// Proxy an upstream request with an optional custom timeout in milliseconds.
+#[allow(clippy::too_many_arguments)]
+pub async fn api_call_with_timeout(
+    client: &ApiClient,
+    method: &str,
+    url: &str,
+    headers: &BTreeMap<String, String>,
+    data: Option<&str>,
+    auth_index: Option<&str>,
+    proxy_url: Option<&str>,
+    timeout_ms: Option<u64>,
+) -> Result<ApiCallResult, ApiError> {
     let mut payload = Map::new();
     payload.insert("method".into(), json!(method));
     payload.insert("url".into(), json!(url));
@@ -844,10 +862,47 @@ pub async fn api_call(
     if let Some(p) = proxy_url.filter(|p| !p.trim().is_empty()) {
         payload.insert("proxy_url".into(), json!(p.trim()));
     }
-    let response = client
-        .post_json("/requests/api-call", &Value::Object(payload))
-        .await?;
+    let mut req = ApiRequest::post("/requests/api-call").json(&Value::Object(payload))?;
+    if let Some(ms) = timeout_ms {
+        req = req.timeout(ms);
+    }
+    let response = client.send_json(req).await?;
     Ok(normalize_api_call(&response))
+}
+
+/// Human-readable error message from a non-2xx proxied upstream response (`getApiCallErrorMessage`).
+pub fn api_call_error_message(result: &ApiCallResult) -> String {
+    let mut message = String::new();
+    if let Some(Value::Object(obj)) = &result.body {
+        if let Some(err) = obj.get("error") {
+            if let Some(err_obj) = err.as_object() {
+                if let Some(m) = err_obj.get("message").and_then(Value::as_str) {
+                    message = m.trim().to_string();
+                }
+            } else if let Some(s) = err.as_str() {
+                message = s.trim().to_string();
+            }
+        }
+        if message.is_empty()
+            && let Some(m) = obj.get("message").and_then(Value::as_str)
+        {
+            message = m.trim().to_string();
+        }
+    } else if let Some(Value::String(s)) = &result.body {
+        message = s.trim().to_string();
+    }
+    if message.is_empty() && !result.body_text.trim().is_empty() {
+        message = result.body_text.trim().to_string();
+    }
+    if result.status_code > 0 && !message.is_empty() {
+        format!("{} {}", result.status_code, message)
+    } else if result.status_code > 0 {
+        format!("HTTP {}", result.status_code)
+    } else if !message.is_empty() {
+        message
+    } else {
+        "Request failed".into()
+    }
 }
 
 pub fn normalize_api_call(response: &Value) -> ApiCallResult {

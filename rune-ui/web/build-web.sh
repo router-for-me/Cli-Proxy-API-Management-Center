@@ -4,7 +4,7 @@
 #   web/build-web.sh [--dev] [--opt] [--out DIR] [--dist DIR] [--no-single] [--names]
 #   web/build-web.sh --sync-brand      # only refresh web/index.html's brand icon, then exit
 #
-# 0. Inlines the Cobalt Matrix app tile (src/assets/brand/cpamc-icon.svg in the React project)
+# 0. Inlines the Cobalt Matrix app tile (web/cpamc-icon.svg)
 #    into index.html: as the SVG favicon (data: URI) and as the boot / WebGPU-fallback logo.
 # 1. cargo build --lib --target wasm32-unknown-unknown (--release unless --dev)
 # 2. wasm-bindgen --target web → DIR/app.js, DIR/app_bg.wasm, DIR/snippets/
@@ -44,8 +44,8 @@ while (($#)); do
     esac
 done
 
-# Brand icon: one source of truth, inlined so the single-file build needs no extra asset.
-brand_svg="$crate/../src/assets/brand/cpamc-icon.svg"
+# Brand icon: self-contained under web/, inlined so the single-file build needs no extra asset.
+brand_svg="$here/cpamc-icon.svg"
 sync_brand() { # sync_brand FILE: rewrites the favicon data URI and the boot logo in FILE.
     [[ -f $brand_svg ]] || { echo "warning: $brand_svg not found; keeping the inlined icon" >&2; return 0; }
     python3 - "$brand_svg" "$1" <<'PY'
