@@ -90,6 +90,29 @@
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --dur-press: 160ms;
   --dur-hover: 200ms;
+
+  // Token usage charts. Series order is validated for color-vision deficiency and
+  // contrast against the card surface; colors follow the entity, not its rank.
+  --usage-card-bg: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  --usage-card-solid: var(--bg-primary);
+  --usage-card-shadow: none;
+  --usage-grid: var(--border-color);
+  --usage-accent: #257de0;
+  --usage-accent-strong: #1f6fbf;
+  --usage-glow: 0%;
+  --usage-series-0: #d9592a;
+  --usage-series-1: #6a4ce2;
+  --usage-series-2: #d9527f;
+  --usage-series-3: #008a17;
+  --usage-series-4: #257de0;
+  --usage-series-5: #b07800;
+  --usage-series-6: #00a383;
+  --usage-series-7: #d93a3b;
+  --usage-series-other: #8a99b0;
+  --usage-type-input: #519ced;
+  --usage-type-cache-read: #0f4a96;
+  --usage-type-cache-write: #9dc8f7;
+  --usage-type-output: var(--text-primary);
 }
 
 // 纯白主题
@@ -160,6 +183,29 @@
   --muted-bg: var(--bg-tertiary);
   --muted-foreground: var(--text-secondary);
   --accent-bg: var(--bg-tertiary);
+
+  // Token usage charts. Series order is validated for color-vision deficiency and
+  // contrast against the card surface; colors follow the entity, not its rank.
+  --usage-card-bg: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  --usage-card-solid: var(--bg-primary);
+  --usage-card-shadow: none;
+  --usage-grid: var(--border-color);
+  --usage-accent: #257de0;
+  --usage-accent-strong: #1f6fbf;
+  --usage-glow: 0%;
+  --usage-series-0: #d9592a;
+  --usage-series-1: #6a4ce2;
+  --usage-series-2: #d9527f;
+  --usage-series-3: #008a17;
+  --usage-series-4: #257de0;
+  --usage-series-5: #b07800;
+  --usage-series-6: #00a383;
+  --usage-series-7: #d93a3b;
+  --usage-series-other: #8a99b0;
+  --usage-type-input: #519ced;
+  --usage-type-cache-read: #0f4a96;
+  --usage-type-cache-write: #9dc8f7;
+  --usage-type-output: var(--text-primary);
 }
 
 // 深色主题（#191919）
@@ -238,6 +284,138 @@
   // 因此深色单独降一档。三套主题均已通过对比度/色盲/亮度校验。
   --viz-success: #0fae78;
   --viz-failure: #cf4b3a;
+
+  --usage-card-bg: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+  --usage-card-solid: var(--bg-primary);
+  --usage-card-shadow: none;
+  --usage-grid: var(--border-color);
+  --usage-accent: #338ced;
+  --usage-accent-strong: #7cc0ff;
+  --usage-glow: 40%;
+  --usage-series-0: #e9744a;
+  --usage-series-1: #9887ef;
+  --usage-series-2: #e24d8b;
+  --usage-series-3: #0aac23;
+  --usage-series-4: #338ced;
+  --usage-series-5: #d28e05;
+  --usage-series-6: #00a888;
+  --usage-series-7: #eb6263;
+  --usage-series-other: #6f8fa8;
+  --usage-type-input: #6aabf1;
+  --usage-type-cache-read: #2370cd;
+  --usage-type-cache-write: #b6d5f8;
+  --usage-type-output: var(--text-primary);
+}
+
+// Cobalt Matrix palette (from the T3 Code "Cobalt Matrix" theme). It layers over the
+// light or dark theme through data-palette, so selectors keyed on data-theme keep working.
+[data-palette='cobalt'] {
+  --bg-secondary: #eef7fb;
+  --bg-primary: #ffffff;
+  --bg-tertiary: #e2eff6;
+  --bg-hover: #d8e9f2;
+  --bg-quinary: #f6fbfd;
+  --bg-error-light: rgba(181, 69, 47, 0.08);
+  --floating-surface: #ffffff;
+  --floating-shadow: 0 12px 26px rgba(13, 34, 51, 0.14);
+
+  --text-primary: #0d2233;
+  --text-secondary: #4f6b80;
+  --text-tertiary: #8aa3b5;
+  --text-quaternary: #b4c6d3;
+  --text-muted: var(--text-tertiary);
+
+  --border-color: #cfe0ea;
+  --border-secondary: var(--border-color);
+  --border-primary: #bdd3e0;
+  --border-hover: #a9c3d3;
+
+  --primary-color: #1f6fbf;
+  --primary-hover: #175ea6;
+  --primary-active: #134f8c;
+  --primary-contrast: #ffffff;
+
+  --quota-medium-color: #a86a1c;
+  --warning-color: #b5452f;
+  --error-color: #b5452f;
+
+  --warning-bg: rgba(181, 69, 47, 0.12);
+  --warning-border: rgba(181, 69, 47, 0.35);
+
+  --failure-badge-bg: rgba(181, 69, 47, 0.14);
+  --failure-badge-text: #8a3424;
+  --failure-badge-border: rgba(181, 69, 47, 0.35);
+
+  --count-badge-bg: rgba(31, 111, 191, 0.14);
+  --count-badge-text: #175ea6;
+
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.035);
+  --shadow-lg: 0 10px 18px -3px rgba(13, 34, 51, 0.1);
+
+  --usage-card-bg: #ffffff;
+  --usage-card-solid: #ffffff;
+  --usage-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.035);
+  --usage-grid: #e2eff6;
+  --usage-accent: #1f6fbf;
+  --usage-accent-strong: #175ea6;
+  --usage-type-output: #0d2233;
+}
+
+[data-palette='cobalt'][data-theme='dark'] {
+  --bg-secondary: #030a1a;
+  --bg-primary: #061636;
+  --bg-tertiary: #0a204a;
+  --bg-hover: #0d2656;
+  --bg-quinary: #030b1c;
+  --bg-error-light: rgba(229, 100, 78, 0.18);
+  --floating-surface: #0d2656;
+  --floating-shadow: 0 14px 30px rgba(0, 0, 0, 0.5);
+
+  --text-primary: #edf5ff;
+  --text-secondary: #98bce0;
+  --text-tertiary: #769cc4;
+  --text-quaternary: #45628c;
+  --text-muted: var(--text-tertiary);
+
+  --border-color: #153568;
+  --border-secondary: var(--border-color);
+  --border-primary: #1d4278;
+  --border-hover: #2a5490;
+
+  --primary-color: #2f82e6;
+  --primary-hover: #2272d4;
+  --primary-active: #1f6fbf;
+  --primary-contrast: #ffffff;
+
+  --quota-medium-color: #e0a458;
+  --warning-color: #e5644e;
+  --error-color: #e5644e;
+
+  --warning-bg: rgba(229, 100, 78, 0.22);
+  --warning-border: rgba(229, 100, 78, 0.45);
+  --warning-text: #f5b3a6;
+
+  --failure-badge-bg: rgba(229, 100, 78, 0.24);
+  --failure-badge-text: #f5b3a6;
+  --failure-badge-border: rgba(229, 100, 78, 0.5);
+
+  --count-badge-bg: rgba(47, 130, 230, 0.24);
+  --count-badge-text: #7cc0ff;
+
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.45);
+
+  --glass-border: color-mix(in srgb, var(--border-color) 70%, transparent);
+
+  --usage-card-bg: #061636;
+  --usage-card-solid: #061636;
+  --usage-card-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  --usage-grid: #0f2850;
+  --usage-accent: #2f82e6;
+  --usage-accent-strong: #7cc0ff;
+  --usage-glow: 55%;
+  --usage-type-output: #edf5ff;
 }
 
 @media (max-width: 768px),

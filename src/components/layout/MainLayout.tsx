@@ -311,6 +311,28 @@ const THEME_CARDS: Array<{
       textMuted: '#9c958d',
     },
   },
+  {
+    key: 'cobalt',
+    labelKey: 'theme.cobalt',
+    colors: {
+      bg: '#030a1a',
+      card: '#061636',
+      border: '#153568',
+      text: '#edf5ff',
+      textMuted: '#2f82e6',
+    },
+  },
+  {
+    key: 'cobalt-light',
+    labelKey: 'theme.cobalt_light',
+    colors: {
+      bg: '#eef7fb',
+      card: '#ffffff',
+      border: '#cfe0ea',
+      text: '#0d2233',
+      textMuted: '#1f6fbf',
+    },
+  },
 ];
 
 export function MainLayout() {
@@ -1095,7 +1117,7 @@ export function MainLayout() {
             >
               {theme === 'auto'
                 ? headerIcons.autoTheme
-                : theme === 'dark'
+                : theme === 'dark' || theme === 'cobalt'
                   ? headerIcons.moon
                   : theme === 'white'
                     ? headerIcons.whiteTheme

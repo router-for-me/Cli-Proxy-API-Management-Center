@@ -9,7 +9,7 @@ import type { Theme } from '@/types';
 import { STORAGE_KEY_THEME } from '@/utils/constants';
 
 type ResolvedTheme = 'light' | 'dark';
-type AppliedTheme = ResolvedTheme | 'white';
+type AppliedTheme = ResolvedTheme | 'white' | 'cobalt' | 'cobalt-light';
 
 interface ThemeState {
   theme: Theme;
@@ -30,7 +30,7 @@ const resolveAutoTheme = (): AppliedTheme => {
 };
 
 const normalizeResolvedTheme = (theme: AppliedTheme): ResolvedTheme => {
-  return theme === 'dark' ? 'dark' : 'light';
+  return theme === 'dark' || theme === 'cobalt' ? 'dark' : 'light';
 };
 
 const resolveTheme = (theme: Theme): AppliedTheme => {
@@ -43,8 +43,18 @@ const resolveTheme = (theme: Theme): AppliedTheme => {
   return theme;
 };
 
+/** Palettes layer over the light/dark base so data-theme selectors keep working. */
+const applyPalette = (resolved: AppliedTheme) => {
+  if (resolved === 'cobalt' || resolved === 'cobalt-light') {
+    document.documentElement.setAttribute('data-palette', 'cobalt');
+    return;
+  }
+  document.documentElement.removeAttribute('data-palette');
+};
+
 const applyTheme = (resolved: AppliedTheme) => {
-  if (resolved === 'dark') {
+  applyPalette(resolved);
+  if (resolved === 'dark' || resolved === 'cobalt') {
     document.documentElement.setAttribute('data-theme', 'dark');
     return;
   }
@@ -60,8 +70,8 @@ const applyTheme = (resolved: AppliedTheme) => {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: 'auto',
-      resolvedTheme: 'light',
+      theme: 'cobalt',
+      resolvedTheme: 'dark',
 
       setTheme: (theme) => {
         const resolved = resolveTheme(theme);
