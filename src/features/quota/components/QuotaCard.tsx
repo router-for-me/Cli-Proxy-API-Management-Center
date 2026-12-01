@@ -28,6 +28,8 @@ import { CodexCreditOverageRow } from '../providers/codex/CodexCreditOverageRow'
 import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage';
 import bodyStyles from './QuotaBody.module.scss';
 import styles from './QuotaCard.module.scss';
+import { ClaudeLoginNotice } from '@/custom/claudeLogin/ClaudeLoginNotice';
+import { claudeSignInRequired } from '@/custom/claudeLogin/state';
 
 /** Bind the quota-page styles to the shared rendering contract. */
 const quotaClasses = bindQuotaClasses(bodyStyles, 'QuotaBody.module.scss');
@@ -175,6 +177,7 @@ export function QuotaCard(props: QuotaCardProps) {
       </header>
 
       <div className={styles.body}>
+        {entry.type === 'claude' && <ClaudeLoginNotice file={file} />}
         {status === 'idle' ? (
           <button
             type="button"
@@ -196,9 +199,11 @@ export function QuotaCard(props: QuotaCardProps) {
             ))}
           </div>
         ) : status === 'error' && quota ? (
-          <div className={styles.errorStrip} role="alert">
-            <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
-          </div>
+          claudeSignInRequired(file) ? null : (
+            <div className={styles.errorStrip} role="alert">
+              <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
+            </div>
+          )
         ) : quota && !retainedClaudeUsage ? (
           <adapter.Body
             quota={quota}

@@ -158,8 +158,48 @@ const en = {
   today: 'Today',
 };
 
+/** Claude login lifetime and re-authentication (src/custom/claudeLogin). */
+const claudeLogin = {
+  sign_in_again: 'Sign in again',
+  expired_title: 'Claude login expired',
+  expired_body:
+    'Anthropic ended this sign-in, so the proxy can no longer use this account. Sign in again to restore it; its settings are kept.',
+  expiring_title_one: 'Claude login ends in {{count}} day',
+  expiring_title_other: 'Claude login ends in {{count}} days',
+  expiring_body:
+    'Anthropic ends this sign-in on {{date}}. Sign in again before then to avoid an outage.',
+  valid_until: 'Login valid until {{date}}',
+  valid_hint: 'Anthropic limits how long a Claude sign-in lasts. After this, sign in again.',
+  dialog_title: 'Sign in to Claude again',
+  dialog_intro:
+    'Sign in as {{account}}. The proxy replaces this credential and keeps its note, priority and other settings.',
+  starting: 'Preparing sign-in link…',
+  waiting: 'Waiting for you to sign in…',
+  step_open: 'Open the Claude sign-in page and approve access as {{account}}',
+  copy_link: 'Copy sign-in link',
+  open: 'Open sign-in page',
+  step_callback: 'Paste the address you land on',
+  callback_hint:
+    "After you approve, Claude sends your browser to a localhost address that won't load unless this browser runs on the proxy's machine. Copy that address from the address bar and paste it here. If it did load, this dialog finishes by itself.",
+  submit: 'Submit',
+  submitted: 'Received. Finishing sign-in…',
+  invalid_callback:
+    'That address is not from this sign-in. Paste the full localhost address that includes code and state.',
+  callback_failed: 'The proxy did not accept that address. Try again, or start over.',
+  dialog_mismatch:
+    'You signed in to a different Claude account. Sign in as {{account}}, or add the other account separately.',
+  dialog_expired: 'The sign-in link expired. Start again.',
+  dialog_failed: 'Sign-in failed.',
+  retry: 'Start again',
+  done_title: 'Signed in',
+  done_hint: '{{account}} is working again.',
+  verify_failed: 'The new login was saved, but a test request failed: {{message}}',
+  done: 'Done',
+};
+
 for (const language of Object.keys(i18n.options.resources ?? {})) {
   i18n.addResourceBundle(language, 'translation', { pd_overview: en }, true, false);
+  i18n.addResourceBundle(language, 'translation', { pd_claude_login: claudeLogin }, true, false);
   i18n.addResourceBundle(
     language,
     'translation',

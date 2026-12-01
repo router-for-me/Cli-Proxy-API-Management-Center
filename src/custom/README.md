@@ -19,8 +19,15 @@ The upstream sync workflow merges and verifies both sets of changes before relea
   upstream conflicts. The routing page and visual config editor both offer the custom
   strategy in their normal dropdowns, alongside the upstream strategies.
   Quota Overview has no routing or transport configuration controls.
+- Claude login status (`src/custom/claudeLogin/`) touches two upstream cards, an import plus
+  a few lines each:
+  - `features/authFiles/components/AuthFileCard.tsx`: renders `ClaudeLoginNotice` after the
+    status warning, and hides that warning when the notice already says to sign in again.
+  - `features/quota/components/QuotaCard.tsx`: renders `ClaudeLoginNotice` at the top of the
+    body and drops the quota error strip while sign-in is required, since that error is only
+    a symptom.
 - Text strings are registered at runtime in `src/custom/i18n.ts` under `pd_overview.*`,
-  plus the routing editor's two custom strategy labels. Do not
+  `pd_claude_login.*`, plus the routing editor's two custom strategy labels. Do not
   edit upstream locale files.
 - The dashboard is branded **Prox**. `src/custom/brand.ts` holds the name and icon and overrides
   the brand-name locale keys at runtime. Upstream files that hard-code the name or logo
@@ -66,6 +73,25 @@ The upstream sync workflow merges and verifies both sets of changes before relea
     Both remaining totals appear together, with matching Claude and Fable legend keys.
     Golden reset markers and credit badges identify Fable resets when the reported label
     names Fable. Shared-window grants have a regular badge; unclear grants stay unclassified.
+
+## Claude login status
+
+Anthropic limits how long a Claude sign-in lasts. When it ends, refresh fails and the account
+stops working until someone signs in again. The backend reports the end as
+`refresh_token_expires_at` and a dead login as `requires_sign_in` on `GET /credentials`.
+
+Claude credential cards and Claude quota cards (including Quota Overview) show:
+
+- **Expired:** a red notice with **Sign in again**. The quota card hides its quota error,
+  which is only a symptom.
+- **Ending within three days:** an amber notice with the date and **Sign in again**.
+- **Otherwise:** credential cards show a quiet "Login valid until …" line. Logins made before
+  the backend recorded the expiry show nothing until their next refresh.
+
+**Sign in again** starts `POST /oauth/auth-url` with the credential's `name`, so the backend
+replaces that file, keeps its note, priority and other settings, and refuses a different Claude
+account. Claude redirects to `http://localhost:54545/callback`. That only loads when the browser
+runs on the proxy's machine; elsewhere the user pastes the address into the dialog.
 
 ## Backend routing status
 
