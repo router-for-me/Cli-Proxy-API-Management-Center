@@ -23,7 +23,38 @@ env:
   GH_REPO: ${{ github.repository }}
 
 jobs:
+  # A scheduled run with nothing new skips the full job. Pushes and manual runs
+  # always go ahead, and a failed check also lets the full job run.
+  idle-check:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      work: ${{ steps.check.outputs.work }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: Look for new upstream commits or unreleased fork commits
+        id: check
+        run: |
+          set -euo pipefail
+          git remote add upstream "$UPSTREAM"
+          git fetch --quiet --filter=blob:none upstream main
+          released=$(gh release view --json targetCommitish --jq .targetCommitish 2>/dev/null || true)
+          if git merge-base --is-ancestor upstream/main HEAD && [ "$released" = "$(git rev-parse HEAD)" ]; then
+            echo 'Nothing new: main already has upstream/main and is released.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'work=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'work=true' >> "$GITHUB_OUTPUT"
+          fi
+
   sync-release:
+    needs: idle-check
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'schedule' || needs.idle-check.result != 'success' || needs.idle-check.outputs.work == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
