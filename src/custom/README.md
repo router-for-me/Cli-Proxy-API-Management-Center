@@ -127,6 +127,8 @@ by the backend's configured affinity.
 ## Sync and release
 
 `.github/workflows/pd-sync-release.yml` runs every six hours, on demand and on pushes to `main`.
+A scheduled run first checks for new upstream commits or an unreleased `main`; with neither, it
+stops there, so an idle run costs a checkout instead of a full verify and build.
 It merges `router-for-me/Cli-Proxy-API-Management-Center` `main`, runs `bun run verify`, pushes
 the merge and publishes `management.html` as the latest release, tagged
 `pd-<upstream version>-<commit>`. A merge conflict, failed check or refused push publishes
