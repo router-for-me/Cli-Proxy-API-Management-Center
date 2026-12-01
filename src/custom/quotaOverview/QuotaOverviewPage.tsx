@@ -71,6 +71,7 @@ import { useClaudeTiers } from './useClaudeTiers';
 import { QUOTA_STRATEGY, routingAccountFor } from './routing';
 import { useRoutingStatus } from './useRoutingStatus';
 import styles from './QuotaOverviewPage.module.scss';
+import { claudeSignInRequired } from '@/custom/claudeLogin/state';
 
 const TAB_IDS: string[] = ['all', ...QUOTA_TAB_ORDER];
 const VIEW_MODES = ['ledger', 'cards'] as const;
@@ -375,7 +376,9 @@ export function QuotaOverviewPage() {
     let attention = 0;
     credentials.forEach((credential) => {
       if (credential.windows.length > 0) loaded += 1;
-      if (credential.quota?.status === 'error') attention += 1;
+      if (credential.quota?.status === 'error' || claudeSignInRequired(credential.entry.file)) {
+        attention += 1;
+      }
     });
     return { loadedCount: loaded, attentionCount: attention };
   }, [credentials]);

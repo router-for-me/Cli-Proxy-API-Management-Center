@@ -30,6 +30,8 @@ import { providerChartColor } from './PoolChart';
 import { ProviderIcon } from './ProviderIcon';
 import styles from './QuotaOverviewPage.module.scss';
 import { routingReasonKey } from './routing';
+import { ClaudeSignInButton } from '@/custom/claudeLogin/ClaudeSignInButton';
+import { claudeLoginState, daysUntil } from '@/custom/claudeLogin/state';
 
 const levelClass = (percent: number | null) =>
   percent === null
@@ -364,12 +366,15 @@ export function LedgerRow({
 
   const name = credentialLabel(file);
   const plan = resolvePlanBadge(entry, quota, tier, t);
+  const login = claudeLoginState(file, nowMs);
+  const signInRequired = login.kind === 'expired';
   const refreshLabel = status === 'idle' ? t('pd_overview.load') : t('pd_overview.refresh');
 
   return (
     <div
       className={styles.row}
       data-first={firstInLine || undefined}
+      data-sign-in={signInRequired || undefined}
       style={{ '--fable-color': fableColor(resolvedTheme) } as CSSProperties}
     >
       <div className={styles.rowIdentity}>
@@ -417,6 +422,16 @@ export function LedgerRow({
           >
             {t('pd_overview.priority', { value: credential.priority })}
           </span>
+          {signInRequired && (
+            <span className={styles.badgeDanger} title={t('pd_claude_login.expired_body')}>
+              {t('pd_claude_login.sign_in_required')}
+            </span>
+          )}
+          {login.kind === 'expiring' && (
+            <span className={styles.badgeWarning} title={t('pd_claude_login.valid_hint')}>
+              {t('pd_claude_login.ends_in', { count: daysUntil(login.expiresAtMs, nowMs) })}
+            </span>
+          )}
           {firstInLine && (
             <span className={styles.badgeActive} title={t('pd_overview.first_in_line_hint')}>
               {t('pd_overview.first_in_line')}
@@ -463,7 +478,22 @@ export function LedgerRow({
       </div>
 
       <div className={styles.rowWindows}>
-        {credential.windows.length > 0 ? (
+        {signInRequired || login.kind === 'expiring' ? (
+          <div className={styles.signIn} data-tone={signInRequired ? 'danger' : 'warning'}>
+            <span>
+              {signInRequired
+                ? t('pd_claude_login.ledger_expired')
+                : t('pd_claude_login.ledger_expiring', {
+                    count: daysUntil(login.kind === 'expiring' ? login.expiresAtMs : nowMs, nowMs),
+                  })}
+            </span>
+            <ClaudeSignInButton
+              file={file}
+              className={`btn btn-sm ${signInRequired ? 'btn-primary' : 'btn-secondary'}`}
+            />
+          </div>
+        ) : null}
+        {signInRequired ? null : credential.windows.length > 0 ? (
           credential.windows.map((window) => (
             <div key={window.id} className={styles.window}>
               <div className={styles.windowHead}>
@@ -490,7 +520,7 @@ export function LedgerRow({
       </div>
 
       <ResetsCell
-        credits={credits}
+        credits={signInRequired ? null : credits}
         nowMs={nowMs}
         canUse={canUseReset}
         onUse={useReset}

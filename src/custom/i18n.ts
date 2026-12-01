@@ -156,11 +156,20 @@ const en = {
   range_prev: 'Previous week',
   range_next: 'Next week',
   today: 'Today',
+  sign_in_needed_one: '{{count}} needs sign-in',
+  sign_in_needed_other: '{{count}} need sign-in',
 };
 
 /** Claude login lifetime and re-authentication (src/custom/claudeLogin). */
 const claudeLogin = {
   sign_in_again: 'Sign in again',
+  sign_in_required: 'Sign-in required',
+  ends_in_one: 'Login ends in {{count}} day',
+  ends_in_other: 'Login ends in {{count}} days',
+  ledger_expired:
+    'Claude login expired. This account is out of rotation, and its last limits are out of date.',
+  ledger_expiring_one: 'Claude login ends in {{count}} day. Sign in again to avoid an outage.',
+  ledger_expiring_other: 'Claude login ends in {{count}} days. Sign in again to avoid an outage.',
   expired_title: 'Claude login expired',
   expired_body:
     'Anthropic ended this sign-in, so the proxy can no longer use this account. Sign in again to restore it; its settings are kept.',

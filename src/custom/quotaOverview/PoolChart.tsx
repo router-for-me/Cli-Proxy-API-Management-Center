@@ -126,6 +126,7 @@ interface Tile {
   provider: QuotaProviderType;
   label: string;
   notLoaded: number;
+  signInRequired: number;
   series: Series | null;
 }
 
@@ -201,6 +202,7 @@ export function PoolChart({
         provider: pool.provider,
         label,
         notLoaded,
+        signInRequired: pool.signInRequired ?? 0,
         series:
           pool.accounts.length > 0
             ? build(
@@ -222,6 +224,7 @@ export function PoolChart({
           provider: pool.provider,
           label: t('pd_overview.fable'),
           notLoaded: 0,
+          signInRequired: 0,
           series: build(
             fableId,
             pool.provider,
@@ -422,7 +425,17 @@ export function PoolChart({
             return (
               <div key={tile.key} className={`${styles.stat} ${styles.statEmpty}`} style={style}>
                 {head}
-                <span className={styles.statMeta}>{t('pd_overview.not_loaded_row')}</span>
+                <span className={styles.statMeta}>
+                  {t('pd_overview.not_loaded_row')}
+                  {tile.signInRequired > 0 && (
+                    <>
+                      {' · '}
+                      <span className={styles.statDanger}>
+                        {t('pd_overview.sign_in_needed', { count: tile.signInRequired })}
+                      </span>
+                    </>
+                  )}
+                </span>
               </div>
             );
           }
@@ -453,6 +466,14 @@ export function PoolChart({
                     : t('pd_overview.of_total', { total: item.total })}
                   {tile.notLoaded > 0 && (
                     <> · {t('pd_overview.not_loaded', { count: tile.notLoaded })}</>
+                  )}
+                  {tile.signInRequired > 0 && (
+                    <>
+                      {' · '}
+                      <span className={styles.statDanger}>
+                        {t('pd_overview.sign_in_needed', { count: tile.signInRequired })}
+                      </span>
+                    </>
                   )}
                 </span>
                 {reset && (

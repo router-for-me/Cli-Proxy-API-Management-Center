@@ -104,6 +104,11 @@ button.stat {
   font-size: 24px;
 }
 
+.statDanger {
+  color: var(--destructive-color, #c65746);
+  font-weight: 600;
+}
+
 .statMeta {
   font-size: 11.5px;
   color: var(--text-tertiary, var(--text-secondary));
