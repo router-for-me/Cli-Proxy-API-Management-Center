@@ -318,6 +318,10 @@
     box-shadow: inset 3px 0 0 var(--viz-success, #10b981);
   }
 
+  &[data-sign-in] {
+    box-shadow: inset 3px 0 0 var(--destructive-color, #c65746);
+  }
+
   @media (max-width: 1100px) {
     grid-template-columns: minmax(0, 1fr) 36px;
     gap: 12px;
@@ -673,6 +677,48 @@
 .badgeActive {
   background: var(--success-badge-bg);
   color: var(--success-badge-text);
+}
+
+.badgeDanger,
+.badgeWarning {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.badgeDanger {
+  color: var(--destructive-color, #c65746);
+  background: color-mix(in srgb, var(--destructive-color, #c65746) 14%, transparent);
+}
+
+.badgeWarning {
+  color: var(--amber-color, #d97706);
+  background: color-mix(in srgb, var(--amber-color, #d97706) 14%, transparent);
+}
+
+.signIn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  grid-column: 1 / -1;
+  font-size: 13px;
+
+  &[data-tone='danger'] {
+    color: var(--destructive-color, #c65746);
+  }
+
+  &[data-tone='warning'] {
+    color: var(--amber-color, #d97706);
+  }
+
+  :global(.btn) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 }
 
 .linkButton {

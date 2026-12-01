@@ -18,6 +18,7 @@ import type { QuotaCardState } from '@/features/quota/providers';
 import type { QuotaProviderType } from '@/features/quota/providers/types';
 import type { AntigravityQuotaGroup, AuthFileItem } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
+import { claudeSignInRequired } from '@/custom/claudeLogin/state';
 import type { HistorySample, QuotaHistory } from './history';
 import { readPassiveQuota } from './passiveQuota';
 import type { PoolAccount } from './poolForecast';
@@ -79,6 +80,8 @@ export interface OverviewCredential {
 export interface OverviewProviderPool {
   provider: QuotaProviderType;
   credentialCount: number;
+  /** Claude credentials left out of the pool until someone signs in again. */
+  signInRequired?: number;
   /** Credentials with a weekly reading, in routing order. */
   accounts: PoolAccount[];
   /** Fable allowance, separate from and never added to shared weekly capacity. */
@@ -389,7 +392,8 @@ export const isCredentialAvailable = (credential: OverviewCredential): boolean =
   !credential.entry.file.disabled &&
   credential.cooldownUntilMs === null &&
   credential.backAtMs === null &&
-  credential.quota?.status !== 'error';
+  credential.quota?.status !== 'error' &&
+  !claudeSignInRequired(credential.entry.file);
 
 /**
  * Only backend predictions mark an account as next for a new session.
@@ -437,11 +441,13 @@ export function buildProviderPools(
   history: QuotaHistory
 ): OverviewProviderPool[] {
   return providerOrder
-    .map((provider) => {
-      const own = credentials
-        .filter((credential) => credential.entry.type === provider)
+    .map((provider): OverviewProviderPool | null => {
+      const all = credentials.filter((credential) => credential.entry.type === provider);
+      if (all.length === 0) return null;
+      // A dead login contributes nothing until someone signs in again; its last reading is stale.
+      const own = all
+        .filter((credential) => !claudeSignInRequired(credential.entry.file))
         .sort(compareRoutingOrder);
-      if (own.length === 0) return null;
       const toAccounts = (windowId?: string) =>
         own.flatMap((credential): PoolAccount[] => {
           const primary = windowId
@@ -467,6 +473,7 @@ export function buildProviderPools(
       return {
         provider,
         credentialCount: own.length,
+        signInRequired: all.length - own.length,
         accounts: toAccounts(),
         fableAccounts: provider === 'claude' ? toAccounts(FABLE_WINDOW_ID) : [],
       };

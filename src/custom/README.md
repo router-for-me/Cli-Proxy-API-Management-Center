@@ -88,6 +88,11 @@ Claude credential cards and Claude quota cards (including Quota Overview) show:
 - **Otherwise:** credential cards show a quiet "Login valid until …" line. Logins made before
   the backend recorded the expiry show nothing until their next refresh.
 
+On Quota Overview, an expired login gets a red edge and a "Sign-in required" badge, and a
+**Sign in again** button takes the place of its stale limits. It is left out of the pool totals
+and projection, and the provider tile says how many accounts need sign-in. A login ending within
+three days keeps its limits and gets an amber badge and the same button.
+
 **Sign in again** starts `POST /oauth/auth-url` with the credential's `name`, so the backend
 replaces that file, keeps its note, priority and other settings, and refuses a different Claude
 account. Claude redirects to `http://localhost:54545/callback`. That only loads when the browser
