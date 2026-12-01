@@ -37,6 +37,8 @@ import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
 import styles from './AuthFileCard.module.scss';
+import { ClaudeLoginNotice } from '@/custom/claudeLogin/ClaudeLoginNotice';
+import { claudeSignInRequired } from '@/custom/claudeLogin/state';
 
 export type AuthFileCardProps = {
   file: AuthFileItem;
@@ -182,12 +184,14 @@ export function AuthFileCard(props: AuthFileCardProps) {
         </p>
       )}
 
-      {rawStatusMessage && hasStatusWarning && (
+      {rawStatusMessage && hasStatusWarning && !claudeSignInRequired(file) && (
         <div className={styles.warning} title={rawStatusMessage}>
           <IconInfo className={styles.warningIcon} size={14} />
           <span>{rawStatusMessage}</span>
         </div>
       )}
+
+      <ClaudeLoginNotice file={file} showValid={!compact} disabled={disableControls} />
 
       <AuthFileCooldownSection
         snapshot={file.cooldownSnapshot}
