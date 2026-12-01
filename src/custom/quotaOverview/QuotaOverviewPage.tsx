@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { authFilesApi } from '@/services/api';
+import { AUTH_FILES_CHANGED_EVENT } from '@/features/authFiles/authFilesEvents';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { IconChevronLeft, IconEye, IconEyeOff, IconSearch, IconX } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
@@ -417,6 +418,24 @@ export function QuotaOverviewPage() {
     if (!canUseActions || batchLoading) return;
     const idle = loadableEntries.filter((entry) => !getQuota(entry));
     if (idle.length > 0) void loadQuota(idle);
+  }, [batchLoading, canUseActions, getQuota, loadQuota, loadableEntries]);
+
+  // "Sign in again" and other credential changes replace an account in place: re-read the
+  // list now, then retry quota for accounts whose last read failed.
+  const retryFailedQuotaRef = useRef(false);
+  useEffect(() => {
+    const onChanged = () => {
+      retryFailedQuotaRef.current = true;
+      void loadFiles(true);
+    };
+    window.addEventListener(AUTH_FILES_CHANGED_EVENT, onChanged);
+    return () => window.removeEventListener(AUTH_FILES_CHANGED_EVENT, onChanged);
+  }, [loadFiles]);
+  useEffect(() => {
+    if (!retryFailedQuotaRef.current || !canUseActions || batchLoading) return;
+    retryFailedQuotaRef.current = false;
+    const failed = loadableEntries.filter((entry) => getQuota(entry)?.status === 'error');
+    if (failed.length > 0) void loadQuota(failed);
   }, [batchLoading, canUseActions, getQuota, loadQuota, loadableEntries]);
 
   useEffect(() => {
