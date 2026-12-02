@@ -317,6 +317,10 @@ const normalizeAuthFileEntry = (
     siwcBindSupported: entry.siwc_bind_supported === true,
     useSiwc: entry.use_siwc === true,
     siwcBound: entry.siwc_bound === true,
+    siwcStatus:
+      entry.siwc_status === 'off' || entry.siwc_status === 'valid' || entry.siwc_status === 'invalid'
+        ? entry.siwc_status
+        : undefined,
     siwcExpiresAt: readTextField(entry, 'siwc_expires_at') || undefined,
     cooldownSnapshot: normalizeAuthFileCooldowns(entry.cooldowns, observedAt, receivedAtMs),
     runtimeOnly: readRuntimeOnlyField(entry),

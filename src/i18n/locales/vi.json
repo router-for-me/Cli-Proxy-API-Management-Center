@@ -2464,6 +2464,7 @@
     "intro": "Chọn một thông tin xác thực Codex. Sau khi bạn ủy quyền trong trình duyệt, SIWC sẽ được liên kết với nó.",
     "target": "Thông tin xác thực",
     "active": "Đang hoạt động",
+    "invalid": "Không hợp lệ",
     "bound": "Đã liên kết · chưa bật",
     "unbound": "Chưa liên kết",
     "expires": "Hết hạn {{date}}",

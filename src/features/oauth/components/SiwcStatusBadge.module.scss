@@ -2,7 +2,8 @@
 
 /*
  * SIWC binding state. A working binding ("Active") and no binding are plain meta text;
- * only "bound but not in use" asks for attention, so only it gets a tinted tag.
+ * only states that ask for attention get a tinted tag: "bound but not in use" (warning)
+ * and a binding the backend reports as invalid (danger).
  */
 
 .badge {
@@ -17,12 +18,17 @@
   white-space: nowrap;
   color: var(--text-secondary);
 
-  &[data-status='bound'] {
+  &[data-status='bound'],
+  &[data-status='invalid'] {
     padding: 0 6px;
     border-radius: $radius-sm;
     @include status-tone(warning);
     font-weight: 500;
     line-height: 18px;
+  }
+
+  &[data-status='invalid'] {
+    @include status-tone(danger);
   }
 
   &[data-status='unbound'] {

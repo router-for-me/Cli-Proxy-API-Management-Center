@@ -2458,6 +2458,7 @@
     "intro": "Bir Codex Kimlik Bilgisi Seç. Tarayıcıda Yetkilendirme Yaptıktan Sonra SIWC Bu Kimlik Bilgisine Bağlanır.",
     "target": "Kimlik Bilgisi",
     "active": "Aktif",
+    "invalid": "Geçersiz",
     "bound": "Bağlı · Devre Dışı",
     "unbound": "Bağlı Değil",
     "expires": "Bitiş: {{date}}",
