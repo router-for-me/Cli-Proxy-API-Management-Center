@@ -40,17 +40,13 @@ export interface AuthFileCooldownSnapshot {
   records: AuthFileCooldown[] | null;
 }
 
+/** The backend's sign-in verdict for a credential; unknown fields stay undefined. */
 export interface CredentialRecovery {
-  stage?: string;
-  action?: string;
-  hint?: string;
-  renewal?: string;
   requiresSignIn?: boolean;
-  saved?: boolean;
-  adopted?: boolean;
-  inferenceVerified?: boolean;
-  renewalVerified?: boolean;
-  quotaBlocked?: boolean;
+  /** `next_action`; `sign_in` accompanies requiresSignIn. */
+  action?: string;
+  /** `renewal_state`; only `expired_sign_in_required` changes the wording. */
+  renewal?: string;
 }
 
 export interface AuthFileItem {

@@ -4,19 +4,30 @@ const origin = process.env.SYSTEM_TEST_ORIGIN;
 const playwright = process.env.SYSTEM_TEST_PLAYWRIGHT;
 
 test.skipIf(!origin || !playwright)(
-  'targeted recovery: explicit inference, opt-in model and state-bound callback',
+  'targeted sign-in: prompt only when required, starts on open, state-bound callback',
   async () => {
     const { chromium } = await import(playwright!);
     const browser = await chromium.launch({ channel: 'chrome' });
     try {
       const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
       const target = { name: 'fixture.json', auth_index: '7' };
-      const file = {
-        ...target,
+      const signInRequired = {
         type: 'codex',
         recovery_stage: 'sign_in_required',
+        renewal_state: 'sign_in_required',
         next_action: 'sign_in',
-        inference_verified: false,
+        requires_sign_in: true,
+      };
+      const file = { ...target, ...signInRequired, status_message: 'Fixture token revoked' };
+      const second = { name: 'second.json', auth_index: '8', ...signInRequired };
+      // v8 reports a stage for healthy credentials too; they must not be prompted.
+      const healthy = {
+        name: 'healthy.json',
+        auth_index: '9',
+        type: 'codex',
+        recovery_stage: 'loaded',
+        renewal_state: 'awaiting_first_renewal',
+        requires_sign_in: false,
       };
       const posts: Array<[string, unknown]> = [];
       let callback = false;
@@ -40,23 +51,13 @@ test.skipIf(!origin || !playwright)(
               json: { state: 'late-state', url: 'https://example.invalid/late' },
             });
           }
-          if (path === '/credentials/verify' && managementRefusal) {
+          if (path === '/oauth/status' && managementRefusal) {
             return route.fulfill({ status: 401, json: { error: 'invalid management key' } });
           }
-          if (path === '/credentials/verify')
-            return route.fulfill({
-              status: 401,
-              json: {
-                status: 'error',
-                verified: false,
-                error: 'Fixture upstream refusal',
-                credential: file,
-              },
-            });
           if (path === '/oauth/callback') callback = true;
           const json =
             path === '/credentials'
-              ? { files: [file, { ...file, name: 'second.json', auth_index: '8' }] }
+              ? { files: [file, second, healthy] }
               : path === '/oauth/auth-url'
                 ? { state: 'test-state', url: 'https://example.invalid/authorize' }
                 : path === '/oauth/status'
@@ -65,7 +66,6 @@ test.skipIf(!origin || !playwright)(
                         status: 'ok',
                         saved: true,
                         adopted: false,
-                        recovery_stage: 'credential_saved',
                         adoption_error: 'Fixture adoption pending',
                       }
                     : { status: 'wait' }
@@ -76,43 +76,46 @@ test.skipIf(!origin || !playwright)(
       await page.goto(`${origin}/#/auth-files`);
       await page.locator('input[type=password]').fill('fixture-only');
       await page.getByRole('button', { name: 'Login', exact: true }).click();
-      const recoveryButtons = page.getByRole('button', { name: /Credential recovery/ });
-      await recoveryButtons.first().click();
-      const dialog = page.getByRole('dialog');
-      await dialog.getByText('Next action').waitFor();
+
+      const signInButtons = page.getByRole('button', { name: 'Sign in again', exact: true });
+      await signInButtons.first().waitFor();
+      expect(await signInButtons.count()).toBe(2);
+      // The reason lives in the prompt's tip, not in a visible strip.
+      expect(await page.getByText('Fixture token revoked', { exact: true }).isVisible()).toBe(
+        false
+      );
       expect(posts).toEqual([]);
-      await dialog.getByRole('button', { name: 'Verify this credential with inference' }).click();
-      await dialog.getByText('Fixture upstream refusal').waitFor();
-      expect(posts).toEqual([['/credentials/verify', target]]);
-      await dialog.getByLabel('Verification model (optional)').fill(' example-model ');
-      await dialog.getByRole('checkbox').check();
-      await dialog.getByRole('button', { name: 'Sign in again' }).click();
-      await dialog
-        .getByLabel('Callback URL')
-        .fill('http://localhost/callback?state=other&code=fixture');
-      await dialog.getByRole('button', { name: 'Submit Callback URL' }).click();
+
+      // Opening the dialog is the intent: the targeted session starts without another click.
+      await signInButtons.first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('link').waitFor();
+      expect(posts).toEqual([['/oauth/auth-url', { ...target, is_webui: true }]]);
+
+      const callbackInput = dialog.getByRole('textbox', { name: 'Callback URL' });
+      await callbackInput.fill('http://localhost/callback?state=other&code=fixture');
+      await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
       await dialog.getByText('Paste the callback URL from this sign-in attempt.').waitFor();
-      expect(posts.slice(1)).toEqual([
-        [
-          '/oauth/auth-url',
-          { ...target, is_webui: true, verify: true, verify_model: 'example-model' },
-        ],
-      ]);
+      expect(posts).toHaveLength(1);
+
       const url = 'http://localhost/callback?state=test-state&code=fixture';
-      await dialog.getByLabel('Callback URL').fill(url);
-      await dialog.getByRole('button', { name: 'Submit Callback URL' }).click();
+      await callbackInput.fill(url);
+      await dialog.getByRole('button', { name: 'Submit', exact: true }).click();
+      // Saved but not loaded by the proxy is reported as a failure, with a way to retry.
       await dialog.getByText('Fixture adoption pending').waitFor();
       expect(posts.at(-1)).toEqual(['/oauth/callback', { redirect_url: url }]);
+      callback = false;
 
-      // The first dialog closes while start is in flight. Its returned state is
-      // cleaned up rather than starting a poll or appearing on the second target.
+      // A retry whose start is still in flight when the dialog closes is cancelled on
+      // arrival and never shows up in the next credential's dialog.
       holdStart = true;
       const pending = page.waitForRequest('**/oauth/auth-url');
-      await dialog.getByRole('button', { name: 'Sign in again' }).click();
+      await dialog.getByRole('button', { name: 'Start over', exact: true }).click();
       await pending;
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'detached' });
-      await recoveryButtons.last().click();
+      holdStart = false;
+      await signInButtons.last().click();
       await dialog.getByText(/second.json/).waitFor();
       const cancelled = page.waitForRequest(
         (req: { url(): string; method(): string }) =>
@@ -120,9 +123,13 @@ test.skipIf(!origin || !playwright)(
       );
       releaseStart();
       await cancelled;
-      expect(await dialog.getByRole('link').count()).toBe(0);
+      expect(await dialog.locator('a[href*="/late"]').count()).toBe(0);
+      expect(posts.at(-1)).toEqual([
+        '/oauth/auth-url',
+        { name: 'second.json', auth_index: '8', is_webui: true },
+      ]);
+
       managementRefusal = true;
-      await dialog.getByRole('button', { name: 'Verify this credential with inference' }).click();
       await page.waitForURL('**/#/login');
     } finally {
       await browser.close();
