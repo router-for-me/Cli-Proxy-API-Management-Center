@@ -174,7 +174,7 @@
   }
 
   &:checked {
-    background: var(--text-primary);
+    background: var(--primary-solid);
   }
 
   &:checked::before {
@@ -1297,8 +1297,8 @@
 
 .footerBtnPrimary {
   border: 0;
-  background: var(--text-primary);
-  color: var(--bg-secondary);
+  background: var(--primary-solid);
+  color: var(--primary-contrast);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1308,7 +1308,7 @@
   }
 
   .footerBtnPrimary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-secondary));
+    background: var(--primary-solid-hover);
   }
 }
 
