@@ -40,6 +40,18 @@ export interface AuthFileCooldownSnapshot {
   records: AuthFileCooldown[] | null;
 }
 
+/**
+ * Passive quota headers the server kept from one model's latest reply on a
+ * credential (`model_quotas` in the credential list). Read-only observations:
+ * never scheduler or cooldown state.
+ */
+export interface AuthFileModelQuotaObservation {
+  /** When the reply was observed (epoch ms); null when the server sent no usable time. */
+  observedAtMs: number | null;
+  /** Lower-cased header name to value, as the provider sent them. */
+  signals: Record<string, string>;
+}
+
 export interface AuthFileItem {
   name: string;
   siwcBindSupported?: boolean;
@@ -82,6 +94,8 @@ export interface AuthFileItem {
   recentRequests?: RecentRequestBucket[];
   /** Absent on older servers. Never interpreted as credential health. */
   cooldownSnapshot?: AuthFileCooldownSnapshot;
+  /** Per-model passive quota observations keyed by model ID. Absent when the server sent none. */
+  modelQuotas?: Record<string, AuthFileModelQuotaObservation>;
   [key: string]: unknown;
 }
 

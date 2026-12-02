@@ -210,6 +210,13 @@ export interface ClaudeQuotaWindow {
   resetAtMs?: number | null;
   /** Window length in hours — 5 for the rolling window, 168 for the weekly ones. */
   periodHours?: number | null;
+  /**
+   * i18n key of a short note under the meter, for rows read from passive reply
+   * headers rather than the usage endpoint. Takes a `{{time}}` parameter.
+   */
+  noteKey?: string;
+  /** The instant the note's `{{time}}` refers to, in epoch ms. */
+  noteAtMs?: number | null;
 }
 
 export interface ClaudeQuotaState {

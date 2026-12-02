@@ -33,6 +33,7 @@ import {
 } from '@/utils/quota';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import type { QuotaProviderData } from '../types';
+import { credentialListsMythos, resolveClaudeMythosWindow } from './mythos';
 
 export type ClaudeQuotaData = {
   windows: ClaudeQuotaWindow[];
@@ -212,7 +213,7 @@ const fetchClaudeQuota = async (file: AuthFileItem, t: TFunction): Promise<Claud
     throw new Error(t('claude_quota.missing_auth_index'));
   }
 
-  const [usageResult, profileResult] = await Promise.allSettled([
+  const [usageResult, profileResult, mythosListing] = await Promise.allSettled([
     apiCallApi.request({
       authIndex,
       method: 'GET',
@@ -225,6 +226,9 @@ const fetchClaudeQuota = async (file: AuthFileItem, t: TFunction): Promise<Claud
       url: CLAUDE_PROFILE_URL,
       header: { ...CLAUDE_REQUEST_HEADERS },
     }),
+    // The usage payload has no Mythos entry; whether the credential has Mythos
+    // comes from the server's own (cached) model list, never from a Mythos request.
+    credentialListsMythos(file.name),
   ]);
 
   if (usageResult.status === 'rejected') {
@@ -253,6 +257,13 @@ const fetchClaudeQuota = async (file: AuthFileItem, t: TFunction): Promise<Claud
       window.id !== 'cloud-session-credits' ||
       !dollarWindows.some((balance) => balance.key === 'iguana_necktie')
   );
+  const mythosWindow = resolveClaudeMythosWindow(
+    file,
+    mythosListing.status === 'fulfilled' ? mythosListing.value : null,
+    Date.now(),
+    t
+  );
+  if (mythosWindow) windows.push(mythosWindow);
   const planType =
     profileResult.status === 'fulfilled' &&
     profileResult.value.statusCode >= 200 &&
