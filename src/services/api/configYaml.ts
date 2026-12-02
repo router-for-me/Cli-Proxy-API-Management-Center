@@ -1,4 +1,38 @@
-import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, Parser, parseAllDocuments, parseDocument } from 'yaml';
+
+// The Go reader also recognizes bare CR and YAML 1.1 line separators. Each
+// replacement is one UTF-16 code unit, so parser offsets still index source.
+function parserView(source: string) {
+  return source.replace(/\r(?!\n)|[\u0085\u2028\u2029]/g, '\n');
+}
+
+// Match the backend boundary: the first explicit end marker, otherwise the next
+// document start. Parser offsets distinguish actual markers from scalar text.
+export function splitConfigStream(source: string) {
+  const view = parserView(source);
+  let seenDocument = false;
+  for (const token of new Parser().parse(view)) {
+    if (token.type === 'doc-end' || (seenDocument && token.type === 'document')) {
+      return { first: view.slice(0, token.offset), tail: source.slice(token.offset) };
+    }
+    if (token.type === 'document') seenDocument = true;
+  }
+  return { first: view, tail: '' };
+}
+
+export function validateConfigStream(source: string) {
+  const docs = parseAllDocuments(parserView(source));
+  if ('empty' in docs && docs.errors.length) throw docs.errors[0];
+  for (const doc of docs) {
+    if (doc.errors.length) throw doc.errors[0];
+    doc.toJS({ mapAsMap: true }); // Includes alias resolution/expansion limits, as for a single source draft.
+  }
+}
+
+export function serializeConfigHead(doc: ReturnType<typeof parseDocument>, first: string) {
+  const bom = first.startsWith('\uFEFF') ? '\uFEFF' : '';
+  return bom + doc.toString({ indent: 2, lineWidth: 120, minContentWidth: 0 });
+}
 
 // JavaScript's Number() does not recognize YAML's dotted infinity literals.
 function sourceNumber(source: string): number {

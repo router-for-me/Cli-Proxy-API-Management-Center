@@ -1,3 +1,5 @@
+import { ChangeSet } from '@codemirror/state';
+import { applySourceChanges } from '../src/features/config/sourceLineEndings';
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { parse as parseYaml, parseDocument } from 'yaml';
 import {
@@ -78,13 +80,16 @@ describe('config document concurrency policy', () => {
   test.each(['\n', '\r\n'])('source edits preserve server line endings (%j)', (eol) => {
     const lines = Array.from({ length: 165 }, (_, i) => `key${i}: ${i}`);
     const server = lines.join(eol);
-    const save = (draft: string) =>
-      buildConfigSaveDraft(server, draft, true, 'source', applyProxyEdit);
-
-    expect(save(lines.join('\n'))).toBe(server); // An edit followed by undo is a no-op.
-    lines.splice(103, 0, ...Array.from({ length: 13 }, (_, i) => `extra${i}: true`));
-    expect(save(lines.join('\n'))).toBe(lines.join(eol));
-    expect(save(lines.join('\n') + '\n')).toBe(lines.join(eol) + eol);
+    const pos = lines.slice(0, 103).join('\n').length + 1;
+    const insert = 'extra: true\n';
+    const draft = applySourceChanges(
+      server,
+      ChangeSet.of({ from: pos, insert }, lines.join('\n').length)
+    );
+    lines.splice(103, 0, 'extra: true');
+    expect(buildConfigSaveDraft(server, draft, true, 'source', applyProxyEdit)).toBe(
+      lines.join(eol)
+    );
   });
 
   test('viewing generated source still builds on latest server values before a full source save', () => {
@@ -110,23 +115,33 @@ test('a racing source PUT invalidates the preview and only writes the draft afte
   const read = spyOn(apiClient, 'getRaw');
   const put = spyOn(apiClient, 'put');
   const snapshot = (data: string, etag: string) =>
-    ({ data, headers: { etag } }) as Awaited<ReturnType<typeof apiClient.getRaw>>;
+    ({ data: new TextEncoder().encode(data).buffer, headers: { etag } }) as Awaited<
+      ReturnType<typeof apiClient.getRaw>
+    >;
   const invalidate = mock(() => {});
   const draft = '# keep my formatting\nport: 3\n';
   try {
     read
       .mockResolvedValueOnce(snapshot('port: 1', '"first"'))
       .mockResolvedValueOnce(snapshot('port: 2', '"racing"'))
+      .mockResolvedValueOnce(snapshot('port: 2', '"final"'))
       .mockResolvedValueOnce(snapshot('port: 2', '"final"'));
     put
       .mockRejectedValueOnce(Object.assign(new Error('precondition_failed'), { status: 412 }))
       .mockResolvedValueOnce({});
-    const confirm = (preview: string) => confirmSourceDraft(preview, draft, () => true, invalidate);
-    expect(await confirm('port: 1')).toEqual({ yaml: 'port: 2', review: true });
+    const confirm = (preview: string, tag: string) =>
+      confirmSourceDraft(preview, tag, draft, () => true, invalidate);
+    expect(await confirm('port: 1', '"first"')).toMatchObject({
+      yaml: 'port: 2',
+      etag: '"racing"',
+      review: true,
+    });
     expect(invalidate).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledTimes(1);
     expect(put.mock.calls[0]?.[2]?.headers?.['If-Match']).toBe('"first"');
-    expect(await confirm('port: 2')).toEqual({ yaml: 'port: 2', review: false });
+    expect(await confirm('port: 2', '"racing"')).toMatchObject({ review: true });
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(await confirm('port: 2', '"final"')).toMatchObject({ yaml: 'port: 2', review: false });
     expect(put.mock.calls[1]?.[1]).toBe(draft);
     expect(put.mock.calls[1]?.[2]?.headers?.['If-Match']).toBe('"final"');
   } finally {
@@ -134,3 +149,51 @@ test('a racing source PUT invalidates the preview and only writes the draft afte
     put.mockRestore();
   }
 });
+
+test.each(['utf-8', 'utf-16le', 'utf-16be'] as const)(
+  'a source edit keeps mixed-EOL archived bytes and strong If-Match (%s)',
+  async (encoding) => {
+    const encode = (text: string) => {
+      if (encoding === 'utf-8') return new TextEncoder().encode(text);
+      const bytes = new Uint8Array(text.length * 2);
+      const view = new DataView(bytes.buffer);
+      for (let i = 0; i < text.length; i++)
+        view.setUint16(i * 2, text.charCodeAt(i), encoding === 'utf-16le');
+      return bytes;
+    };
+    const yaml = '\uFEFFport: 1\n... # keep  \r\n---\r\ntext: 世界🌎\n---\nnull';
+    const draft = applySourceChanges(
+      yaml,
+      ChangeSet.of({ from: 7, to: 8, insert: '2' }, yaml.replace(/\r\n/g, '\n').length)
+    );
+    const merged = buildConfigSaveDraft(yaml, draft, true, 'source', applyProxyEdit);
+    expect(merged).toBe(yaml.replace('port: 1', 'port: 2'));
+    expect(() =>
+      buildConfigSaveDraft(yaml, draft + '\n---\n[', true, 'source', applyProxyEdit)
+    ).toThrow();
+    const read = spyOn(apiClient, 'getRaw').mockResolvedValue({
+      data: encode(yaml).buffer,
+      headers: { etag: '"bytes"' },
+    } as Awaited<ReturnType<typeof apiClient.getRaw>>);
+    const put = spyOn(apiClient, 'put').mockResolvedValue({});
+    try {
+      await confirmSourceDraft(
+        yaml,
+        '"bytes"',
+        merged,
+        () => true,
+        () => {}
+      );
+      const [, body, options] = put.mock.calls[0];
+      expect(
+        typeof body === 'string'
+          ? new TextEncoder().encode(body)
+          : new Uint8Array(body as ArrayBuffer)
+      ).toEqual(encode(merged));
+      expect(options?.headers?.['If-Match']).toBe('"bytes"');
+    } finally {
+      read.mockRestore();
+      put.mockRestore();
+    }
+  }
+);

@@ -386,7 +386,10 @@ describe('v8 management API contracts', () => {
     const get = mock('get');
     const put = mock('put');
     const post = mock('post');
-    const raw = mock('getRaw', { data: 'config: yaml', headers: { etag } });
+    const raw = mock('getRaw', {
+      data: new TextEncoder().encode('config: yaml').buffer,
+      headers: { etag },
+    });
     const form = mock('postForm');
     await configApi.updateRequestLog(false);
     expect(put).toHaveBeenLastCalledWith('/config/observability/logs/request-log', false);
@@ -411,7 +414,7 @@ describe('v8 management API contracts', () => {
     expect(await configFileApi.fetchConfigYaml()).toBe('config: yaml');
     expect(raw.mock.calls.at(-1)?.[0]).toBe('/config.yaml');
     const snapshot = await configFileApi.fetchConfigYamlSnapshot();
-    expect(snapshot).toEqual({ yaml: 'config: yaml', etag });
+    expect(snapshot).toEqual({ yaml: 'config: yaml', etag, encoding: 'utf-8' });
     await configFileApi.saveConfigYaml(snapshot.yaml, snapshot.etag);
     expect(put).toHaveBeenLastCalledWith('/config.yaml', 'config: yaml', {
       headers: {

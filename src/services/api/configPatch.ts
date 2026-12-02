@@ -1,5 +1,11 @@
 import { isMap as isYamlMap, isSeq, parseDocument, visit } from 'yaml';
-import { oauthMatchTerms, oauthRulesPath, parseConfigDocument } from './configYaml';
+import {
+  oauthMatchTerms,
+  oauthRulesPath,
+  parseConfigDocument,
+  serializeConfigHead,
+  splitConfigStream,
+} from './configYaml';
 import { apiClient } from './client';
 
 export interface ConfigPatchPlan {
@@ -19,7 +25,7 @@ const hasOwn = (value: object, key: string): boolean =>
 const record = (): Record<string, unknown> => Object.create(null);
 
 function parseConfig(source: string): Record<string, unknown> {
-  const doc = parseDocument(source, { intAsBigInt: true });
+  const doc = parseDocument(splitConfigStream(source).first, { intAsBigInt: true });
   if (doc.errors.length || doc.warnings.length) {
     throw new Error(`Invalid configuration YAML: ${[...doc.errors, ...doc.warnings][0].message}`);
   }
@@ -169,7 +175,7 @@ function assertSensitiveWordCommentsPreserved(patch: Record<string, unknown>, ya
     const changes = providers[provider];
     if (!isMap(changes) || !Array.isArray(changes['sensitive-words'])) continue;
     const path = ['oauth', 'providers', provider, 'sensitive-words'];
-    doc ??= parseDocument(yaml);
+    doc ??= parseDocument(splitConfigStream(yaml).first);
     const seq = doc.getIn(path, true);
     if (!isSeq(seq)) continue;
     visit(seq, {
@@ -235,7 +241,8 @@ export function rebaseConfigDraft(
   const plan = buildConfigPatch(beforeYaml, draftYaml);
   // Validate readback and reject ambiguous list mutations before advancing the baseline.
   assertConfigListsUnchanged(beforeYaml, draftYaml, latestYaml);
-  const doc = parseConfigDocument(latestYaml);
+  const { first, tail } = splitConfigStream(latestYaml);
+  const doc = parseConfigDocument(first);
 
   const ensureParents = (path: string[]) => {
     for (let length = 1; length < path.length; length += 1) {
@@ -271,7 +278,7 @@ export function rebaseConfigDraft(
       doc.deleteIn(parent);
     }
   }
-  return doc.toString({ indent: 2, lineWidth: 120, minContentWidth: 0 });
+  return serializeConfigHead(doc, first) + tail;
 }
 
 export function hasConfigPatchChanges(plan: ConfigPatchPlan): boolean {
