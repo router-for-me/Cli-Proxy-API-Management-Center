@@ -5,7 +5,12 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClaudeQuotaState } from '@/types';
-import { buildResetDisplay, formatQuotaResetTime, resolveResetMs } from '@/utils/quota';
+import {
+  buildResetDisplay,
+  formatInstantShort,
+  formatQuotaResetTime,
+  resolveResetMs,
+} from '@/utils/quota';
 import { useNow } from '@/hooks/useNow';
 import { planValueClassForTier, resolveClaudeCardTier } from '../../cardTier';
 import { QuotaMeter } from '../../components/QuotaMeter';
@@ -194,6 +199,18 @@ export function ClaudeQuotaBody({
                 </div>
               </div>
               <QuotaMeter percent={remaining} classes={classes} index={index} />
+              {window.noteKey && (
+                <div className={classes.quotaMeta}>
+                  <span className={classes.quotaReset}>
+                    {t(window.noteKey, {
+                      time:
+                        typeof window.noteAtMs === 'number'
+                          ? formatInstantShort(window.noteAtMs)
+                          : '--',
+                    })}
+                  </span>
+                </div>
+              )}
             </div>
           );
         })
