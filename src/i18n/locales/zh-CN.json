@@ -2515,6 +2515,7 @@
     "intro": "选择一个 Codex 凭证。完成浏览器授权后，SIWC 会绑定到该凭证。",
     "target": "凭证",
     "active": "已启用",
+    "invalid": "已失效",
     "bound": "已绑定 · 未启用",
     "unbound": "未绑定",
     "expires": "到期 {{date}}",

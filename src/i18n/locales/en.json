@@ -2524,6 +2524,7 @@
     "intro": "Choose a Codex credential. After you authorize in the browser, SIWC will be bound to it.",
     "target": "Credential",
     "active": "Active",
+    "invalid": "Invalid",
     "bound": "Bound · inactive",
     "unbound": "Not bound",
     "expires": "Expires {{date}}",

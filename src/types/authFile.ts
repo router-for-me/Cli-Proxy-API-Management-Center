@@ -45,6 +45,7 @@ export interface AuthFileItem {
   siwcBindSupported?: boolean;
   useSiwc?: boolean;
   siwcBound?: boolean;
+  siwcStatus?: 'off' | 'valid' | 'invalid';
   siwcExpiresAt?: string;
   type?: AuthFileType | string;
   provider?: string;

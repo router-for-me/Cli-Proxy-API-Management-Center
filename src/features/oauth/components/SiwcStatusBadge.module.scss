@@ -22,6 +22,11 @@
     color: color-mix(in srgb, var(--viz-success) 78%, var(--text-primary));
   }
 
+  &[data-status='invalid'] {
+    --siwc-tone: var(--error-color);
+    color: color-mix(in srgb, var(--error-color) 78%, var(--text-primary));
+  }
+
   &[data-status='bound'] {
     --siwc-tone: var(--amber-color);
     color: color-mix(in srgb, var(--amber-color) 72%, var(--text-primary));
