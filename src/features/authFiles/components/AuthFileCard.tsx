@@ -33,6 +33,7 @@ import { deriveAuthFileIdentity } from '@/features/authFiles/identity';
 import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import type { AuthFileStatusBarData } from '@/features/authFiles/hooks/useAuthFilesStatusBarCache';
 import { AuthFileQuotaSection } from '@/features/authFiles/components/AuthFileQuotaSection';
+import { recoveryValue } from '../recoveryValue';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
@@ -52,6 +53,7 @@ export type AuthFileCardProps = {
   statusBarCache: Map<string, AuthFileStatusBarData>;
   /** One-time entrance delay; null/undefined disables entrance motion. */
   entranceDelayMs?: number | null;
+  onRecovery?: (file: AuthFileItem) => void;
   onShowModels: (file: AuthFileItem) => void;
   onDownload: (name: string) => void;
   onManualRefresh: (file: AuthFileItem) => void;
@@ -189,6 +191,17 @@ export function AuthFileCard(props: AuthFileCardProps) {
         </div>
       )}
 
+      {file.recovery && (
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={disableControls || !props.onRecovery}
+          onClick={() => props.onRecovery?.(file)}
+        >
+          {t('recovery.title')}
+          {file.recovery.stage && ` · ${recoveryValue(t, file.recovery.stage)}`}
+        </Button>
+      )}
       <AuthFileCooldownSection
         snapshot={file.cooldownSnapshot}
         resetting={isCooldownResetting}

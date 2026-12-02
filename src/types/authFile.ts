@@ -40,7 +40,21 @@ export interface AuthFileCooldownSnapshot {
   records: AuthFileCooldown[] | null;
 }
 
+export interface CredentialRecovery {
+  stage?: string;
+  action?: string;
+  hint?: string;
+  renewal?: string;
+  requiresSignIn?: boolean;
+  saved?: boolean;
+  adopted?: boolean;
+  inferenceVerified?: boolean;
+  renewalVerified?: boolean;
+  quotaBlocked?: boolean;
+}
+
 export interface AuthFileItem {
+  recovery?: CredentialRecovery;
   name: string;
   siwcBindSupported?: boolean;
   useSiwc?: boolean;

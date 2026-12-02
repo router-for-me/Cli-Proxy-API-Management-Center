@@ -159,7 +159,13 @@ export const hasAuthFileStatusWarning = (file: AuthFileItem): boolean => {
 export const isProblemAuthFile = (file: AuthFileItem): boolean => {
   const status = typeof file.status === 'string' ? file.status.trim().toLowerCase() : '';
   if (file.disabled === true || status === 'disabled') return false;
-  return file.unavailable === true || status === 'error' || hasAuthFileStatusWarning(file);
+  return (
+    file.recovery?.requiresSignIn === true ||
+    file.recovery?.action === 'sign_in' ||
+    file.unavailable === true ||
+    status === 'error' ||
+    hasAuthFileStatusWarning(file)
+  );
 };
 
 export const getTypeLabel = (t: TFunction, type: string): string => {
