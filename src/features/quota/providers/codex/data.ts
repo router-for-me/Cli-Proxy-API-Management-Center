@@ -489,6 +489,46 @@ const createCodexRedeemRequestId = (): string => {
   });
 };
 
+const selectEarliestExpiringResetCredit = (
+  credits: CodexRateLimitResetCredit[]
+): CodexRateLimitResetCredit | undefined =>
+  [...credits].sort((left, right) => {
+    const expiresOrder = left.expiresAt.localeCompare(right.expiresAt);
+    if (expiresOrder !== 0) return expiresOrder;
+    const grantedOrder = left.grantedAt.localeCompare(right.grantedAt);
+    if (grantedOrder !== 0) return grantedOrder;
+    return left.id.localeCompare(right.id);
+  })[0];
+
+const fetchAvailableResetCreditForConsume = async (
+  authIndex: string,
+  requestHeader: Record<string, string>
+): Promise<CodexRateLimitResetCredit | undefined> => {
+  try {
+    const result = await apiCallApi.request(
+      {
+        authIndex,
+        method: 'GET',
+        url: CODEX_RATE_LIMIT_RESET_CREDITS_URL,
+        header: {
+          ...requestHeader,
+          Accept: 'application/json',
+          'OpenAI-Beta': 'codex-1',
+          Originator: 'Codex Desktop',
+        },
+      },
+      { timeout: CODEX_OPTIONAL_REQUEST_TIMEOUT_MS }
+    );
+    if (result.statusCode < 200 || result.statusCode >= 300) return undefined;
+    return selectEarliestExpiringResetCredit(
+      normalizeCodexResetCreditsPayload(result.body ?? result.bodyText).credits
+    );
+  } catch {
+    // Redeeming without credit_id preserves the previous behavior and is better than failing the reset.
+    return undefined;
+  }
+};
+
 const consumeCodexRateLimitResetCredit = async (
   file: AuthFileItem,
   t: TFunction
@@ -500,15 +540,20 @@ const consumeCodexRateLimitResetCredit = async (
   }
 
   const requestHeader = buildCodexRequestHeader(file);
+  const credit = await fetchAvailableResetCreditForConsume(authIndex, requestHeader);
+  const consumeBody: { redeem_request_id: string; credit_id?: string } = {
+    redeem_request_id: createCodexRedeemRequestId(),
+  };
+  if (credit?.id) {
+    consumeBody.credit_id = credit.id;
+  }
 
   const result = await apiCallApi.request({
     authIndex,
     method: 'POST',
     url: CODEX_RATE_LIMIT_RESET_CREDITS_CONSUME_URL,
     header: requestHeader,
-    data: JSON.stringify({
-      redeem_request_id: createCodexRedeemRequestId(),
-    }),
+    data: JSON.stringify(consumeBody),
   });
 
   if (result.statusCode < 200 || result.statusCode >= 300) {
