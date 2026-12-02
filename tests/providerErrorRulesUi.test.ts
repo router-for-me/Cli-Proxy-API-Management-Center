@@ -7,6 +7,7 @@ import { ErrorRulesEditor } from '@/features/providers/sheets/forms/ErrorRulesEd
 import { RuntimePolicyEditor } from '@/features/providers/sheets/forms/RuntimePolicyEditor';
 import { readErrorRules, type ErrorRuleDraft } from '@/features/providers/errorRules';
 import { readRuntimePolicy } from '@/features/providers/runtimePolicy';
+import { PROVIDER_DESCRIPTORS } from '@/features/providers/descriptors';
 import en from '@/i18n/locales/en.json';
 import zhCN from '@/i18n/locales/zh-CN.json';
 import zhTW from '@/i18n/locales/zh-TW.json';
@@ -125,11 +126,11 @@ describe('error-rule editor UI', () => {
         value: { ...policy, errorsMode: 'override' },
         onChange: () => {},
         disabled: false,
-        supportsErrors: false,
+        supportsErrors: PROVIDER_DESCRIPTORS.vertex.supportsRequestScopedErrors,
       })
     );
-    expect(vertex).not.toContain('Add rule');
-    expect(vertex).not.toContain('Request error rules');
+    expect(vertex).toContain('Add rule');
+    expect(vertex).toContain('Request error rules');
   });
   test('unrecognized imported actions are displayed safely instead of silently selected away', () => {
     const html = renderRows([{ ...rows[0], action: '<unknown>' }]);

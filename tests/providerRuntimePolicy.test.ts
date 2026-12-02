@@ -55,10 +55,11 @@ describe('provider runtime policies', () => {
       const stored = backend(family, group);
       let config = row(stored());
       expect(readRuntimePolicy(config)).toMatchObject({ cooling: 'inherit', retry: '' });
-      const policy = buildRuntimePolicy(
-        { ...readRuntimePolicy(config), cooling: 'enabled', retry: '0' },
-        family !== 'vertex'
-      );
+      const policy = buildRuntimePolicy({
+        ...readRuntimePolicy(config),
+        cooling: 'enabled',
+        retry: '0',
+      });
       await update(config.apiKey, config.baseUrl, { ...config, ...policy });
       expect(keyOf(stored())).toMatchObject({
         'request-retry': 0,
@@ -68,10 +69,7 @@ describe('provider runtime policies', () => {
       config = row(stored());
       await update(config.apiKey, config.baseUrl, {
         ...config,
-        ...buildRuntimePolicy(
-          { ...readRuntimePolicy(config), cooling: 'inherit', retry: '' },
-          family !== 'vertex'
-        ),
+        ...buildRuntimePolicy({ ...readRuntimePolicy(config), cooling: 'inherit', retry: '' }),
       });
       expect(stored()).toEqual(group);
     });
@@ -102,45 +100,55 @@ describe('provider runtime policies', () => {
       expect(keyOf(stored())).toEqual({ ...raw, weight: 3 });
     }
   );
-  test('rules round trip with the v8 regex spelling, including explicit empty and inherit', async () => {
-    const stored = backend('claude', {
-      name: 'fixture',
-      'request-scoped-errors': [{ status: 500, match: ['busy'], action: 'continue' }],
-      keys: [{ 'api-key': 'fixture-key' }],
-    });
-    let config = row(stored());
-    let draft = {
-      ...readRuntimePolicy(config),
-      errorsMode: 'override' as const,
-      errorRules: readErrorRules([
-        { status: 429, matchRegex: ['(?i)quota'], action: 'continue-and-cooldown' },
-      ]),
-    };
-    await providersApi.updateClaudeConfig(config.apiKey, undefined, {
-      ...config,
-      ...buildRuntimePolicy(draft),
-    });
-    expect(keyOf(stored())['request-scoped-errors']).toEqual([
-      { status: 429, 'match-regexr': ['(?i)quota'], action: 'continue-and-cooldown' },
-    ]);
-    config = row(stored());
-    expect(readRuntimePolicy(config).errorRules[0].matches).toMatchObject([
-      { kind: 'regex', value: '(?i)quota' },
-    ]);
-    draft = { ...readRuntimePolicy(config), errorsMode: 'override', errorRules: [] };
-    await providersApi.updateClaudeConfig(config.apiKey, undefined, {
-      ...config,
-      ...buildRuntimePolicy(draft),
-    });
-    expect(keyOf(stored())['request-scoped-errors']).toEqual([]);
-    config = row(stored());
-    await providersApi.updateClaudeConfig(config.apiKey, undefined, {
-      ...config,
-      ...buildRuntimePolicy({ ...readRuntimePolicy(config), errorsMode: 'inherit' }),
-    });
-    expect(keyOf(stored())).not.toHaveProperty('request-scoped-errors');
-    expect(stored()['request-scoped-errors']).toHaveLength(1);
-  });
+  test.each([
+    ['claude', providersApi.updateClaudeConfig],
+    ['vertex', providersApi.updateVertexConfig],
+  ] as const)(
+    '%s: rules round trip with the v8 regex spelling, including explicit empty and inherit',
+    async (family, update) => {
+      const stored = backend(family, {
+        name: 'fixture',
+        'request-scoped-errors': [{ status: 500, match: ['busy'], action: 'continue' }],
+        keys: [{ 'api-key': 'fixture-key' }],
+      });
+      let config = row(stored());
+      expect(readRuntimePolicy(config)).toMatchObject({
+        errorsMode: 'inherit',
+        errorRules: [{ status: '500' }],
+      });
+      let draft = {
+        ...readRuntimePolicy(config),
+        errorsMode: 'override' as const,
+        errorRules: readErrorRules([
+          { status: 429, matchRegex: ['(?i)quota'], action: 'continue-and-cooldown' },
+        ]),
+      };
+      await update(config.apiKey, undefined, {
+        ...config,
+        ...buildRuntimePolicy(draft),
+      });
+      expect(keyOf(stored())['request-scoped-errors']).toEqual([
+        { status: 429, 'match-regexr': ['(?i)quota'], action: 'continue-and-cooldown' },
+      ]);
+      config = row(stored());
+      expect(readRuntimePolicy(config).errorRules[0].matches).toMatchObject([
+        { kind: 'regex', value: '(?i)quota' },
+      ]);
+      draft = { ...readRuntimePolicy(config), errorsMode: 'override', errorRules: [] };
+      await update(config.apiKey, undefined, {
+        ...config,
+        ...buildRuntimePolicy(draft),
+      });
+      expect(keyOf(stored())['request-scoped-errors']).toEqual([]);
+      config = row(stored());
+      await update(config.apiKey, undefined, {
+        ...config,
+        ...buildRuntimePolicy({ ...readRuntimePolicy(config), errorsMode: 'inherit' }),
+      });
+      expect(keyOf(stored())).not.toHaveProperty('request-scoped-errors');
+      expect(stored()['request-scoped-errors']).toHaveLength(1);
+    }
+  );
   test('row reordering and deletion persist exact rule precedence and patterns', async () => {
     const first = {
       status: 429,
@@ -253,7 +261,7 @@ describe('provider runtime policies', () => {
       { ...rules[0], match: ['changed quota'] },
     ]);
   });
-  test('Vertex excludes error rules while allowing cooling and negative global retry', () => {
+  test('disabling rule support still allows cooling and negative global retry', () => {
     const policy = buildRuntimePolicy(
       {
         ...readRuntimePolicy(),
