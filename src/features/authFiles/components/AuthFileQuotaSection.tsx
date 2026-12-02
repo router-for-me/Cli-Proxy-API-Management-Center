@@ -1,5 +1,6 @@
 import { QuotaErrorMessage } from '@/features/quota/components/QuotaErrorMessage';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
@@ -39,10 +40,10 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
   const { file, quotaType, disableControls } = props;
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
-  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
-  const [resettingQuota, setResettingQuota] = useState(false);
+  const { resetQuota, resettingQuotaName } = useQuotaActions(disableControls);
   const adapter = QUOTA_ADAPTERS[quotaType];
   const cacheKey = getQuotaCacheKey(file);
+  const resettingQuota = resettingQuotaName === cacheKey;
 
   const quota = useQuotaStore((state) => {
     if (quotaType === 'antigravity')
@@ -112,60 +113,6 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     updateQuotaState,
   ]);
 
-  const resetQuotaForFile = useCallback(() => {
-    if (disableControls) return;
-    if (isRuntimeOnlyAuthFile(file)) return;
-    if (file.disabled) return;
-    if (quota?.status === 'loading') return;
-    if (resettingQuota) return;
-
-    const resetQuota = adapter.resetQuota;
-    if (!resetQuota) return;
-
-    showConfirmation({
-      title: t('codex_quota.reset_confirm_title'),
-      message: t('codex_quota.reset_confirm_message', { name: file.name }),
-      confirmText: t('codex_quota.reset_confirm_button'),
-      variant: 'primary',
-      onConfirm: async () => {
-        const cacheGeneration = captureQuotaCacheGeneration(file.name);
-        setResettingQuota(true);
-        try {
-          const state = await resetQuota(file, t);
-          commitIfQuotaCacheCurrent(cacheGeneration, () => {
-            updateQuotaState((prev) => ({
-              ...prev,
-              [cacheKey]: state,
-            }));
-            if (state.status === 'error') {
-              showNotification(state.error ?? t('common.unknown_error'), 'warning');
-            } else {
-              showNotification(t('codex_quota.reset_success', { name: file.name }), 'success');
-            }
-          });
-        } catch (err: unknown) {
-          const message = err instanceof Error ? err.message : t('common.unknown_error');
-          commitIfQuotaCacheCurrent(cacheGeneration, () => {
-            showNotification(t('codex_quota.reset_failed', { name: file.name, message }), 'error');
-          });
-        } finally {
-          setResettingQuota(false);
-        }
-      },
-    });
-  }, [
-    adapter,
-    cacheKey,
-    disableControls,
-    file,
-    quota?.status,
-    resettingQuota,
-    showConfirmation,
-    showNotification,
-    t,
-    updateQuotaState,
-  ]);
-
   const quotaStatus = quota?.status ?? 'idle';
   const canRefreshQuota = !disableControls && !file.disabled && !resettingQuota;
   const canUseResetQuota = canRefreshQuota && quotaStatus !== 'loading';
@@ -180,7 +127,9 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         variant="secondary"
         size="sm"
         className={styles.quotaResetCreditButton}
-        onClick={() => resetQuotaForFile()}
+        onClick={() => {
+          if (!isRuntimeOnlyAuthFile(file)) resetQuota(file, adapter);
+        }}
         disabled={!canUseResetQuota}
         loading={resettingQuota}
         title={t('codex_quota.reset_button')}

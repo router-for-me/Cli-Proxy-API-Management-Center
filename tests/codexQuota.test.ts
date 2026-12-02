@@ -13,6 +13,7 @@ import {
   CODEX_USAGE_URL,
   normalizeCodexResetCreditsPayload,
   parseCodexUsagePayload,
+  selectableResetCredits,
 } from '@/utils/quota';
 
 const t = ((key: string) => key) as TFunction;
@@ -96,19 +97,47 @@ describe('Codex current usage payload', () => {
       windows: [],
       rateLimitResetCreditsAvailableCount: summary.availableCount,
       rateLimitResetCreditsApplicableAvailableCount: summary.applicableAvailableCount,
+      rateLimitResetCredits: [
+        { id: 'selected', status: 'available', grantedAt: '', expiresAt: '2099-01-01T00:00:00Z' },
+      ],
     };
     expect(CODEX_CONFIG.canResetQuota?.(quota)).toBeTrue();
   });
 
-  test('keeps reset support for legacy payloads without applicable count', () => {
+  test('does not offer reset for a count without selectable credit details', () => {
     const quota: CodexQuotaState = {
       status: 'success',
       windows: [],
       rateLimitResetCreditsAvailableCount: 1,
     };
 
-    expect(CODEX_CONFIG.canResetQuota?.(quota)).toBeTrue();
+    expect(CODEX_CONFIG.canResetQuota?.(quota)).toBeFalse();
   });
+});
+
+test('selectable credits exclude unusable grants and retain source indices in expiry order', () => {
+  const now = Date.parse('2026-01-02T00:00:00Z');
+  const credit = {
+    id: 'later',
+    status: 'available',
+    grantedAt: '',
+    expiresAt: '2026-03-01T00:00:00Z',
+  };
+  const credits = [
+    credit,
+    { ...credit, id: '  ' },
+    { ...credit, expiresAt: 'invalid' },
+    { ...credit, status: 'redeemed' },
+    { ...credit, expiresAt: '2026-01-01T00:00:00Z' },
+    { ...credit, expiresAt: new Date(now).toISOString() },
+    { ...credit, id: 'first', expiresAt: '2026-02-01T00:00:00Z' },
+    { ...credit, id: 'also-later' },
+  ];
+  expect(selectableResetCredits(credits, now).map(({ id, index }) => [id, index])).toEqual([
+    ['first', 6],
+    ['later', 0],
+    ['also-later', 7],
+  ]);
 });
 
 describe('Codex account credits', () => {
