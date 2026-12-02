@@ -221,7 +221,7 @@ describe('arranging tiers', () => {
     draft.settings = { ...draft.settings, strategy: 'fill-first' };
     const plan = buildRoutingPlan(current, draft);
     expect(plan.priorities).toEqual({ 'cred:main.json': 30 });
-    expect(plan.weights).toEqual({ 'compat:0': [5, 2] });
+    expect(plan.weights).toEqual({ 'compat:0': { 0: 5 } });
     expect(plan.settings).toEqual({ strategy: 'fill-first' });
     expect(plan.priorities['cred:runtime']).toBeUndefined();
   });
@@ -259,6 +259,23 @@ describe('writing a plan', () => {
     expect(RAW['api-keys'].codex[0].keys[1].priority).toBe(10);
   });
 
+  test('clears only the edited compat slot against fresh weights and rejects a reordered key', () => {
+    const current = board();
+    const draft = draftFromBoard(current);
+    draft.weights['compat:0'][1] = null;
+    const plan = buildRoutingPlan(current, draft);
+    const latest = structuredClone(RAW);
+    const group = latest['api-keys']['openai-compatibility'][0];
+    group.keys[0].weight = 9;
+    expect(buildRoutingConfigPatch(latest, current, plan)).toEqual({
+      'api-keys': {
+        'openai-compatibility': [{ ...group, keys: [group.keys[0], { 'api-key': 'sk-or-2222' }] }],
+      },
+    });
+    group.keys.reverse();
+    expect(() => buildRoutingConfigPatch(latest, current, plan)).toThrow(RoutingConflictError);
+  });
+
   test('refuses to write when a key moved since the board was read', () => {
     const current = board();
     const draft = draftFromBoard(current);
@@ -267,6 +284,29 @@ describe('writing a plan', () => {
     const changed = structuredClone(RAW);
     changed['api-keys'].codex[0].keys.reverse();
     expect(() => buildRoutingConfigPatch(changed, current, plan)).toThrow(RoutingConflictError);
+  });
+
+  test('same native key at different endpoint paths cannot silently swap or become ambiguous', () => {
+    const group = (path: string) => ({
+      name: 'pool',
+      'base-url': `https://example.invalid/${path}`,
+      keys: [{ 'api-key': 'shared' }],
+    });
+    const raw = (...paths: string[]) => ({ 'api-keys': { codex: paths.map(group) } });
+    const patch = (before: string[], after: string[]) => {
+      const current = buildRoutingBoard(raw(...before), []);
+      const draft = draftFromBoard(current);
+      draft.weights['key:codex:0:0'] = [3];
+      return buildRoutingConfigPatch(raw(...after), current, buildRoutingPlan(current, draft));
+    };
+    expect(patch(['a', 'b'], ['a', 'b'])).toEqual({
+      'api-keys': {
+        codex: [{ ...group('a'), keys: [{ 'api-key': 'shared', weight: 3 }] }, group('b')],
+      },
+    });
+    expect(() => patch(['a', 'b'], ['b', 'a'])).toThrow(RoutingConflictError);
+    expect(() => patch(['a', 'b'], ['a', 'a'])).toThrow(RoutingConflictError);
+    expect(() => patch(['a', 'a'], ['a'])).toThrow(RoutingConflictError);
   });
 
   test('a settings-only plan touches no provider list', () => {

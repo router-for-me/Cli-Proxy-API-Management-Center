@@ -51,6 +51,8 @@ export const buildAliasDraft = (
         alias: entry.alias ?? '',
         fork: entry.fork === true,
         forceMapping: entry.forceMapping,
+        displayName: entry.displayName,
+        openapi: entry.openapi,
       })),
     ];
   });
@@ -65,6 +67,8 @@ export const toAliasEntries = (entries: readonly OAuthModelAliasEntry[]): OAuthM
     if (!name || !alias) return [];
     const next: OAuthModelAliasEntry = { name, alias };
     if (entry.fork) next.fork = true;
+    if (entry.displayName !== undefined) next.displayName = entry.displayName;
+    if (entry.openapi !== undefined) next.openapi = entry.openapi;
     if (typeof entry.forceMapping === 'boolean') next.forceMapping = entry.forceMapping;
     return [next];
   });
@@ -89,8 +93,8 @@ export const getAliasRowIssues = (
   const seen = new Set<string>();
   entries.forEach((entry) => {
     if (isBlankRow(entry)) return;
-    const name = key(entry.name);
-    const alias = key(entry.alias);
+    const name = entry.name.trim();
+    const alias = entry.alias.trim();
     if (!name || !alias) {
       issues[entry.id] = 'incomplete';
       return;
@@ -99,11 +103,12 @@ export const getAliasRowIssues = (
       issues[entry.id] = 'same';
       return;
     }
-    if (seen.has(alias)) {
+    const aliasKey = alias.toLowerCase();
+    if (seen.has(aliasKey)) {
       issues[entry.id] = 'duplicate';
       return;
     }
-    seen.add(alias);
+    seen.add(aliasKey);
   });
   return issues;
 };
