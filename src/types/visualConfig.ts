@@ -14,6 +14,7 @@ export type CodexLiveICEServerDraft = {
 };
 
 export type VisualConfigFieldPath =
+  | 'maxRequestBodyBytes'
   | 'trustedProxies'
   | 'discoveryServiceType'
   | 'transientErrorCooldownSeconds'
@@ -52,6 +53,7 @@ export type VisualConfigValidationErrorCode =
   | 'integer_range_0_65535'
   | 'port_range'
   | 'integer'
+  | 'unsafe_integer_use_source'
   | 'non_negative_integer'
   | 'integer_range_1_3600';
 
@@ -127,6 +129,7 @@ export type VisualConfigValues = {
   discoveryInterfacesExclude: string[];
   discoveryAuthRequired: boolean;
 
+  maxRequestBodyBytes: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -231,6 +234,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   discoveryInterfacesExclude: [],
   discoveryAuthRequired: true,
 
+  maxRequestBodyBytes: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',

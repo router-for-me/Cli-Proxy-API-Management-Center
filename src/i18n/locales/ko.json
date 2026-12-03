@@ -1353,6 +1353,10 @@
         "routingSessionAffinityRebindOnModels": {
           "label": "재바인딩하지 않는 모델",
           "hint": "목록의 모델은 재바인딩 설정과 관계없이 항상 '안 함'을 사용합니다. 대소문자와 (high) 같은 사고 접미사는 무시하고 비교합니다. 세션 어피니티가 활성화된 경우에만 적용됩니다."
+        },
+        "maxRequestBodyBytes": {
+          "label": "최대 요청 본문 크기(바이트)",
+          "hint": "서버가 허용하는 수신 요청 본문의 최대 크기입니다. 0, 음수 또는 빈 값이면 제한하지 않습니다."
         }
       },
       "search": {
@@ -1627,6 +1631,7 @@
         "integer_range_0_65535": "0에서 65535 사이의 정수를 입력하세요",
         "port_range": "1에서 65535 사이의 유효한 포트를 입력하세요",
         "integer": "정수를 입력하세요",
+        "unsafe_integer_use_source": "이 정수는 시각 편집기가 정확하게 처리할 수 있는 범위를 벗어납니다. YAML 소스 모드에서 이 설정을 편집하세요.",
         "non_negative_integer": "0 이상의 정수를 입력하세요",
         "integer_range_1_3600": "1에서 3600 사이의 정수를 입력하세요",
         "payload_invalid_number": "유효한 숫자를 입력하세요",

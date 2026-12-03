@@ -1346,6 +1346,10 @@
         "routingSessionAffinityRebindOnModels": {
           "label": "从不重新绑定的模型",
           "hint": "列出的模型始终按“从不”处理，不受重新绑定条件影响。匹配时忽略大小写和 (high) 这类思考后缀。仅在启用会话亲和性时生效。"
+        },
+        "maxRequestBodyBytes": {
+          "label": "请求体上限（字节）",
+          "hint": "服务接受的入站请求体最大字节数。0、负数或留空表示不限制。"
         }
       },
       "search": {
@@ -1620,6 +1624,7 @@
         "integer_range_0_65535": "请输入 0 到 65535 之间的整数",
         "port_range": "请输入 1 到 65535 之间的有效端口",
         "integer": "请输入整数",
+        "unsafe_integer_use_source": "该整数超出可视化编辑器可精确处理的范围，请在 YAML 源码模式中编辑此设置。",
         "non_negative_integer": "请输入非负整数",
         "integer_range_1_3600": "请输入 1 到 3600 之间的整数",
         "payload_invalid_number": "请输入有效数字",

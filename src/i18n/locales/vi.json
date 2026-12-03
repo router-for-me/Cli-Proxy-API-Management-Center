@@ -1415,7 +1415,8 @@
         "udp_port_capacity": "Phạm vi UDP phải chứa số cổng tối thiểu bằng hai lần số lượng phiên tối đa hiệu dụng (0 phiên sẽ tính là 32)",
         "invalid_ice_servers": "Mỗi máy chủ ICE cần ít nhất một URL stun:, stuns:, turn:, hoặc turns: hợp lệ",
         "integer_range_0_65535": "Nhập số nguyên từ 0 đến 65535",
-        "integer": "Nhập một số nguyên"
+        "integer": "Nhập một số nguyên",
+        "unsafe_integer_use_source": "Số nguyên này vượt quá phạm vi mà trình chỉnh sửa trực quan có thể xử lý chính xác. Hãy chỉnh sửa cài đặt này ở chế độ mã nguồn YAML."
       },
       "common": {
         "edit": "Chỉnh sửa",
@@ -1589,6 +1590,10 @@
         "routingSessionAffinityRebindOnModels": {
           "label": "Mô hình không bao giờ gắn lại",
           "hint": "Các mô hình trong danh sách luôn dùng chế độ Không bao giờ, bất kể thiết lập gắn lại. So khớp bỏ qua chữ hoa/thường và hậu tố suy luận như (high). Chỉ có hiệu lực khi session affinity được bật."
+        },
+        "maxRequestBodyBytes": {
+          "label": "Kích thước body yêu cầu tối đa (byte)",
+          "hint": "Kích thước body yêu cầu đến lớn nhất mà máy chủ chấp nhận. 0, số âm hoặc để trống sẽ tắt giới hạn."
         }
       }
     },

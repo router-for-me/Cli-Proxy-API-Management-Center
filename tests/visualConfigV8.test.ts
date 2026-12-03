@@ -338,6 +338,7 @@ routing:
 
 describe('v8 scalar read/write path parity', () => {
   const numericFields = new Set([
+    'maxRequestBodyBytes',
     'port',
     'errorLogsMaxFiles',
     'logsMaxTotalSizeMb',
