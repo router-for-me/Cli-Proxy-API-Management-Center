@@ -1,7 +1,8 @@
-import { useMemo, type Ref } from 'react';
+import { useMemo, useLayoutEffect, useRef, type Ref } from 'react';
 import CodeMirror, { type ReactCodeMirrorRef } from '@uiw/react-codemirror';
 import { yaml } from '@codemirror/lang-yaml';
 import { search, searchKeymap, highlightSelectionMatches } from '@codemirror/search';
+import { applySourceChanges } from '../sourceLineEndings';
 import { keymap } from '@codemirror/view';
 
 type ConfigSourceEditorProps = {
@@ -26,11 +27,19 @@ export default function ConfigSourceEditor({
     []
   );
 
+  const raw = useRef(value);
+  useLayoutEffect(() => {
+    raw.current = value;
+  }, [value]);
+
   return (
     <CodeMirror
       ref={editorRef}
-      value={value}
-      onChange={onChange}
+      value={value.replace(/\r\n?/g, '\n')}
+      onChange={(_, update) => {
+        raw.current = applySourceChanges(raw.current, update.changes);
+        onChange(raw.current);
+      }}
       extensions={extensions}
       theme={theme}
       editable={editable}

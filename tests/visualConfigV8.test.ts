@@ -9,6 +9,7 @@ import {
   parseDisableImageGenerationMode,
   parseRoutingStrategy,
 } from '../src/hooks/useVisualConfig';
+import { buildConfigPatch } from '../src/services/api/configPatch';
 import { runVisualConfig } from './helpers/visualConfig';
 
 const fixture = readFileSync(new URL('./fixtures/visualConfig-v8.yaml', import.meta.url), 'utf8');
@@ -158,6 +159,11 @@ describe('v8 visual config contract', () => {
     ['cooling', { disableCooling: true }, { cooldown: { 'disable-cooling': true } }],
     ['strategy', { routingStrategy: 'fill-first' }, { strategy: 'fill-first' }],
     ['session affinity', { routingSessionAffinity: true }, { 'session-affinity': true }],
+    [
+      'rebind policy',
+      { routingSessionAffinityRebindOn: 'never' },
+      { 'session-affinity-rebind-on': 'never' },
+    ],
     ['affinity TTL', { routingSessionAffinityTTL: '1h' }, { 'session-affinity-ttl': '1h' }],
   ];
 
@@ -223,6 +229,78 @@ routing:
     });
   });
 
+  test('rebind model identifiers stay strings only at their typed patch path', () => {
+    const field = 'session-affinity-rebind-on-models';
+    const terms = ['001', '+400', '1e3', 'TRUE', 'model:*', '001'];
+    const list = '[001, +400, 1e3, TRUE, "model:*", 001]';
+    for (const source of [
+      `routing: {${field}: ${list}}`,
+      `id: &id 001\nrouting: {${field}: ${list.replace('001', '*id')}}`,
+      `ids: &ids ${list}\nrouting: {${field}: *ids}`,
+      `defaults: &defaults {${field}: ${list}, other: 42}\nrouting: *defaults`,
+    ]) {
+      const config = runVisualConfig(source, [
+        { routingSessionAffinityRebindOnModels: [...terms, '1'] },
+      ]);
+      expect(runVisualConfig(source).visualValues.routingSessionAffinityRebindOnModels).toEqual(
+        terms
+      );
+      expect(buildConfigPatch(source, config.applyVisualChangesToYaml(source))).toEqual({
+        patch: { routing: { [field]: [...terms, '1'] } },
+        deletions: [],
+      });
+      const unrelated = runVisualConfig(source, [{ host: 'localhost' }]);
+      expect(buildConfigPatch(source, unrelated.applyVisualChangesToYaml(source)).patch).toEqual({
+        server: { host: 'localhost' },
+      });
+    }
+    const anchored = `ids: &ids [001]\nrouting: {${field}: *ids}`;
+    expect(buildConfigPatch(anchored, anchored.replace('001', '002')).patch).toEqual({
+      ids: [2],
+      routing: { [field]: ['002'] },
+    });
+    expect(buildConfigPatch(anchored, anchored.replace('001', '1')).patch).toEqual({
+      routing: { [field]: ['1'] },
+    });
+  });
+
+  test('rebind edits refuse to rewrite anchor definitions or their consumers', () => {
+    const models = 'session-affinity-rebind-on-models';
+    for (const source of [
+      `routing: &shared {${models}: [001]}\nother: *shared`,
+      `routing: {${models}: &shared [001]}\nother: *shared`,
+      `routing: {${models}: [&shared 001]}\nother: *shared`,
+    ]) {
+      // A concurrent document can introduce sharing without changing the resolved list.
+      for (const baseline of [source, `routing: {${models}: [001]}`]) {
+        const config = runVisualConfig(baseline, [{ routingSessionAffinityRebindOnModels: [] }]);
+        expect(() => config.applyVisualChangesToYaml(source)).toThrow(
+          expect.objectContaining({ reason: 'unsafe_yaml_structure' })
+        );
+      }
+    }
+    const source = 'routing: {session-affinity-rebind-on: &shared quota}\nother: *shared';
+    const config = runVisualConfig(source, [{ routingSessionAffinityRebindOn: 'never' }]);
+    expect(() => config.applyVisualChangesToYaml(source)).toThrow(
+      expect.objectContaining({ reason: 'unsafe_yaml_structure' })
+    );
+  });
+
+  test('rebind policy displays the runtime fallback without rewriting a custom spelling', () => {
+    for (const [raw, expected] of [
+      ['future', 'any'],
+      [' QUOTA ', 'quota'],
+      ['Never', 'never'],
+    ]) {
+      const yaml = `routing: {session-affinity-rebind-on: '${raw}'}`;
+      const config = runVisualConfig(yaml, [{ port: '8317' }]);
+      expect(config.visualValues.routingSessionAffinityRebindOn).toBe(expected);
+      expect(
+        parseYaml(config.applyVisualChangesToYaml(yaml)).routing['session-affinity-rebind-on']
+      ).toBe(raw);
+    }
+  });
+
   test('routing strategy aliases and weighted-round-robin writes', () => {
     for (const [input, expected] of [
       ['weightedroundrobin', 'weighted-round-robin'],
@@ -260,6 +338,8 @@ routing:
 
 describe('v8 scalar read/write path parity', () => {
   const numericFields = new Set([
+    'tlsHandshakeTimeoutSeconds',
+    'maxRequestBodyBytes',
     'port',
     'errorLogsMaxFiles',
     'logsMaxTotalSizeMb',
@@ -287,11 +367,13 @@ describe('v8 scalar read/write path parity', () => {
           ? !baseline
           : numericFields.has(field)
             ? '1'
-            : field === 'routingStrategy'
-              ? 'fill-first'
-              : field === 'disableImageGeneration'
-                ? 'chat'
-                : 'fixture-updated';
+            : field === 'routingSessionAffinityRebindOn'
+              ? 'quota'
+              : field === 'routingStrategy'
+                ? 'fill-first'
+                : field === 'disableImageGeneration'
+                  ? 'chat'
+                  : 'fixture-updated';
       const config = runVisualConfig(fixture, [{ [field]: value }]);
       const output = config.applyVisualChangesToYaml(fixture);
       const path = [...entry.yamlKeys!];

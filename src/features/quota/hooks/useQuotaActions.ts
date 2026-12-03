@@ -11,7 +11,7 @@ import {
   commitIfQuotaCacheCurrent,
   useNotificationStore,
 } from '@/stores';
-import { apiClient } from '@/services/api/client';
+import { confirmResetCredit } from '../providers/codex/confirmResetCredit';
 import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -24,7 +24,6 @@ const getQuotaState = (adapter: QuotaAdapter, file: AuthFileItem): QuotaCardStat
 export function useQuotaActions(disableControls: boolean) {
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
-  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const [resettingQuotaName, setResettingQuotaName] = useState<string | null>(null);
 
   const refreshQuota = useCallback(
@@ -76,48 +75,42 @@ export function useQuotaActions(disableControls: boolean) {
       if (!resetQuotaFn) return;
       if (disableControls || file.disabled) return;
       const cacheKey = getQuotaCacheKey(file);
-      if (getQuotaState(adapter, file)?.status === 'loading') return;
-      if (resettingQuotaName === cacheKey) return;
+      const quota = getQuotaState(adapter, file);
+      if (quota?.status === 'loading' || resettingQuotaName === cacheKey) return;
 
-      const revision = apiClient.getConnectionRevision();
-      showConfirmation({
-        title: t('codex_quota.reset_confirm_title'),
-        message: t('codex_quota.reset_confirm_message', { name: file.name }),
-        confirmText: t('codex_quota.reset_confirm_button'),
-        variant: 'primary',
-        onConfirm: async () => {
-          if (revision !== apiClient.getConnectionRevision()) return;
-          const cacheGeneration = captureQuotaCacheGeneration(file.name);
-          const setQuota = getQuotaSetter(adapter);
-          setResettingQuotaName(cacheKey);
-          try {
-            const state = await resetQuotaFn(file, t);
-            commitIfQuotaCacheCurrent(cacheGeneration, () => {
-              setQuota((prev) => ({
-                ...prev,
-                [cacheKey]: state,
-              }));
-              if (state.status === 'error') {
-                showNotification(state.error ?? t('common.unknown_error'), 'warning');
-              } else {
-                showNotification(t('codex_quota.reset_success', { name: file.name }), 'success');
-              }
-            });
-          } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : t('common.unknown_error');
-            commitIfQuotaCacheCurrent(cacheGeneration, () => {
-              showNotification(
-                t('codex_quota.reset_failed', { name: file.name, message }),
-                'error'
-              );
-            });
-          } finally {
-            setResettingQuotaName((current) => (current === cacheKey ? null : current));
-          }
-        },
+      confirmResetCredit(file, quota, t, async (creditId) => {
+        // A refresh or credential invalidation can replace the list while the picker is open.
+        if (getQuotaState(adapter, file) !== quota) {
+          showNotification(t('codex_quota.reset_credit_unavailable'), 'warning');
+          return;
+        }
+        const cacheGeneration = captureQuotaCacheGeneration(file.name);
+        const setQuota = getQuotaSetter(adapter);
+        setResettingQuotaName(cacheKey);
+        try {
+          const state = await resetQuotaFn(file, t, creditId);
+          commitIfQuotaCacheCurrent(cacheGeneration, () => {
+            setQuota((prev) => ({
+              ...prev,
+              [cacheKey]: state,
+            }));
+            if (state.status === 'error') {
+              showNotification(state.error ?? t('common.unknown_error'), 'warning');
+            } else {
+              showNotification(t('codex_quota.reset_success', { name: file.name }), 'success');
+            }
+          });
+        } catch (err: unknown) {
+          const message = err instanceof Error ? err.message : t('common.unknown_error');
+          commitIfQuotaCacheCurrent(cacheGeneration, () => {
+            showNotification(t('codex_quota.reset_failed', { name: file.name, message }), 'error');
+          });
+        } finally {
+          setResettingQuotaName((current) => (current === cacheKey ? null : current));
+        }
       });
     },
-    [disableControls, resettingQuotaName, showConfirmation, showNotification, t]
+    [disableControls, resettingQuotaName, showNotification, t]
   );
 
   return { resettingQuotaName, refreshQuota, resetQuota };

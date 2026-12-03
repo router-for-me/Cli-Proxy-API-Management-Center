@@ -1,4 +1,12 @@
 {
+  "recovery": {
+    "sign_in": "重新登录",
+    "sign_in_required": "需要重新登录",
+    "expired_sign_in_required": "已过期，需要重新登录",
+    "wrongCallback": "请粘贴本次登录的回调地址。",
+    "sign_in_hint": "请在这里登录同一个账号。在其他机器或客户端登录不会更新此代理上的凭证。",
+    "signed_in": "已重新登录"
+  },
   "common": {
     "login": "登录",
     "logout": "退出登录",
@@ -538,12 +546,14 @@
     "credit_unlimited": "无限额",
     "reset_credits_label": "主动重置次数",
     "reset_credits_expiry_label": "主动重置过期时间（{{timezone}}）",
+    "reset_credit_select": "选择重置券",
+    "reset_credit_hint": "将消耗所选重置券来重置 \"{{name}}\" 的 Codex 额度。到期时间为本地时间。",
+    "reset_credit_unavailable": "重置券已不可用，请刷新额度后重新选择。",
     "reset_credit_number": "第 {{index}} 次",
     "reset_credits_expiry_failed": "主动重置过期时间获取失败：{{message}}",
     "reset_credits_invalid_payload": "主动重置过期时间响应格式无效",
     "reset_button": "重置额度",
     "reset_confirm_title": "重置 Codex 额度",
-    "reset_confirm_message": "将消耗 1 次主动重置次数来重置 \"{{name}}\" 的 Codex 额度。是否继续？",
     "reset_confirm_button": "确认重置",
     "reset_not_confirmed": "没确认重置是否成功。请先刷新额度，再决定是否重试。",
     "reset_refresh_failed": "额度已重置，但未能读取最新积分。请刷新额度，不要再次兑换。",
@@ -1195,10 +1205,6 @@
           "label": "广播鉴权要求",
           "hint": "默认开启。仅广播元数据，不改变实际 API 鉴权。"
         },
-        "discoveryAdvertiseManagement": {
-          "label": "广播管理服务",
-          "hint": "默认关闭。仅广播管理服务存在，不修改远程访问权限。"
-        },
         "discoveryTitle": "局域网发现",
         "discoveryHint": "需要支持组播的物理网卡及非回环监听地址。Docker 通常需使用 host 网络；不保证服务可达。"
       },
@@ -1324,6 +1330,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 服务器",
           "hint": "可选的 STUN/TURN 服务器，URL 支持 stun:、stuns:、turn: 或 turns:。JSON 配置 API 不返回 TURN 凭证。请通过密码字段填写凭证，勿将秘密暴露在截图或日志中。"
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "会话重新绑定条件",
+          "hint": "仅在启用会话亲和性时生效。任意失败（默认）：凭证的任何失败都会把会话改绑到故障转移凭证。仅配额或认证错误：临时错误只让当前请求转移，会话仍绑定原凭证；配额、认证和模型错误才改绑。从不：已绑定的会话永不转到其他凭证，直接返回错误。",
+          "any": "任意失败",
+          "quota": "仅配额或认证错误",
+          "never": "从不"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "从不重新绑定的模型",
+          "hint": "列出的模型始终按“从不”处理，不受重新绑定条件影响。匹配时忽略大小写和 (high) 这类思考后缀。仅在启用会话亲和性时生效。"
+        },
+        "maxRequestBodyBytes": {
+          "label": "请求体上限（字节）",
+          "hint": "服务接受的入站请求体最大字节数。0、负数或留空表示不限制。"
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "上游 TLS 握手超时（秒）",
+          "hint": "仅限制内置上游 TLS 客户端（用于 Claude Code 与 Codex/ChatGPT）的 TLS 握手。不影响建立连接、代理 CONNECT 以及已建立的流。0、负数或留空表示关闭。"
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "首个 token 前发送心跳",
+          "hint": "等待首个 token 时也发送 SSE 心跳。仅当 Keepalive 秒数大于 0 时生效。"
+        },
+        "modelCatalogs": {
+          "title": "模型目录来源",
+          "hint": "每个来源可填 http(s) URL，或后端主机上的绝对文件路径。留空则使用默认目录。",
+          "general": "通用目录",
+          "codex": "Codex 目录",
+          "devin": "Devin 目录",
+          "placeholder": "默认"
         }
       },
       "search": {
@@ -1583,6 +1620,7 @@
         "integer_range_0_65535": "请输入 0 到 65535 之间的整数",
         "port_range": "请输入 1 到 65535 之间的有效端口",
         "integer": "请输入整数",
+        "unsafe_integer_use_source": "该整数超出可视化编辑器可精确处理的范围，请在 YAML 源码模式中编辑此设置。",
         "non_negative_integer": "请输入非负整数",
         "integer_range_1_3600": "请输入 1 到 3600 之间的整数",
         "payload_invalid_number": "请输入有效数字",
@@ -1592,7 +1630,8 @@
         "payload_replace_invalid_positions": "请选择该角色的所有消息，或输入非空的正整数位置列表，两者不能同时指定。",
         "payload_replace_invalid_paths": "请至少输入一个非空 JSON 路径。路径不能与角色、all 或 positions 同时指定。",
         "payload_replace_invalid_models": "请至少添加一个模型，模型名称不能为空，且条件必须有效。",
-        "payload_replace_invalid_replacements": "请至少添加一项有效替换。字面量源文本不能为空；正则使用 Go RE2。替换文本为空时会删除匹配文本。"
+        "payload_replace_invalid_replacements": "请至少添加一项有效替换。字面量源文本不能为空；正则使用 Go RE2。替换文本为空时会删除匹配文本。",
+        "invalid_catalog_source": "请输入 http(s) URL 或绝对文件路径。"
       },
       "common": {
         "edit": "编辑",
@@ -1744,7 +1783,7 @@
     "strategy_weighted_round_robin_desc": "同层按权重比例分配请求。",
     "strategy_fill_first_desc": "同层先用满一个凭证，不可用时再换下一个。",
     "affinity_label": "启用会话亲和性",
-    "affinity_desc": "同一会话的请求固定发往同一凭证，凭证不可用时自动转移。",
+    "affinity_desc": "同一会话的请求固定发往同一凭证。失败时是否把会话转到其他凭证，取决于配置面板中的重新绑定条件。",
     "retry_label": "故障转移",
     "request_retry": "重试轮数",
     "request_retry_desc": "首轮所有凭证都失败后，再重试的轮数。",
@@ -1964,7 +2003,8 @@
     "clear_login_title": "本地登录信息",
     "clear_login_desc": "清理本地保存的登录信息并退出登录。",
     "clear_login_button": "清理登录信息",
-    "clear_login_confirm": "确认清理本地登录信息并退出登录？"
+    "clear_login_confirm": "确认清理本地登录信息并退出登录？",
+    "models_catalog_sources_link": "目录来源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信代理配置已保存，重启后端后生效。",
@@ -2515,6 +2555,7 @@
     "intro": "选择一个 Codex 凭证。完成浏览器授权后，SIWC 会绑定到该凭证。",
     "target": "凭证",
     "active": "已启用",
+    "invalid": "已失效",
     "bound": "已绑定 · 未启用",
     "unbound": "未绑定",
     "expires": "到期 {{date}}",

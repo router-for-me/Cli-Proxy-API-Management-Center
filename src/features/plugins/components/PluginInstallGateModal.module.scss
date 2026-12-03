@@ -148,8 +148,8 @@
   margin-top: $spacing-lg;
   padding: 12px 14px;
   border-radius: $radius-md;
-  border: 1px solid rgba($warning-color, 0.35);
-  background: rgba($warning-color, 0.1);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-bg);
 }
 
 .untrustedText {

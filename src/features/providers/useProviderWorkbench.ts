@@ -156,7 +156,7 @@ const buildModelAliases = (
 export const buildProviderKeyConfig = (
   brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex',
   input: ProviderEntryFormInput,
-  existing?: ProviderKeyConfig | GeminiKeyConfig | null
+  existing?: ProviderKeyConfig | null
 ): ProviderKeyConfig => {
   const headers = headersFromEntries(input.headers);
   const models = buildModelAliases(input.models);
@@ -202,7 +202,11 @@ export const buildProviderKeyConfig = (
       sensitiveWords: parseTextList(input.cloak.sensitiveWordsText),
       sensitiveWordsReplace: input.cloak.sensitiveWordsReplace,
       sensitivePatternsReplace: input.cloak.sensitivePatternsReplace,
-      cacheUserId: input.cloak.cacheUserId === true,
+      // An unchecked default is not an override unless this key already has one.
+      cacheUserId:
+        input.cloak.cacheUserId || existing?.cloak?.cacheUserId !== undefined
+          ? input.cloak.cacheUserId
+          : undefined,
     };
   }
   if (brand === 'claude') {

@@ -104,6 +104,23 @@ describe('v8 cooling overrides', () => {
   });
 });
 
+test('Claude keeps opaque cloak fields when the last editable setting is cleared or added back', async () => {
+  const opaque = { entrypoint: 'sdk-cli', 'system-prompt-prefix': 'fixture' };
+  const b = backend('claude', {
+    name: 'fixture',
+    keys: [{ 'api-key': 'fixture-key', cloak: { ...opaque, mode: 'auto' } }],
+  });
+  const edit = async (cloak?: ProviderKeyConfig['cloak']) => {
+    const config = row(b.group());
+    await providersApi.updateClaudeConfig(config.apiKey, undefined, { ...config, cloak });
+  };
+  await edit();
+  expect(key(b.group()).cloak).toEqual(opaque);
+  await edit({ cacheUserId: true });
+  await edit({ cacheUserId: false });
+  expect(key(b.group()).cloak).toEqual({ ...opaque, 'cache-user-id': false });
+});
+
 describe('v8 model row identity', () => {
   const originalModel = {
     name: 'old',

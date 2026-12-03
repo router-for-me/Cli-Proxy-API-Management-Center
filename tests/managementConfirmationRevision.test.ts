@@ -5,12 +5,14 @@ import { useInstalledPlugins } from '@/features/plugins/hooks/useInstalledPlugin
 import { useQuotaActions } from '@/features/quota/hooks/useQuotaActions';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { apiClient, pluginsApi } from '@/services/api';
-import { useNotificationStore } from '@/stores';
+import { useNotificationStore, useQuotaStore } from '@/stores';
 
 const initial = useNotificationStore.getState();
+const initialQuota = useQuotaStore.getState();
 afterEach(() => {
   mock.restore();
   useNotificationStore.setState(initial);
+  useQuotaStore.setState(initialQuota);
 });
 
 function renderHook<T>(useHook: () => T): T {
@@ -53,9 +55,32 @@ test.each([true, false])('quota redemption with changed revision: %s', async (ch
   const resetQuota = mock(async () => {
     throw new Error('offline');
   });
+  useQuotaStore.setState({
+    codexQuota: {
+      'test.json': {
+        status: 'success',
+        windows: [],
+        rateLimitResetCreditsAvailableCount: 1,
+        rateLimitResetCredits: [
+          {
+            id: 'test-credit',
+            status: 'available',
+            grantedAt: '',
+            expiresAt: '2099-01-01T00:00:00Z',
+          },
+        ],
+      },
+    },
+  });
   const actions = renderHook(() => useQuotaActions(false));
   actions.resetQuota({ name: 'test.json' }, { ...QUOTA_ADAPTERS.codex, resetQuota });
   if (changed) revision.mockReturnValue(2);
   await confirm();
   expect(resetQuota).toHaveBeenCalledTimes(changed ? 0 : 1);
+  if (!changed)
+    expect(resetQuota).toHaveBeenCalledWith(
+      { name: 'test.json' },
+      expect.any(Function),
+      'test-credit'
+    );
 });

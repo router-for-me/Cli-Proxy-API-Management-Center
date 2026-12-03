@@ -90,26 +90,29 @@ describe('native group settings', () => {
     });
     expect(update.keys).toBe(group.keys);
   });
-  test('runtime policy omits inherited fields and preserves explicit zero, false, empty rules and wire match-regexr', () => {
-    const rules = [{ status: 400, action: 'stop', 'match-regexr': ['^invalid'] }];
-    const start = { keys: [], 'request-scoped-errors': rules };
-    const draft = read(start);
-    draft.policy.retry = '0';
-    draft.policy.cooling = 'enabled';
-    draft.policy.errorRules[0].matches[0].value = '^new';
-    const next = build(start, draft);
-    expect(next).toMatchObject({
-      'request-retry': 0,
-      'disable-cooling': false,
-      'request-scoped-errors': [{ ...rules[0], 'match-regexr': ['^new'] }],
-    });
-    const empty = read(next);
-    empty.policy.errorRules = [];
-    expect(build(next, empty)['request-scoped-errors']).toEqual([]);
-    empty.policy.errorsMode = 'inherit';
-    empty.policy.retry = '';
-    empty.policy.cooling = 'inherit';
-    expect(build(next, empty)).toEqual({ keys: [] });
-    expect(build(start, draft, 'vertex')['request-scoped-errors']).toBe(rules);
-  });
+  test.each(['gemini', 'vertex'] as const)(
+    '%s: runtime policy omits inherited fields and preserves explicit zero, false, empty rules and wire match-regexr',
+    (family) => {
+      const rules = [{ status: 400, action: 'stop', 'match-regexr': ['^invalid'] }];
+      const keys = [{ 'api-key': 'fixture', 'request-scoped-errors': [] }];
+      const start = { keys, 'request-scoped-errors': rules };
+      const draft = read(start);
+      draft.policy.retry = '0';
+      draft.policy.cooling = 'enabled';
+      draft.policy.errorRules[0].matches[0].value = '^new';
+      const next = build(start, draft, family);
+      expect(next).toMatchObject({
+        'request-retry': 0,
+        'disable-cooling': false,
+        'request-scoped-errors': [{ ...rules[0], 'match-regexr': ['^new'] }],
+      });
+      const empty = read(next);
+      empty.policy.errorRules = [];
+      expect(build(next, empty, family)['request-scoped-errors']).toEqual([]);
+      empty.policy.errorsMode = 'inherit';
+      empty.policy.retry = '';
+      empty.policy.cooling = 'inherit';
+      expect(build(next, empty, family)).toEqual({ keys });
+    }
+  );
 });

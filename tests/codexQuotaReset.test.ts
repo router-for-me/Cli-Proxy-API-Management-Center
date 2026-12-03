@@ -12,7 +12,7 @@ const response = (body: unknown, statusCode = 200) => ({
   bodyText: JSON.stringify(body),
   header: {},
 });
-const reset = () => CODEX_CONFIG.resetQuota!(file, t);
+const reset = () => CODEX_CONFIG.resetQuota!(file, t, 'selected-id');
 const mocks: Array<{ mockRestore(): void }> = [];
 afterEach(() => {
   for (const mock of mocks.splice(0)) mock.mockRestore();
@@ -44,11 +44,23 @@ async function expectReadOnly(message: string) {
 }
 
 describe('Codex reset gateway cooldown', () => {
+  test.each([undefined, '', '  '])('rejects missing credit ID %p before POST', async (id) => {
+    const { calls } = setup({ code: 'reset' });
+    await expect(CODEX_CONFIG.resetQuota!(file, t, id!)).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+
   test.each(['reset', 'already_redeemed'])(
     'clears only after confirmed %s, before reads',
     async (code) => {
-      const { calls, clear } = setup({ code, windows_reset: 0 });
+      const { calls, clear, request } = setup({ code, windows_reset: 0 });
       expect((await reset()).status).toBe('success');
+      const [consume] = request.mock.calls[0]!;
+      expect(consume.method).toBe('POST');
+      expect(JSON.parse(consume.data!)).toEqual({
+        credit_id: 'selected-id',
+        redeem_request_id: expect.any(String),
+      });
       expect(calls.slice(0, 3)).toEqual(['consume', 'clear', 'read']);
       expect(clear).toHaveBeenCalledTimes(1);
       expect(clear).toHaveBeenCalledWith('test-index');

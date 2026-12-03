@@ -105,14 +105,6 @@ export function SectionDiscovery({
           disabled={disabled}
           onChange={(discoveryAuthRequired) => onChange({ discoveryAuthRequired })}
         />
-        <ToggleSetting
-          fieldId="discoveryAdvertiseManagement"
-          label={t('config_management.visual.serverExtras.discoveryAdvertiseManagement.label')}
-          description={t('config_management.visual.serverExtras.discoveryAdvertiseManagement.hint')}
-          checked={values.discoveryAdvertiseManagement}
-          disabled={disabled}
-          onChange={(discoveryAdvertiseManagement) => onChange({ discoveryAdvertiseManagement })}
-        />
       </SettingList>
     </Collapsible>
   );

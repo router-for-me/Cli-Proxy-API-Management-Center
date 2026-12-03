@@ -23,6 +23,9 @@ The upstream sync workflow merges and verifies both sets of changes before relea
   a few lines each:
   - `features/authFiles/components/AuthFileCard.tsx`: renders `ClaudeLoginNotice` after the
     status warning, and hides that warning when the notice already says to sign in again.
+    When the backend sends upstream's `recovery` sign-in verdict, upstream's own sign-in
+    prompt shows instead of the notice. The notice still covers the expiring and valid states
+    and backends that only report `requires_sign_in`.
   - `features/quota/components/QuotaCard.tsx`: renders `ClaudeLoginNotice` at the top of the
     body and drops the quota error strip while sign-in is required, since that error is only
     a symptom.
