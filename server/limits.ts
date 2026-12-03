@@ -12,6 +12,7 @@ type Probe = {
   method: 'GET' | 'POST';
   url: string;
   data?: string;
+  userAgent?: string;
   read: (body: unknown) => Limit[];
 };
 const probes: Record<string, Probe> = {
@@ -50,6 +51,45 @@ const probes: Record<string, Probe> = {
           return limit(window, minutes, used, meter.resetsAt);
         })
         .filter((l) => l !== null);
+    },
+  },
+  // Antigravity (Gemini) quota summary: buckets carry remainingFraction (0..1) per window.
+  antigravity: {
+    method: 'POST',
+    url: 'https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
+    data: '{}',
+    userAgent: 'antigravity/cli/1.0.13 (aidev_client; os_type=darwin; arch=arm64)',
+    read: (body) => {
+      const byWindow = new Map<string, Limit>();
+      const groups = Array.isArray(object(body).groups) ? (object(body).groups as unknown[]) : [];
+      for (const g of groups) {
+        const buckets = Array.isArray(object(g).buckets) ? (object(g).buckets as unknown[]) : [];
+        for (const b of buckets) {
+          const bucket = object(b);
+          const rem = bucket.remainingFraction ?? bucket.remaining_fraction;
+          if (typeof rem !== 'number' || !Number.isFinite(rem)) continue;
+          const rawWindow = string(bucket.window).trim().toLowerCase();
+          const [window, minutes] =
+            rawWindow === '5h' || rawWindow === 'five-hour' || rawWindow === 'five_hour'
+              ? ['5h', 300]
+              : rawWindow === 'weekly' || rawWindow === 'week'
+                ? ['weekly', 10080]
+                : ['', 0];
+          if (!window) continue;
+          const next = limit(
+            window,
+            minutes,
+            Math.round((1 - Math.max(0, Math.min(1, rem))) * 1000) / 10,
+            bucket.resetTime ?? bucket.reset_time
+          );
+          if (!next) continue;
+          const prev = byWindow.get(window);
+          if (!prev || next.used > prev.used) byWindow.set(window, next);
+        }
+      }
+      return ['5h', 'weekly']
+        .map((w) => byWindow.get(w))
+        .filter((l): l is Limit => l !== undefined);
     },
   },
 };
@@ -126,7 +166,7 @@ export async function probeLimits(
             Accept: 'application/json',
             ...(probe.data ? { 'Content-Type': 'application/json' } : {}),
             // Cloudflare refuses Go's default user agent in front of opencode.ai.
-            'User-Agent': 'ai-pool-dashboard',
+            'User-Agent': probe.userAgent ?? 'ai-pool-dashboard',
           },
           ...(probe.data ? { data: probe.data } : {}),
         }),

@@ -11,7 +11,7 @@ test('Muse and OpenCode Go limits are asked through CPA and kept when a probe fa
   try {
     storeAuthFiles(
       db,
-      parseAuthFiles({ files: [{ name: 'meta-a.json', provider: 'meta', auth_index: 'muse-1' }] }),
+      parseAuthFiles({ files: [{ name: 'meta-a.json', provider: 'meta', auth_index: 'muse-1' }, { name: 'antigravity-a.json', provider: 'antigravity', auth_index: 'ag-1' }] }),
       now
     );
     db.query(
@@ -23,6 +23,17 @@ test('Muse and OpenCode Go limits are asked through CPA and kept when a probe fa
           window: { used_percent: 12, resets_at: 1795075200, window_duration_mins: 300 },
           weekly: { used_percent: 40, resets_at: '2026-11-24T00:00:00Z' },
         },
+      },
+      'ag-1': {
+        groups: [
+          {
+            displayName: 'Gemini',
+            buckets: [
+              { window: '5h', remainingFraction: 0.75, resetTime: '2026-11-19T17:00:00Z' },
+              { window: 'weekly', remainingFraction: 0.4, resetTime: '2026-11-25T00:00:00Z' },
+            ],
+          },
+        ],
       },
       'go-1': {
         usage: {
@@ -48,6 +59,7 @@ test('Muse and OpenCode Go limits are asked through CPA and kept when a probe fa
     );
     await probeLimits(db, 'http://synthetic.invalid', 'synthetic-secret', fetcher, now);
     expect(calls.map((c) => [c.auth_index, c.method, c.url]).sort()).toEqual([
+      ['ag-1', 'POST', 'https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary'],
       ['go-1', 'GET', 'https://opencode.ai/zen/go/v1/usage'],
       ['muse-1', 'POST', 'https://api.meta.ai/muse-code/key'],
     ]);
@@ -78,6 +90,12 @@ test('Muse and OpenCode Go limits are asked through CPA and kept when a probe fa
           used: 100,
           resetsAt: Date.parse('2026-11-23T00:00:00Z'),
         },
+      ],
+    ]);
+    expect(limits('antigravity')).toEqual([
+      [
+        { window: '5h', minutes: 300, used: 25, resetsAt: Date.parse('2026-11-19T17:00:00Z') },
+        { window: 'weekly', minutes: 10080, used: 60, resetsAt: Date.parse('2026-11-25T00:00:00Z') },
       ],
     ]);
   } finally {
