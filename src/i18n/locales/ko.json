@@ -1365,6 +1365,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "첫 토큰 전 Keepalive",
           "hint": "첫 토큰을 기다리는 동안에도 SSE 하트비트를 보냅니다. Keepalive 시간(초)이 0보다 클 때만 적용됩니다."
+        },
+        "modelCatalogs": {
+          "title": "모델 카탈로그 소스",
+          "hint": "각 소스는 http(s) URL 또는 백엔드 호스트의 절대 파일 경로입니다. 비워 두면 기본 카탈로그를 사용합니다.",
+          "general": "일반 카탈로그",
+          "codex": "Codex 카탈로그",
+          "devin": "Devin 카탈로그",
+          "placeholder": "기본값"
         }
       },
       "search": {
@@ -1644,7 +1652,8 @@
         "integer_range_1_3600": "1에서 3600 사이의 정수를 입력하세요",
         "payload_invalid_number": "유효한 숫자를 입력하세요",
         "payload_invalid_boolean": "true 또는 false를 선택하세요",
-        "payload_invalid_json": "유효한 JSON을 입력하세요"
+        "payload_invalid_json": "유효한 JSON을 입력하세요",
+        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요."
       },
       "common": {
         "edit": "편집",
@@ -2018,7 +2027,8 @@
     "clear_login_title": "로컬 로그인 데이터",
     "clear_login_desc": "로컬에 저장된 로그인 데이터를 지우고 로그아웃합니다.",
     "clear_login_button": "로그인 데이터 지우기",
-    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?"
+    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?",
+    "models_catalog_sources_link": "카탈로그 소스"
   },
   "notification": {
     "save_failed": "저장 실패",

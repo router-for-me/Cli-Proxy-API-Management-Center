@@ -1416,7 +1416,8 @@
         "invalid_ice_servers": "Mỗi máy chủ ICE cần ít nhất một URL stun:, stuns:, turn:, hoặc turns: hợp lệ",
         "integer_range_0_65535": "Nhập số nguyên từ 0 đến 65535",
         "integer": "Nhập một số nguyên",
-        "unsafe_integer_use_source": "Số nguyên này vượt quá phạm vi mà trình chỉnh sửa trực quan có thể xử lý chính xác. Hãy chỉnh sửa cài đặt này ở chế độ mã nguồn YAML."
+        "unsafe_integer_use_source": "Số nguyên này vượt quá phạm vi mà trình chỉnh sửa trực quan có thể xử lý chính xác. Hãy chỉnh sửa cài đặt này ở chế độ mã nguồn YAML.",
+        "invalid_catalog_source": "Nhập URL http(s) hoặc đường dẫn tệp tuyệt đối."
       },
       "common": {
         "edit": "Chỉnh sửa",
@@ -1602,6 +1603,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "Keepalive trước token đầu tiên",
           "hint": "Gửi heartbeat SSE cả khi đang chờ token đầu tiên. Chỉ có hiệu lực khi Số giây Keepalive lớn hơn 0."
+        },
+        "modelCatalogs": {
+          "title": "Nguồn danh mục mô hình",
+          "hint": "Mỗi nguồn là một URL http(s) hoặc đường dẫn tệp tuyệt đối trên máy chủ backend. Để trống để dùng danh mục mặc định.",
+          "general": "Danh mục chung",
+          "codex": "Danh mục Codex",
+          "devin": "Danh mục Devin",
+          "placeholder": "Mặc định"
         }
       }
     },
@@ -1974,7 +1983,8 @@
     "clear_login_title": "Dữ liệu đăng nhập cục bộ",
     "clear_login_desc": "Xóa dữ liệu đăng nhập đã lưu cục bộ và đăng xuất.",
     "clear_login_button": "Xóa dữ liệu đăng nhập",
-    "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?"
+    "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?",
+    "models_catalog_sources_link": "Nguồn danh mục"
   },
   "notification": {
     "save_failed": "Lưu thất bại",

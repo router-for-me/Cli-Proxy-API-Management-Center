@@ -12,6 +12,9 @@ import { readConfigBoolean } from './visualConfigBoolean';
 // Source: backend config_v8.go/config_types.go. Shared upstream behavior lives
 // under upstream.*/client.codex; only OAuth-only provider paths keep oauth.providers.*.
 export const ADDITION_FIELDS = [
+  { key: 'modelCatalog', path: 'models.catalog'.split('.'), kind: 'string' },
+  { key: 'codexModelCatalog', path: 'models.codex-catalog'.split('.'), kind: 'string' },
+  { key: 'devinModelCatalog', path: 'models.devin-catalog'.split('.'), kind: 'string' },
   {
     key: 'sendKeepaliveBeforeFt',
     path: 'requests.streaming.send-keepalive-before-ft'.split('.'),
@@ -153,8 +156,11 @@ export const ICE_KEY = 'codexLiveMediaRelayICEServers';
 export const ICE_PATH = ['oauth', 'providers', 'codex', 'live-media-relay', 'ice-servers'];
 // JSON PATCH cannot represent the full integer range accepted by the Go backend.
 const wideIntegerFields = new Set<string>(['maxRequestBodyBytes', 'tlsHandshakeTimeoutSeconds']);
+const catalogFields = ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const;
 const guardedScalar = (key: string) =>
-  wideIntegerFields.has(key) || key === 'sendKeepaliveBeforeFt';
+  wideIntegerFields.has(key) ||
+  key === 'sendKeepaliveBeforeFt' ||
+  catalogFields.some((field) => field === key);
 type Doc = ReturnType<typeof parseDocument>;
 export function readVisualAdditions(doc: Doc) {
   const values = {} as Pick<
@@ -335,11 +341,37 @@ function validIP(raw: string): boolean {
     return false;
   }
 }
+// The backend, not the browser, owns the filesystem. Accept absolute paths for either OS.
+function validCatalogSource(source: string): boolean {
+  if (
+    !source.trim() ||
+    source.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(source) ||
+    /^\\\\[^\\/]+[\\/][^\\/]+/.test(source)
+  )
+    return true;
+  // WHATWG URL alone would also accept e.g. https:///models (no authority in Go).
+  if (!/^https?:\/\/[^/\\?#\s]/i.test(source) || /%(?![\da-f]{2})/i.test(source)) return false;
+  try {
+    // Go net/url accepts RFC 6874 IPv6 zones; WHATWG rejects them. Strip only
+    // the encoded zone from a bracketed host for validation, not for saving.
+    const unscoped = source.replace(
+      /^(https?:\/\/(?:[^/?#@\\\s]*@)?\[[a-f\d:.]+)%25(?:[a-z\d._~-]|%[a-f\d]{2})+(?=\])/i,
+      '$1'
+    );
+    return Boolean(new URL(unscoped).hostname);
+  } catch {
+    return false;
+  }
+}
 export function validateVisualAdditions(
   values: VisualConfigValues,
   dirtyFields?: ReadonlySet<string>
 ): VisualConfigValidationErrors {
   const errors: VisualConfigValidationErrors = {
+    modelCatalog: undefined,
+    codexModelCatalog: undefined,
+    devinModelCatalog: undefined,
     maxRequestBodyBytes: undefined,
     tlsHandshakeTimeoutSeconds: undefined,
     transientErrorCooldownSeconds: undefined,
@@ -354,6 +386,11 @@ export function validateVisualAdditions(
     codexLiveMediaRelayUDPPortMax: undefined,
     codexLiveMediaRelayICEServers: undefined,
   };
+  for (const key of catalogFields) {
+    if ((!dirtyFields || dirtyFields.has(key)) && !validCatalogSource(values[key])) {
+      errors[key] = 'invalid_catalog_source';
+    }
+  }
   for (const { key, kind } of ADDITION_FIELDS) {
     const value = String(values[key]).trim();
     if (!value || kind !== 'integer') continue;

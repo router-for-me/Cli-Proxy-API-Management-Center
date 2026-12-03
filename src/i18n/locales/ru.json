@@ -1381,6 +1381,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "Keepalive до первого токена",
           "hint": "Отправлять SSE-heartbeat и во время ожидания первого токена. Действует, только если период keepalive больше 0."
+        },
+        "modelCatalogs": {
+          "title": "Источники каталогов моделей",
+          "hint": "Источник — URL http(s) или абсолютный путь к файлу на хосте бэкенда. Оставьте пустым, чтобы использовать каталог по умолчанию.",
+          "general": "Общий каталог",
+          "codex": "Каталог Codex",
+          "devin": "Каталог Devin",
+          "placeholder": "По умолчанию"
         }
       },
       "search": {
@@ -1660,7 +1668,8 @@
         "integer_range_1_3600": "Введите целое число от 1 до 3600",
         "payload_invalid_number": "Введите корректное число",
         "payload_invalid_boolean": "Выберите true или false",
-        "payload_invalid_json": "Введите корректный JSON"
+        "payload_invalid_json": "Введите корректный JSON",
+        "invalid_catalog_source": "Введите URL http(s) или абсолютный путь к файлу."
       },
       "common": {
         "edit": "Изменить",
@@ -2042,7 +2051,8 @@
     "clear_login_title": "Локальные данные входа",
     "clear_login_desc": "Очистите локально сохранённые данные входа и выполните выход.",
     "clear_login_button": "Очистить данные входа",
-    "clear_login_confirm": "Очистить локальные данные входа и выйти?"
+    "clear_login_confirm": "Очистить локальные данные входа и выйти?",
+    "models_catalog_sources_link": "Источники каталога"
   },
   "notification": {
     "save_failed": "Не удалось сохранить",
