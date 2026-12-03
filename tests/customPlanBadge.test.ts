@@ -66,4 +66,15 @@ describe('plan badges', () => {
     expect(resolvePlanBadge(entry('antigravity'), undefined, null, t)).toBeNull();
     expect(resolvePlanBadge(entry('claude'), loaded({}), null, t)).toBeNull();
   });
+
+  test('xAI uses the Grok plan name and ranks Heavy as the top plan', () => {
+    const xai = (billing: Record<string, unknown>) =>
+      resolvePlanBadge(entry('xai'), loaded({ billing }), null, t);
+    expect(xai({ planLabel: 'SuperGrok Heavy', planTier: 'elite' })).toEqual({
+      label: 'SuperGrok Heavy',
+      tier: 'flagship',
+    });
+    expect(xai({ monthlyLimitCents: 15_000 })).toEqual({ label: 'SuperGrok', tier: 'premium' });
+    expect(xai({ monthlyLimitCents: null })).toBeNull();
+  });
 });

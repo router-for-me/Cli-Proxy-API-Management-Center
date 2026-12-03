@@ -506,6 +506,17 @@ export function LedgerRow({
               </div>
               <Bar percent={window.remaining} />
               <ResetWhen atMs={window.resetAtMs} nowMs={nowMs} />
+              {window.breakdown && (
+                <span className={styles.breakdown} title={t('pd_overview.breakdown_hint')}>
+                  {t('pd_overview.breakdown_used')}{' '}
+                  {window.breakdown.map((part, index) => (
+                    <span key={part.label}>
+                      {index > 0 && ' · '}
+                      {part.label} <strong>{Math.round(part.used)}%</strong>
+                    </span>
+                  ))}
+                </span>
+              )}
             </div>
           ))
         ) : (
@@ -514,7 +525,9 @@ export function LedgerRow({
               ? '…'
               : status === 'error'
                 ? `${t('pd_overview.error')}${quota?.error ? `: ${quota.error}` : ''}`
-                : t('pd_overview.not_loaded_row')}
+                : status === 'success'
+                  ? t('pd_overview.no_limits')
+                  : t('pd_overview.not_loaded_row')}
           </div>
         )}
       </div>

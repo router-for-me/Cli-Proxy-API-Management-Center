@@ -73,6 +73,9 @@ The upstream sync workflow merges and verifies both sets of changes before relea
     Both remaining totals appear together, with matching Claude and Fable legend keys.
     Golden reset markers and credit badges identify Fable resets when the reported label
     names Fable. Shared-window grants have a regular badge; unclear grants stay unclassified.
+  - xAI accounts show their weekly limit, which feeds the pool chart, with the share each
+    Grok product (GrokBuild, GrokChat) has used listed under the bar. The monthly billing
+    figure stays on the upstream card; it is a spend cap, not a quota window.
 
 ## Claude login status
 

@@ -7,15 +7,18 @@
 
 import type { TFunction } from 'i18next';
 import {
+  XAI_SUPERGROK_HEAVY_LIMIT_CENTS,
+  XAI_SUPERGROK_LIMIT_CENTS,
   resolveAntigravityCardTier,
   resolveClaudeCardTier,
   resolveCodexCardTier,
   resolveKimiCardTier,
+  resolveXaiCardTier,
   type QuotaCardTier,
 } from '@/features/quota/cardTier';
 import type { QuotaFileEntry } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers';
-import type { AntigravityQuotaSubscription } from '@/types';
+import type { AntigravityQuotaSubscription, XaiBillingSummary } from '@/types';
 import {
   BUSINESS_PREMIUM_CODEX_PLAN_TYPE,
   PRO_CODEX_PLAN_TYPE,
@@ -65,6 +68,16 @@ function antigravityLabel(subscription: AntigravityQuotaSubscription, t: TFuncti
   return text(subscription.tierName) ?? text(subscription.tierId);
 }
 
+/** Same fallbacks as upstream's xAI card when the subscription call gives no name. */
+function xaiLabel(billing: XaiBillingSummary, t: TFunction): string | null {
+  if (billing.planLabel) return billing.planLabel;
+  if (billing.monthlyLimitCents === XAI_SUPERGROK_HEAVY_LIMIT_CENTS)
+    return t('xai_quota.plan_supergrok_heavy');
+  if (billing.monthlyLimitCents === XAI_SUPERGROK_LIMIT_CENTS) return t('xai_quota.plan_supergrok');
+  if (billing.mode === 'paid-health') return t('xai_quota.plan_paid');
+  return null;
+}
+
 /** The credential's plan badge, or null when its plan is not known. */
 export function resolvePlanBadge(
   entry: QuotaFileEntry,
@@ -96,6 +109,11 @@ export function resolvePlanBadge(
     case 'kimi': {
       const plan = text(state?.planName);
       return plan ? { label: plan, tier: resolveKimiCardTier(plan) } : null;
+    }
+    case 'xai': {
+      const billing = state?.billing as XaiBillingSummary | null | undefined;
+      const label = billing ? xaiLabel(billing, t) : null;
+      return billing && label ? { label, tier: resolveXaiCardTier(billing) } : null;
     }
     default: {
       const data = state?.data as { planName?: unknown } | undefined;
