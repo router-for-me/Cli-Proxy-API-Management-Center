@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { parse as parseYaml, parseDocument } from 'yaml';
 import { useConfigStore, useNotificationStore } from '@/stores';
 import { configFileApi } from '@/services/api/configFile';
+import { readConfigBoolean } from '../visualConfigBoolean';
 import { apiClient } from '@/services/api/client';
 import {
   applyConfigPatch,
@@ -22,7 +23,7 @@ export function readCommercialModeFromYaml(yamlContent: string): boolean {
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
     const server: unknown = (parsed as Record<string, unknown>).server;
     if (!server || typeof server !== 'object' || Array.isArray(server)) return false;
-    return Boolean((server as Record<string, unknown>)['commercial-mode']);
+    return readConfigBoolean((server as Record<string, unknown>)['commercial-mode'], false);
   } catch {
     return false;
   }
