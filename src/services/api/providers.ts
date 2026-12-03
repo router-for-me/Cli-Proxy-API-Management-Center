@@ -874,11 +874,23 @@ export const providersApi = {
       if (!equal(before.keys, after.keys)) {
         const rawKeys = groups[index].keys as Record<string, unknown>[];
         const used = new Set<number>();
-        next.keys = config.apiKeyEntries.map((entry) => {
-          // Existing form entries retain their source index; its absence means a new credential.
+        // Keyless members are valid backend credentials, but are not rows in the key editor.
+        const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
+        const keys: Record<string, unknown>[] = [];
+        let cursor = 0;
+        const keepHiddenBefore = (end: number) => {
+          for (; cursor < end; cursor++) {
+            if (!visible.has(cursor)) keys.push(rawKeys[cursor]);
+          }
+        };
+        for (const entry of config.apiKeyEntries) {
           // API keys alone are not identities: the same key can use different proxies.
           const keyIndex = entry.sourceIndex;
-          if (keyIndex === undefined) return serializeApiKeyEntry(entry);
+          if (keyIndex === undefined) {
+            keepHiddenBefore(rawKeys.length);
+            keys.push(serializeApiKeyEntry(entry));
+            continue;
+          }
           if (used.has(keyIndex) || !isRecord(rawKeys[keyIndex])) throw conflict();
           used.add(keyIndex);
           const old = normalizeApiKeyEntry(rawKeys[keyIndex]);
@@ -889,8 +901,11 @@ export const providersApi = {
             serializeApiKeyEntry(entry)
           );
           delete key['auth-index'];
-          return key;
-        });
+          keepHiddenBefore(keyIndex);
+          keys.push(key);
+        }
+        keepHiddenBefore(rawKeys.length);
+        next.keys = keys;
       }
       groups[index] = next;
       return groups;

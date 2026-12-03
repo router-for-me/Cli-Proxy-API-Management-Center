@@ -450,6 +450,31 @@ for (const inherited of [false, true]) {
   });
 }
 
+test('editing visible OpenAI keys keeps keyless members and their routing settings', async () => {
+  const hidden = { weight: 3, 'connection-pool': { enabled: true } };
+  const tail = { 'api-key': '', 'proxy-url': 'direct' };
+  const group = {
+    name: 'compat',
+    'base-url': 'https://example.invalid',
+    keys: [{ 'api-key': 'remove' }, hidden, { 'api-key': 'edit' }, tail],
+  };
+  const b = backend('openai-compatibility', [group]);
+  const [config] = await providersApi.getOpenAIProviders();
+  await providersApi.updateOpenAIProvider(config.name, 0, {
+    ...config,
+    apiKeyEntries: [{ ...config.apiKeyEntries[1], weight: 2 }, { apiKey: 'new' }],
+  });
+  expect(b.groups()[0].keys).toEqual([
+    hidden,
+    { 'api-key': 'edit', weight: 2 },
+    tail,
+    { 'api-key': 'new' },
+  ]);
+  const [current] = await providersApi.getOpenAIProviders();
+  await providersApi.updateOpenAIProvider(current.name, 0, { ...current, apiKeyEntries: [] });
+  expect(b.groups()[0].keys).toEqual([hidden, tail]);
+});
+
 test('OpenAI group headers retain auth-index while edited credentials drop response metadata', async () => {
   const group = {
     name: 'compat',
