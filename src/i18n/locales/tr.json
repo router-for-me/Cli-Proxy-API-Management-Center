@@ -1220,10 +1220,6 @@
           "label": "Kimlik Doğrulama Gereksinimini Duyur",
           "hint": "Varsayılan Açık. Yalnızca Üst Veri Yayınlanır. Gerçek API Kimlik Doğrulamasını Değiştirmez."
         },
-        "discoveryAdvertiseManagement": {
-          "label": "Yönetim Hizmetini Duyur",
-          "hint": "Varsayılan Kapalı. Yalnızca Yönetim Hizmetinin Var Olduğunu Duyurur. Uzak Erişim İzinlerini Değiştirmez."
-        },
         "discoveryTitle": "Yerel Ağ Keşfi",
         "discoveryHint": "Çoklu Yayını Destekleyen Fiziksel Arayüzler ve Geri Döngü Olmayan Bir Dinleyici Gerekir. Docker Genellikle Host Ağı İster. Erişilebilirlik Garanti Değildir."
       },

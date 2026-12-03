@@ -31,9 +31,12 @@ const populated = {
 };
 
 describe('server configuration UI', () => {
-  test('keeps nine searchable anchors in connectivity without adding a tab', () => {
+  test('keeps eight searchable anchors in connectivity without adding a tab', () => {
     expect(CONFIG_SECTION_IDS).toHaveLength(6);
-    expect(extras).toHaveLength(9);
+    expect(extras).toHaveLength(8);
+    expect(extras.map((e) => e.yamlKeys?.join('.'))).not.toContain(
+      'server.discovery.advertise-management'
+    );
     const markup = render(createElement(SectionConnectivity, props));
     for (const entry of extras) {
       expect(entry.sectionId).toBe('connectivity');
@@ -66,10 +69,9 @@ describe('server configuration UI', () => {
     }
     expect(DEFAULT_VISUAL_VALUES.discoveryEnabled).toBe(false);
     expect(DEFAULT_VISUAL_VALUES.discoveryAuthRequired).toBe(true);
-    expect(DEFAULT_VISUAL_VALUES.discoveryAdvertiseManagement).toBe(false);
-    const auth = markup
-      .split('id="cfg-field-discoveryAuthRequired"')[1]
-      .split('id="cfg-field-discoveryAdvertiseManagement"')[0];
+    // The backend ignores advertise-management, so no control is offered for it.
+    expect(markup).not.toContain('cfg-field-discoveryAdvertiseManagement');
+    const auth = markup.split('id="cfg-field-discoveryAuthRequired"')[1];
     expect(auth).toContain('checked=""');
     for (const input of markup.match(/<input\b[^>]*type="text"[^>]*>/g) ?? []) {
       expect(input).toContain('value=""');

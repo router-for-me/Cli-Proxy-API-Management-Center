@@ -1220,10 +1220,6 @@
           "label": "Advertise authentication requirement",
           "hint": "On by default. Broadcast metadata only; does not change actual API authentication."
         },
-        "discoveryAdvertiseManagement": {
-          "label": "Advertise management service",
-          "hint": "Off by default. Only announces the management service exists; does not change remote access permissions."
-        },
         "discoveryTitle": "LAN discovery",
         "discoveryHint": "Requires multicast-capable physical interfaces and a non-loopback listener. Docker usually needs host networking; reachability is not guaranteed."
       },

@@ -1213,10 +1213,6 @@
           "label": "广播鉴权要求",
           "hint": "默认开启。仅广播元数据，不改变实际 API 鉴权。"
         },
-        "discoveryAdvertiseManagement": {
-          "label": "广播管理服务",
-          "hint": "默认关闭。仅广播管理服务存在，不修改远程访问权限。"
-        },
         "discoveryTitle": "局域网发现",
         "discoveryHint": "需要支持组播的物理网卡及非回环监听地址。Docker 通常需使用 host 网络；不保证服务可达。"
       },
