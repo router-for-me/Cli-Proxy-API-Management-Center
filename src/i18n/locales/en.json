@@ -1171,6 +1171,7 @@
     "visual_mode_save_blocked": "Cannot save from visual mode until the YAML syntax is fixed",
     "source_changes_before_visual": "Save or discard your unsaved source edits before switching to visual mode.",
     "precise_save_incomplete": "The precise save did not finish; some changes may already be applied. Your draft is retained. Save again to review the remaining server differences.",
+    "unsafe_yaml_structure": "The visual editor cannot safely change {{path}} without altering other YAML settings. Your draft is retained. Make this change in the source editor instead.",
     "concurrent_list_conflict": "The server list {{path}} changed after your draft baseline. Saving was blocked to avoid overwriting those changes. Your draft is retained; note your edits, then reload the configuration and reconcile them.",
     "precise_save_recovery_required": "Could not read back the save result. Editing is paused. Save again to recover the draft baseline, or reload the configuration.",
     "visual_mode_latest_yaml_invalid": "The latest server configuration contains invalid YAML. Review it in source mode before saving visual changes: {{message}}",
@@ -1341,6 +1342,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE servers",
           "hint": "Optional STUN/TURN servers using stun:, stuns:, turn:, or turns: URLs. TURN credentials are omitted from the JSON config API. Enter the credential as a password and keep secrets out of screenshots and logs."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "Session rebind on failure",
+          "hint": "Only effective when session affinity is enabled. Any failure (default): every credential failure moves the session to the failover credential. Quota or auth errors: transient errors fail over for that request only and the session stays on its credential; quota, auth and model errors move it. Never: a bound session never moves to another credential; the error is returned instead.",
+          "any": "Any failure",
+          "quota": "Quota or auth errors",
+          "never": "Never"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "Models that never rebind",
+          "hint": "Listed models always use Never, whatever the rebind setting. Matching ignores case and thinking suffixes such as (high). Only effective when session affinity is enabled."
         }
       },
       "search": {
@@ -1763,7 +1775,7 @@
     "strategy_weighted_round_robin": "Weighted round-robin",
     "strategy_fill_first": "Fill first",
     "affinity_label": "Session affinity",
-    "affinity_desc": "Keeps a session on one credential until it becomes unavailable.",
+    "affinity_desc": "Requests of one session stick to one credential. Whether a failure moves the session to another credential follows the rebind setting in the Config Panel.",
     "retry_label": "Failover",
     "request_retry": "Retry rounds",
     "request_retry_desc": "Extra rounds after every credential fails in the first round.",

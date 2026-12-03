@@ -1578,11 +1578,23 @@
         "codexLiveMediaRelayICEServers": {
           "label": "Máy chủ ICE",
           "hint": "Các máy chủ STUN/TURN tùy chọn dùng URL stun:, stuns:, turn:, hoặc turns:. Thông tin xác thực TURN được bỏ qua trong API cấu hình JSON. Nhập thông tin xác thực dưới dạng mật khẩu và không để lộ bí mật trong ảnh chụp màn hình hay log."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "Gắn lại phiên khi lỗi",
+          "hint": "Chỉ có hiệu lực khi session affinity được bật. Mọi lỗi (mặc định): mọi lỗi của credential đều chuyển phiên sang credential dự phòng. Lỗi hạn mức hoặc xác thực: lỗi tạm thời chỉ chuyển yêu cầu hiện tại, phiên vẫn gắn với credential cũ; lỗi hạn mức, xác thực và mô hình mới chuyển phiên. Không bao giờ: phiên đã gắn không bao giờ chuyển sang credential khác, lỗi được trả về.",
+          "any": "Mọi lỗi",
+          "quota": "Lỗi hạn mức hoặc xác thực",
+          "never": "Không bao giờ"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "Mô hình không bao giờ gắn lại",
+          "hint": "Các mô hình trong danh sách luôn dùng chế độ Không bao giờ, bất kể thiết lập gắn lại. So khớp bỏ qua chữ hoa/thường và hậu tố suy luận như (high). Chỉ có hiệu lực khi session affinity được bật."
         }
       }
     },
     "source_changes_before_visual": "Lưu hoặc hủy các chỉnh sửa mã nguồn chưa lưu trước khi chuyển sang chế độ trực quan.",
     "precise_save_incomplete": "Quá trình lưu chính xác chưa hoàn tất; một số thay đổi có thể đã được áp dụng. Bản nháp của bạn được giữ lại. Hãy lưu lại để xem xét các khác biệt còn lại trên máy chủ.",
+    "unsafe_yaml_structure": "Trình chỉnh sửa trực quan không thể thay đổi {{path}} mà không ảnh hưởng đến các thiết lập YAML khác. Bản nháp được giữ lại. Hãy thực hiện thay đổi này trong trình chỉnh sửa mã nguồn.",
     "concurrent_list_conflict": "Danh sách trên máy chủ {{path}} đã thay đổi sau mốc cơ sở bản nháp của bạn. Thao tác lưu bị chặn để tránh ghi đè các thay đổi đó. Bản nháp của bạn được giữ lại; hãy ghi lại các chỉnh sửa, sau đó tải lại cấu hình và hợp nhất.",
     "precise_save_recovery_required": "Không thể đọc lại kết quả lưu. Đã tạm dừng chỉnh sửa. Lưu lại để khôi phục mốc cơ sở của bản nháp, hoặc tải lại cấu hình."
   },
@@ -1719,7 +1731,7 @@
     "strategy_weighted_round_robin": "Xoay vòng có trọng số",
     "strategy_fill_first": "Lấp đầy trước",
     "affinity_label": "Gắn phiên",
-    "affinity_desc": "Giữ một phiên trên cùng một thông tin xác thực cho đến khi nó không khả dụng.",
+    "affinity_desc": "Yêu cầu của cùng một phiên đi tới cùng một thông tin xác thực. Việc chuyển phiên sang thông tin xác thực khác khi lỗi tùy theo thiết lập gắn lại trong Bảng cấu hình.",
     "retry_label": "Chuyển đổi dự phòng",
     "request_retry": "Số vòng thử lại",
     "request_retry_desc": "Số vòng thêm sau khi mọi thông tin xác thực thất bại ở vòng đầu.",

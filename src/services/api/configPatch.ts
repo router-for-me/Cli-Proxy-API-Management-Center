@@ -1,4 +1,5 @@
 import { isMap as isYamlMap, parseDocument } from 'yaml';
+import { rebindModelsPath, sourceStringList } from './configYaml';
 import { apiClient } from './client';
 
 export interface ConfigPatchPlan {
@@ -23,7 +24,7 @@ function parseConfig(source: string): Record<string, unknown> {
     throw new Error(`Invalid configuration YAML: ${[...doc.errors, ...doc.warnings][0].message}`);
   }
   const active = new Set<object>();
-  function convert(value: unknown): unknown {
+  function convert(value: unknown, path: (string | number)[]): unknown {
     if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
     if (typeof value === 'bigint') {
       const number = Number(value);
@@ -36,12 +37,18 @@ function parseConfig(source: string): Record<string, unknown> {
     }
     active.add(value);
     try {
-      if (Array.isArray(value)) return value.map(convert);
+      if (Array.isArray(value)) {
+        // The backend decodes this list as []string, so keep each scalar's source text.
+        const models = path.length === 2 && rebindModelsPath.every((key, i) => path[i] === key);
+        return (models ? sourceStringList(doc, path, value) : value).map((item, i) =>
+          convert(item, [...path, i])
+        );
+      }
       if (value instanceof Map) {
         const result = record();
         for (const [key, child] of value) {
           if (typeof key !== 'string') throw new Error('Configuration map keys must be strings');
-          result[key] = convert(child);
+          result[key] = convert(child, [...path, key]);
         }
         return result;
       }
@@ -50,7 +57,7 @@ function parseConfig(source: string): Record<string, unknown> {
       active.delete(value);
     }
   }
-  const result = convert(doc.toJS({ mapAsMap: true, maxAliasCount: 100 }));
+  const result = convert(doc.toJS({ mapAsMap: true, maxAliasCount: 100 }), []);
   if (!isMap(result)) throw new Error('Configuration root must be a map');
   return result;
 }
@@ -130,8 +137,17 @@ export function buildConfigPatch(beforeYaml: string, afterYaml: string): ConfigP
 }
 
 export class ConfigDraftConflictError extends Error {
-  constructor(readonly path: readonly string[]) {
-    super(`Configuration list changed concurrently: ${path.join('.')}`);
+  constructor(
+    readonly path: readonly string[],
+    readonly reason:
+      | 'concurrent_list_conflict'
+      | 'unsafe_yaml_structure' = 'concurrent_list_conflict'
+  ) {
+    super(
+      reason === 'concurrent_list_conflict'
+        ? `Configuration list changed concurrently: ${path.join('.')}`
+        : `Cannot safely edit YAML structure: ${path.join('.')}`
+    );
     this.name = 'ConfigDraftConflictError';
   }
 }

@@ -1171,6 +1171,7 @@
     "visual_mode_save_blocked": "YAML 구문 오류를 수정하기 전에는 시각 모드에서 저장할 수 없습니다",
     "source_changes_before_visual": "시각 모드로 전환하기 전에 저장되지 않은 소스 수정 사항을 저장하거나 취소하세요.",
     "precise_save_incomplete": "정밀 저장이 완료되지 않았습니다. 일부 변경 사항이 이미 적용되었을 수 있습니다. 초안은 유지됩니다. 다시 저장하여 남은 서버 차이점을 검토하세요.",
+    "unsafe_yaml_structure": "다른 YAML 설정에 영향을 주지 않고는 시각적 편집기에서 {{path}}을(를) 변경할 수 없습니다. 초안은 유지됩니다. 소스 편집기에서 변경하세요.",
     "concurrent_list_conflict": "서버 목록 {{path}}이(가) 초안 기준점 이후에 변경되었습니다. 해당 변경 사항을 덮어쓰지 않도록 저장이 차단되었습니다. 초안은 유지됩니다. 수정한 내용을 메모한 후 설정을 다시 로드하여 조정하세요.",
     "precise_save_recovery_required": "저장 결과를 다시 읽어오지 못했습니다. 편집이 일시 중지되었습니다. 다시 저장하여 초안 기준점을 복구하거나 설정을 다시 로드하세요.",
     "visual_mode_latest_yaml_invalid": "서버의 최신 설정에 잘못된 YAML이 포함되어 있습니다. 시각적 변경 사항을 저장하기 전에 소스 모드에서 검토하세요: {{message}}",
@@ -1341,6 +1342,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 서버",
           "hint": "stun:, stuns:, turn:, turns: URL을 사용하는 선택적 STUN/TURN 서버입니다. TURN 자격 증명은 JSON 설정 API에서 생략됩니다. 자격 증명을 비밀번호로 입력하고 스크린샷이나 로그에 비밀 정보가 노출되지 않도록 주의하세요."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "실패 시 세션 재바인딩",
+          "hint": "세션 어피니티가 활성화된 경우에만 적용됩니다. 모든 실패(기본값): 자격 증명의 모든 실패 시 세션을 대체 자격 증명으로 옮깁니다. 할당량 또는 인증 오류: 일시적 오류는 해당 요청만 전환하고 세션은 원래 자격 증명에 유지되며, 할당량·인증·모델 오류일 때만 옮깁니다. 안 함: 바인딩된 세션은 다른 자격 증명으로 옮기지 않고 오류를 반환합니다.",
+          "any": "모든 실패",
+          "quota": "할당량 또는 인증 오류",
+          "never": "안 함"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "재바인딩하지 않는 모델",
+          "hint": "목록의 모델은 재바인딩 설정과 관계없이 항상 '안 함'을 사용합니다. 대소문자와 (high) 같은 사고 접미사는 무시하고 비교합니다. 세션 어피니티가 활성화된 경우에만 적용됩니다."
         }
       },
       "search": {
@@ -1763,7 +1775,7 @@
     "strategy_weighted_round_robin": "가중 라운드 로빈",
     "strategy_fill_first": "먼저 채우기",
     "affinity_label": "세션 고정",
-    "affinity_desc": "자격 증명을 사용할 수 없게 될 때까지 세션을 그 자격 증명에 고정합니다.",
+    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 갑니다. 실패 시 세션을 다른 자격 증명으로 옮길지는 설정 패널의 재바인딩 설정을 따릅니다.",
     "retry_label": "장애 조치",
     "request_retry": "재시도 횟수",
     "request_retry_desc": "첫 라운드에서 모든 자격 증명이 실패한 뒤 추가로 시도하는 라운드 수입니다.",

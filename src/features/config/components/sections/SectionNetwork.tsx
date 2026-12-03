@@ -2,12 +2,20 @@ import { useTranslation } from 'react-i18next';
 import type { VisualConfigValues } from '@/types/visualConfig';
 import type { ConfigSectionProps } from '../../types';
 import { SectionCard } from '../SectionCard';
-import { SelectSetting, SettingList, TextSetting, ToggleSetting } from '../fields/FieldPrimitives';
+import {
+  BlockSetting,
+  SelectSetting,
+  SettingList,
+  TextSetting,
+  ToggleSetting,
+} from '../fields/FieldPrimitives';
 import { ProxyUrlField } from '../fields/sharedFields';
 import { getValidationMessage } from '../blocks/shared';
+import { StringListEditor } from '../blocks/StringListEditor';
 
 type RoutingStrategy = VisualConfigValues['routingStrategy'];
 type DisableImageGeneration = VisualConfigValues['disableImageGeneration'];
+type RebindOn = VisualConfigValues['routingSessionAffinityRebindOn'];
 
 /** 02 网络配置：代理、重试、路由策略、图像生成开关与网络行为开关。 */
 export function SectionNetwork({
@@ -31,6 +39,21 @@ export function SectionNetwork({
     {
       value: 'fill-first',
       label: t('config_management.visual.sections.network.strategy_fill_first'),
+    },
+  ];
+
+  const rebindOnOptions: Array<{ value: RebindOn; label: string }> = [
+    {
+      value: 'any',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.any'),
+    },
+    {
+      value: 'quota',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.quota'),
+    },
+    {
+      value: 'never',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.never'),
     },
   ];
 
@@ -141,6 +164,36 @@ export function SectionNetwork({
           onChange={(routingSessionAffinityTTL) => onChange({ routingSessionAffinityTTL })}
           disabled={disabled}
         />
+        <SelectSetting
+          fieldId="routingSessionAffinityRebindOn"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOn.label')}
+          description={t('config_management.visual.additions.routingSessionAffinityRebindOn.hint')}
+          value={values.routingSessionAffinityRebindOn}
+          options={rebindOnOptions}
+          disabled={disabled}
+          onChange={(routingSessionAffinityRebindOn) =>
+            onChange({ routingSessionAffinityRebindOn })
+          }
+        />
+        <BlockSetting
+          fieldId="routingSessionAffinityRebindOnModels"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOnModels.label')}
+          description={t(
+            'config_management.visual.additions.routingSessionAffinityRebindOnModels.hint'
+          )}
+        >
+          <StringListEditor
+            value={values.routingSessionAffinityRebindOnModels}
+            disabled={disabled}
+            placeholder="claude-opus-4-1"
+            inputAriaLabel={t(
+              'config_management.visual.additions.routingSessionAffinityRebindOnModels.label'
+            )}
+            onChange={(routingSessionAffinityRebindOnModels) =>
+              onChange({ routingSessionAffinityRebindOnModels })
+            }
+          />
+        </BlockSetting>
       </SettingList>
 
       <SettingList>
