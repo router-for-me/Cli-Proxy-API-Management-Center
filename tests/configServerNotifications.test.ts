@@ -52,7 +52,6 @@ describe('server configuration search metadata', () => {
     'discoveryInterfacesInclude',
     'discoveryInterfacesExclude',
     'discoveryAuthRequired',
-    'discoveryAdvertiseManagement',
   ])('%s is a connectivity field with serverExtras copy', (id) => {
     const entry = findConfigFieldById(id);
     expect(entry?.sectionId).toBe('connectivity');

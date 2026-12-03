@@ -1205,10 +1205,6 @@
           "label": "廣播驗證要求",
           "hint": "預設開啟。僅廣播中繼資料，不改變實際 API 身分驗證。"
         },
-        "discoveryAdvertiseManagement": {
-          "label": "廣播管理服務",
-          "hint": "預設關閉。僅廣播管理服務存在，不修改遠端存取權限。"
-        },
         "discoveryTitle": "區域網路探索",
         "discoveryHint": "需要支援多播的實體網卡及非回環監聽位址。Docker 通常需使用 host 網路；不保證服務可連線。"
       },

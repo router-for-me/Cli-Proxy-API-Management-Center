@@ -140,7 +140,6 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   discoveryInterfacesInclude: ['discoveryInterfacesInclude'],
   discoveryInterfacesExclude: ['discoveryInterfacesExclude'],
   discoveryAuthRequired: ['discoveryAuthRequired'],
-  discoveryAdvertiseManagement: ['discoveryAdvertiseManagement'],
   host: ['host'],
   port: ['port'],
   authDir: ['authDir'],

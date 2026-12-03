@@ -152,7 +152,6 @@ export type VisualConfigValues = {
   discoveryInterfacesInclude: string[];
   discoveryInterfacesExclude: string[];
   discoveryAuthRequired: boolean;
-  discoveryAdvertiseManagement: boolean;
 
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
@@ -262,7 +261,6 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   discoveryInterfacesInclude: [],
   discoveryInterfacesExclude: [],
   discoveryAuthRequired: true,
-  discoveryAdvertiseManagement: false,
 
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,

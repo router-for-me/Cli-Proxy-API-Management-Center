@@ -24,11 +24,6 @@ export const SERVER_FIELDS = [
     kind: 'list',
   },
   { key: 'discoveryAuthRequired', path: ['server', 'discovery', 'auth-required'], kind: 'boolean' },
-  {
-    key: 'discoveryAdvertiseManagement',
-    path: ['server', 'discovery', 'advertise-management'],
-    kind: 'boolean',
-  },
 ] as const;
 
 type Doc = ReturnType<typeof parseDocument>;
@@ -155,7 +150,10 @@ export function validateVisualServer(values: VisualConfigValues): VisualConfigVa
     discoveryServiceType:
       !values.discoveryEnabled ||
       !serviceType ||
-      /^_[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,13}[a-zA-Z0-9])?\._tcp$/.test(serviceType)
+      // discovery/service.go validateServiceType: 1-15 chars, a letter, no edge or double hyphen.
+      /^_(?=[a-zA-Z0-9-]*[a-zA-Z])(?!.*--)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,13}[a-zA-Z0-9])?\._tcp$/.test(
+        serviceType
+      )
         ? undefined
         : 'invalid_discovery_service_type',
   };

@@ -304,13 +304,6 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['server', 'discovery', 'auth-required'],
   },
   {
-    fieldId: 'discoveryAdvertiseManagement',
-    sectionId: 'connectivity',
-    labelKey: L('serverExtras.discoveryAdvertiseManagement.label'),
-    hintKey: L('serverExtras.discoveryAdvertiseManagement.hint'),
-    yamlKeys: ['server', 'discovery', 'advertise-management'],
-  },
-  {
     fieldId: 'host',
     sectionId: 'connectivity',
     labelKey: L('sections.server.host'),

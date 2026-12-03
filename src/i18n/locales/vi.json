@@ -1426,10 +1426,6 @@
           "label": "Quảng bá yêu cầu xác thực",
           "hint": "Mặc định bật. Chỉ quảng bá siêu dữ liệu (metadata); không thay đổi quy trình xác thực API thực tế."
         },
-        "discoveryAdvertiseManagement": {
-          "label": "Quảng bá dịch vụ quản lý",
-          "hint": "Mặc định tắt. Chỉ thông báo dịch vụ quản lý tồn tại; không thay đổi quyền truy cập từ xa."
-        },
         "discoveryTitle": "Khám phá mạng cục bộ (LAN)",
         "discoveryHint": "Yêu cầu giao diện mạng vật lý hỗ trợ multicast và địa chỉ lắng nghe non-loopback. Docker thường cần host networking; không đảm bảo khả năng tiếp cận."
       },
