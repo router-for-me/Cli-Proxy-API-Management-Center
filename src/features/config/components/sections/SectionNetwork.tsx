@@ -26,6 +26,13 @@ export function SectionNetwork({
   onChange,
 }: ConfigSectionProps) {
   const { t } = useTranslation();
+  const tlsHandshakeTimeoutError = getValidationMessage(
+    t,
+    validationErrors?.tlsHandshakeTimeoutSeconds
+  );
+  // 空 / <=0 即不限制（后端语义）：输入框内标「已禁用」，校验出错时让位给错误信息。
+  const isTlsHandshakeTimeoutOff =
+    !tlsHandshakeTimeoutError && Number(values.tlsHandshakeTimeoutSeconds) <= 0;
 
   const routingStrategyOptions: Array<{ value: RoutingStrategy; label: string }> = [
     {
@@ -114,6 +121,23 @@ export function SectionNetwork({
           onChange={(maxRetryInterval) => onChange({ maxRetryInterval })}
           disabled={disabled}
           error={getValidationMessage(t, validationErrors?.maxRetryInterval)}
+        />
+        <TextSetting
+          fieldId="tlsHandshakeTimeoutSeconds"
+          size="sm"
+          label={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.label')}
+          description={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.hint')}
+          type="number"
+          placeholder="0"
+          value={values.tlsHandshakeTimeoutSeconds}
+          onChange={(tlsHandshakeTimeoutSeconds) => onChange({ tlsHandshakeTimeoutSeconds })}
+          disabled={disabled}
+          error={tlsHandshakeTimeoutError}
+          adornment={
+            isTlsHandshakeTimeoutOff
+              ? t('config_management.visual.sections.streaming.disabled')
+              : undefined
+          }
         />
         <TextSetting
           fieldId="authAutoRefreshWorkers"

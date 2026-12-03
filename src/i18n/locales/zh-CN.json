@@ -1350,6 +1350,10 @@
         "maxRequestBodyBytes": {
           "label": "请求体上限（字节）",
           "hint": "服务接受的入站请求体最大字节数。0、负数或留空表示不限制。"
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "上游 TLS 握手超时（秒）",
+          "hint": "仅限制内置上游 TLS 客户端（用于 Claude Code 与 Codex/ChatGPT）的 TLS 握手。不影响建立连接、代理 CONNECT 以及已建立的流。0、负数或留空表示关闭。"
         }
       },
       "search": {

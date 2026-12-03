@@ -401,6 +401,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['routing', 'retry', 'max-retry-interval'],
   },
   {
+    fieldId: 'tlsHandshakeTimeoutSeconds',
+    sectionId: 'network',
+    labelKey: L('additions.tlsHandshakeTimeoutSeconds.label'),
+    hintKey: L('additions.tlsHandshakeTimeoutSeconds.hint'),
+    yamlKeys: ['requests', 'tls-handshake-timeout-seconds'],
+    keywords: ['tls', 'handshake', 'timeout', 'utls'],
+  },
+  {
     fieldId: 'authAutoRefreshWorkers',
     sectionId: 'network',
     labelKey: L('sections.network.auth_auto_refresh_workers'),

@@ -79,6 +79,19 @@ describe('visual config additions', () => {
     ).toThrow('Cannot safely edit YAML structure');
   });
 
+  test('tlsHandshakeTimeoutSeconds rejects fractions and values that cannot round-trip through JSON', () => {
+    for (const value of ['-1', '0', '300', ''])
+      expect(
+        errors({ tlsHandshakeTimeoutSeconds: value }).tlsHandshakeTimeoutSeconds
+      ).toBeUndefined();
+    expect(errors({ tlsHandshakeTimeoutSeconds: '1.5' }).tlsHandshakeTimeoutSeconds).toBe(
+      'integer'
+    );
+    expect(
+      errors({ tlsHandshakeTimeoutSeconds: '9007199254740992' }).tlsHandshakeTimeoutSeconds
+    ).toBe('unsafe_integer_use_source');
+  });
+
   test('missing defaults, explicit false override, null parents, negative cooling and optional blanks', () => {
     const config = runVisualConfig('routing: null\n', [
       { routingSessionAffinitySubagents: false, transientErrorCooldownSeconds: '-10' },

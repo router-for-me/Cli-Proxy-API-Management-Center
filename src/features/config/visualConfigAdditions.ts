@@ -12,6 +12,11 @@ import { readConfigBoolean } from './visualConfigBoolean';
 // Source: backend config_v8.go/config_types.go. Shared upstream behavior lives
 // under upstream.*/client.codex; only OAuth-only provider paths keep oauth.providers.*.
 export const ADDITION_FIELDS = [
+  {
+    key: 'tlsHandshakeTimeoutSeconds',
+    path: 'requests.tls-handshake-timeout-seconds'.split('.'),
+    kind: 'integer',
+  },
   { key: 'maxRequestBodyBytes', path: 'server.max-request-body-bytes'.split('.'), kind: 'integer' },
   {
     key: 'routingSessionAffinitySubagents',
@@ -142,7 +147,7 @@ export const ADDITION_FIELDS = [
 export const ICE_KEY = 'codexLiveMediaRelayICEServers';
 export const ICE_PATH = ['oauth', 'providers', 'codex', 'live-media-relay', 'ice-servers'];
 // JSON PATCH cannot represent the full integer range accepted by the Go backend.
-const wideIntegerFields = new Set<string>(['maxRequestBodyBytes']);
+const wideIntegerFields = new Set<string>(['maxRequestBodyBytes', 'tlsHandshakeTimeoutSeconds']);
 type Doc = ReturnType<typeof parseDocument>;
 export function readVisualAdditions(doc: Doc) {
   const values = {} as Pick<
@@ -330,6 +335,7 @@ export function validateVisualAdditions(
 ): VisualConfigValidationErrors {
   const errors: VisualConfigValidationErrors = {
     maxRequestBodyBytes: undefined,
+    tlsHandshakeTimeoutSeconds: undefined,
     transientErrorCooldownSeconds: undefined,
     videoResultAuthCacheTTL: undefined,
     claudeHeaderTimezone: undefined,
@@ -347,6 +353,7 @@ export function validateVisualAdditions(
     if (!value || kind !== 'integer') continue;
     const signed =
       key === 'maxRequestBodyBytes' ||
+      key === 'tlsHandshakeTimeoutSeconds' ||
       key === 'transientErrorCooldownSeconds' ||
       key === 'antigravityConnectionPoolMaxIdleConnsPerHost' ||
       (key === 'codexLiveMediaRelayMaxSessions' && !values.codexLiveMediaRelayEnabled);

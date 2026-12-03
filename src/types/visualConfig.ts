@@ -15,6 +15,7 @@ export type CodexLiveICEServerDraft = {
 
 export type VisualConfigFieldPath =
   | 'maxRequestBodyBytes'
+  | 'tlsHandshakeTimeoutSeconds'
   | 'trustedProxies'
   | 'discoveryServiceType'
   | 'transientErrorCooldownSeconds'
@@ -130,6 +131,7 @@ export type VisualConfigValues = {
   discoveryAuthRequired: boolean;
 
   maxRequestBodyBytes: string;
+  tlsHandshakeTimeoutSeconds: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -235,6 +237,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   discoveryAuthRequired: true,
 
   maxRequestBodyBytes: '',
+  tlsHandshakeTimeoutSeconds: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',

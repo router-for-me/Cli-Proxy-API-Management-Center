@@ -1378,6 +1378,10 @@
         "maxRequestBodyBytes": {
           "label": "請求本文上限（位元組）",
           "hint": "服務接受的傳入請求本文最大位元組數。0、負數或留空表示不限制。"
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "上游 TLS 交握逾時（秒）",
+          "hint": "僅限制內建上游 TLS 用戶端（用於 Claude Code 與 Codex/ChatGPT）的 TLS 交握。不影響建立連線、代理 CONNECT 以及已建立的串流。0、負數或留空表示關閉。"
         }
       },
       "search": {

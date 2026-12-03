@@ -1357,6 +1357,10 @@
         "maxRequestBodyBytes": {
           "label": "Max request body (bytes)",
           "hint": "Largest incoming request body the server accepts. 0, a negative number or blank disables the limit."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "Upstream TLS handshake timeout (seconds)",
+          "hint": "Limits only the TLS handshake of the built-in upstream TLS client used for Claude Code and Codex/ChatGPT. Connecting, proxy CONNECT and established streams are not affected. 0, a negative number or blank disables it."
         }
       },
       "search": {
