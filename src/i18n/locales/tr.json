@@ -1352,6 +1352,10 @@
         "maxRequestBodyBytes": {
           "label": "En Büyük İstek Gövdesi (Bayt)",
           "hint": "Sunucunun Kabul Ettiği En Büyük Gelen İstek Gövdesi. 0, Negatif Sayı veya Boş Alan Sınırı Kapatır."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "Yukarı Akış TLS El Sıkışma Zaman Aşımı (Saniye)",
+          "hint": "Yalnızca Claude Code ve Codex/ChatGPT için Kullanılan Yerleşik Yukarı Akış TLS İstemcisinin TLS El Sıkışmasını Sınırlar. Bağlantı Kurma, Proxy CONNECT ve Kurulmuş Akışlar Etkilenmez. 0, Negatif Sayı veya Boş Alan Kapatır."
         }
       },
       "search": {

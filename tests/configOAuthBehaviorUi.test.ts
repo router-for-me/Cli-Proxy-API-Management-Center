@@ -39,7 +39,7 @@ describe('OAuth behavior configuration UI', () => {
     const additions = CONFIG_FIELD_SEARCH_INDEX.filter((entry) =>
       entry.labelKey.includes('.additions.')
     );
-    expect(additions).toHaveLength(30);
+    expect(additions).toHaveLength(31);
     for (const entry of additions) {
       const own = sections[entry.sectionId];
       const anchor = `id="cfg-field-${entry.fieldId}"`;
@@ -47,7 +47,7 @@ describe('OAuth behavior configuration UI', () => {
       expect(Object.values(sections).filter((markup) => markup.includes(anchor))).toHaveLength(1);
       expect(own).toContain(escapeText(translations.t(entry.labelKey)));
       expect(own).toContain(escapeText(translations.t(entry.hintKey!)));
-      expect(entry.yamlKeys?.join('.')).toMatch(/^(routing|multimedia|oauth|upstream|client|server)\./);
+      expect(entry.yamlKeys?.join('.')).toMatch(/^(routing|multimedia|oauth|upstream|client|server|requests)\./);
     }
     const oauth = render(createElement(SectionOAuthBehavior, props));
     expect(oauth).toContain('<details');

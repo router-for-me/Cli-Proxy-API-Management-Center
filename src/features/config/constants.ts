@@ -73,6 +73,7 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
       'maxRequestBodyBytes',
     ],
     network: [
+      'tlsHandshakeTimeoutSeconds',
       'requestRetry',
       'maxRetryCredentials',
       'maxRetryInterval',
@@ -110,6 +111,7 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   routingSessionAffinityRebindOn: ['routingSessionAffinityRebindOn'],
   routingSessionAffinityRebindOnModels: ['routingSessionAffinityRebindOnModels'],
   maxRequestBodyBytes: ['maxRequestBodyBytes'],
+  tlsHandshakeTimeoutSeconds: ['tlsHandshakeTimeoutSeconds'],
   routingSessionAffinitySubagents: ['routingSessionAffinitySubagents'],
   saveCooldownStatus: ['saveCooldownStatus'],
   transientErrorCooldownSeconds: ['transientErrorCooldownSeconds'],

@@ -1352,6 +1352,10 @@
         "maxRequestBodyBytes": {
           "label": "최대 요청 본문 크기(바이트)",
           "hint": "서버가 허용하는 수신 요청 본문의 최대 크기입니다. 0, 음수 또는 빈 값이면 제한하지 않습니다."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "업스트림 TLS 핸드셰이크 시간 제한(초)",
+          "hint": "Claude Code와 Codex/ChatGPT에 쓰이는 내장 업스트림 TLS 클라이언트의 TLS 핸드셰이크만 제한합니다. 연결 수립, 프록시 CONNECT, 이미 수립된 스트림에는 영향을 주지 않습니다. 0, 음수 또는 빈 값이면 사용하지 않습니다."
         }
       },
       "search": {
