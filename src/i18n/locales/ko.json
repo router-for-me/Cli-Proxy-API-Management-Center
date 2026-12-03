@@ -1337,6 +1337,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 서버",
           "hint": "stun:, stuns:, turn:, turns: URL을 사용하는 선택적 STUN/TURN 서버입니다. TURN 자격 증명은 JSON 설정 API에서 생략됩니다. 자격 증명을 비밀번호로 입력하고 스크린샷이나 로그에 비밀 정보가 노출되지 않도록 주의하세요."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "실패 시 세션 재바인딩",
+          "hint": "세션 어피니티가 활성화된 경우에만 적용됩니다. 모든 실패(기본값): 자격 증명의 모든 실패 시 세션을 대체 자격 증명으로 옮깁니다. 할당량 또는 인증 오류: 일시적 오류는 해당 요청만 전환하고 세션은 원래 자격 증명에 유지되며, 할당량·인증·모델 오류일 때만 옮깁니다. 안 함: 바인딩된 세션은 다른 자격 증명으로 옮기지 않고 오류를 반환합니다.",
+          "any": "모든 실패",
+          "quota": "할당량 또는 인증 오류",
+          "never": "안 함"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "재바인딩하지 않는 모델",
+          "hint": "목록의 모델은 재바인딩 설정과 관계없이 항상 '안 함'을 사용합니다. 대소문자와 (high) 같은 사고 접미사는 무시하고 비교합니다. 세션 어피니티가 활성화된 경우에만 적용됩니다."
         }
       },
       "search": {
@@ -1757,7 +1768,7 @@
     "strategy_weighted_round_robin_desc": "계층 안에서 가중치 비율로 요청을 나눕니다.",
     "strategy_fill_first_desc": "하나의 자격 증명이 사용할 수 없을 때까지 모두 받고, 그다음으로 넘어갑니다.",
     "affinity_label": "세션 고정",
-    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 가며, 사용할 수 없으면 자동으로 전환합니다.",
+    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 갑니다. 실패 시 세션을 다른 자격 증명으로 옮길지는 설정 패널의 재바인딩 설정을 따릅니다.",
     "retry_label": "장애 조치",
     "request_retry": "재시도 횟수",
     "request_retry_desc": "첫 라운드에서 모든 자격 증명이 실패한 뒤 추가로 시도하는 라운드 수입니다.",

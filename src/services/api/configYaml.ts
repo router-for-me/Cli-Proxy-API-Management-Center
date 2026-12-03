@@ -72,8 +72,10 @@ export function parseConfigDocument(yaml: string) {
 
 export const oauthRulesPath = ['oauth', 'request-scoped-errors'];
 
+export const rebindModelsPath = ['routing', 'session-affinity-rebind-on-models'] as const;
+
 /** Project just the typed []string field, never its anchor definition or unknown siblings. */
-export function oauthMatchTerms(
+export function sourceStringList(
   doc: ReturnType<typeof parseDocument>,
   path: readonly (string | number)[],
   values: unknown[]

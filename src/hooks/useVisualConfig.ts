@@ -45,6 +45,7 @@ import {
   writeVisualServer,
   validateVisualServer,
 } from '@/features/config/visualConfigServer';
+import { assertPortable, prepareParents } from '@/features/config/visualYamlStructure';
 import { readConfigBoolean } from '@/features/config/visualConfigBoolean';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -1678,6 +1679,7 @@ function getNextDirtyFields(
       'routingStrategy',
       'routingSessionAffinity',
       'routingSessionAffinityTTL',
+      'routingSessionAffinityRebindOn',
     ] as Array<keyof VisualConfigValues>
   ).forEach(updateScalarDirty);
 
@@ -1869,6 +1871,9 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
   const claudeHeaderDefaults = asRecord(v8UpstreamClaude?.['header-defaults']);
   const codexHeaderDefaults = asRecord(v8OauthProvidersCodex?.['header-defaults']);
 
+  const rebindOn = String(routing?.['session-affinity-rebind-on'] ?? '')
+    .trim()
+    .toLowerCase();
   const newValues: VisualConfigValues = {
     ...readVisualAdditions(document),
     ...readVisualServer(document),
@@ -1982,6 +1987,7 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
     quotaAntigravityCredits: readConfigBoolean(antigravity?.['antigravity-credits'], false),
 
     routingStrategy: parseRoutingStrategy(routing?.strategy),
+    routingSessionAffinityRebindOn: rebindOn === 'quota' || rebindOn === 'never' ? rebindOn : 'any',
     routingSessionAffinity: readConfigBoolean(routing?.['session-affinity'], false),
     routingSessionAffinityTTL:
       typeof routing?.['session-affinity-ttl'] === 'string' ? routing['session-affinity-ttl'] : '',
@@ -2114,7 +2120,12 @@ export function useVisualConfig() {
           });
         }
         const values = visualValues;
-        writeVisualAdditions(doc, values, dirtyFields);
+        if (dirtyFields.has('routingSessionAffinityRebindOn')) {
+          const path = ['routing', 'session-affinity-rebind-on'];
+          prepareParents(doc, ['routing'], true);
+          const old = doc.getIn(path, true);
+          if (!isAlias(old)) assertPortable(old, path);
+        }
         writeVisualServer(
           doc,
           values,
@@ -2123,6 +2134,7 @@ export function useVisualConfig() {
           rebasedPayload?.serverYaml ?? baselineYaml,
           target === 'server'
         );
+        writeVisualAdditions(doc, values, dirtyFields);
         if (dirtyFields.has('oauthErrorRules')) {
           writeOAuthErrorRules(
             doc,
@@ -2504,6 +2516,7 @@ export function useVisualConfig() {
         const routingDirty =
           dirtyFields.has('routingStrategy') ||
           dirtyFields.has('routingSessionAffinity') ||
+          dirtyFields.has('routingSessionAffinityRebindOn') ||
           dirtyFields.has('routingSessionAffinityTTL');
         if (routingDirty) {
           ensureMapInDoc(doc, ['routing']);
@@ -2512,6 +2525,12 @@ export function useVisualConfig() {
           }
           if (dirtyFields.has('routingSessionAffinity')) {
             setBooleanInDoc(doc, ['routing', 'session-affinity'], values.routingSessionAffinity);
+          }
+          if (dirtyFields.has('routingSessionAffinityRebindOn')) {
+            doc.setIn(
+              ['routing', 'session-affinity-rebind-on'],
+              values.routingSessionAffinityRebindOn
+            );
           }
           if (dirtyFields.has('routingSessionAffinityTTL')) {
             setStringInDoc(

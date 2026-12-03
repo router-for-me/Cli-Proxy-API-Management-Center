@@ -1330,6 +1330,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 伺服器",
           "hint": "可選的 STUN/TURN 伺服器，URL 支援 stun:、stuns:、turn: 或 turns:。JSON 設定 API 不會傳回 TURN 憑證。請透過密碼欄位填寫憑證，勿將機密暴露在螢幕截圖或日誌中。"
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "工作階段重新綁定條件",
+          "hint": "僅在啟用工作階段親和性時生效。任何失敗（預設）：憑證的任何失敗都會把工作階段改綁到容錯移轉憑證。僅配額或驗證錯誤：暫時性錯誤只讓當前請求轉移，工作階段仍綁定原憑證；配額、驗證與模型錯誤才改綁。永不：已綁定的工作階段永不轉到其他憑證，直接回傳錯誤。",
+          "any": "任何失敗",
+          "quota": "僅配額或驗證錯誤",
+          "never": "永不"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "永不重新綁定的模型",
+          "hint": "列出的模型一律依「永不」處理，不受重新綁定條件影響。比對時忽略大小寫與 (high) 這類思考後綴。僅在啟用工作階段親和性時生效。"
         }
       },
       "search": {
@@ -1750,7 +1761,7 @@
     "strategy_weighted_round_robin_desc": "同層依權重比例分配請求。",
     "strategy_fill_first_desc": "同層先用滿一個憑證，不可用時再換下一個。",
     "affinity_label": "啟用會話親和性",
-    "affinity_desc": "同一會話的請求固定送往同一憑證，憑證不可用時自動轉移。",
+    "affinity_desc": "同一會話的請求固定送往同一憑證。失敗時是否把會話轉到其他憑證，取決於設定面板中的重新綁定條件。",
     "retry_label": "故障轉移",
     "request_retry": "重試輪數",
     "request_retry_desc": "首輪所有憑證都失敗後，再重試的輪數。",

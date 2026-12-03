@@ -1551,6 +1551,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "Máy chủ ICE",
           "hint": "Các máy chủ STUN/TURN tùy chọn dùng URL stun:, stuns:, turn:, hoặc turns:. Thông tin xác thực TURN được bỏ qua trong API cấu hình JSON. Nhập thông tin xác thực dưới dạng mật khẩu và không để lộ bí mật trong ảnh chụp màn hình hay log."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "Gắn lại phiên khi lỗi",
+          "hint": "Chỉ có hiệu lực khi session affinity được bật. Mọi lỗi (mặc định): mọi lỗi của credential đều chuyển phiên sang credential dự phòng. Lỗi hạn mức hoặc xác thực: lỗi tạm thời chỉ chuyển yêu cầu hiện tại, phiên vẫn gắn với credential cũ; lỗi hạn mức, xác thực và mô hình mới chuyển phiên. Không bao giờ: phiên đã gắn không bao giờ chuyển sang credential khác, lỗi được trả về.",
+          "any": "Mọi lỗi",
+          "quota": "Lỗi hạn mức hoặc xác thực",
+          "never": "Không bao giờ"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "Mô hình không bao giờ gắn lại",
+          "hint": "Các mô hình trong danh sách luôn dùng chế độ Không bao giờ, bất kể thiết lập gắn lại. So khớp bỏ qua chữ hoa/thường và hậu tố suy luận như (high). Chỉ có hiệu lực khi session affinity được bật."
         }
       },
       "payload_replace": {
@@ -1702,7 +1713,7 @@
     "strategy_weighted_round_robin_desc": "Yêu cầu được chia trong tầng theo trọng số.",
     "strategy_fill_first_desc": "Một thông tin xác thực nhận hết cho đến khi không khả dụng, rồi đến cái tiếp theo.",
     "affinity_label": "Gắn phiên",
-    "affinity_desc": "Yêu cầu của cùng một phiên đi tới cùng một thông tin xác thực, tự chuyển khi nó không khả dụng.",
+    "affinity_desc": "Yêu cầu của cùng một phiên đi tới cùng một thông tin xác thực. Việc chuyển phiên sang thông tin xác thực khác khi lỗi tùy theo thiết lập gắn lại trong Bảng cấu hình.",
     "retry_label": "Chuyển đổi dự phòng",
     "request_retry": "Số vòng thử lại",
     "request_retry_desc": "Số vòng thêm sau khi mọi thông tin xác thực thất bại ở vòng đầu.",

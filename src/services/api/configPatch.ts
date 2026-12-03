@@ -1,7 +1,8 @@
 import { isMap as isYamlMap, isSeq, parseDocument, visit } from 'yaml';
 import {
-  oauthMatchTerms,
+  sourceStringList,
   oauthRulesPath,
+  rebindModelsPath,
   parseConfigDocument,
   serializeConfigHead,
   splitConfigStream,
@@ -44,13 +45,14 @@ function parseConfig(source: string): Record<string, unknown> {
     active.add(value);
     try {
       if (Array.isArray(value)) {
-        const terms =
+        const oauthTerms =
           path.length === 5 &&
           path[0] === oauthRulesPath[0] &&
           path[1] === oauthRulesPath[1] &&
           typeof path[3] === 'number' &&
           (path[4] === 'match' || path[4] === 'match-regexr');
-        return (terms ? oauthMatchTerms(doc, path, value) : value).map((item, i) =>
+        const models = path.length === 2 && rebindModelsPath.every((key, i) => path[i] === key);
+        return (oauthTerms || models ? sourceStringList(doc, path, value) : value).map((item, i) =>
           convert(item, [...path, i])
         );
       }

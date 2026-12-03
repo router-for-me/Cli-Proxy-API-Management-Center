@@ -1330,6 +1330,17 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 服务器",
           "hint": "可选的 STUN/TURN 服务器，URL 支持 stun:、stuns:、turn: 或 turns:。JSON 配置 API 不返回 TURN 凭证。请通过密码字段填写凭证，勿将秘密暴露在截图或日志中。"
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "会话重新绑定条件",
+          "hint": "仅在启用会话亲和性时生效。任意失败（默认）：凭证的任何失败都会把会话改绑到故障转移凭证。仅配额或认证错误：临时错误只让当前请求转移，会话仍绑定原凭证；配额、认证和模型错误才改绑。从不：已绑定的会话永不转到其他凭证，直接返回错误。",
+          "any": "任意失败",
+          "quota": "仅配额或认证错误",
+          "never": "从不"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "从不重新绑定的模型",
+          "hint": "列出的模型始终按“从不”处理，不受重新绑定条件影响。匹配时忽略大小写和 (high) 这类思考后缀。仅在启用会话亲和性时生效。"
         }
       },
       "search": {
@@ -1750,7 +1761,7 @@
     "strategy_weighted_round_robin_desc": "同层按权重比例分配请求。",
     "strategy_fill_first_desc": "同层先用满一个凭证，不可用时再换下一个。",
     "affinity_label": "启用会话亲和性",
-    "affinity_desc": "同一会话的请求固定发往同一凭证，凭证不可用时自动转移。",
+    "affinity_desc": "同一会话的请求固定发往同一凭证。失败时是否把会话转到其他凭证，取决于配置面板中的重新绑定条件。",
     "retry_label": "故障转移",
     "request_retry": "重试轮数",
     "request_retry_desc": "首轮所有凭证都失败后，再重试的轮数。",
