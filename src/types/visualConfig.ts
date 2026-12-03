@@ -132,6 +132,7 @@ export type VisualConfigValues = {
 
   maxRequestBodyBytes: string;
   tlsHandshakeTimeoutSeconds: string;
+  sendKeepaliveBeforeFt: boolean;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -238,6 +239,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
 
   maxRequestBodyBytes: '',
   tlsHandshakeTimeoutSeconds: '',
+  sendKeepaliveBeforeFt: false,
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',

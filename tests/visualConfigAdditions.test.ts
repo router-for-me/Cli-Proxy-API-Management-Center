@@ -92,6 +92,19 @@ describe('visual config additions', () => {
     ).toBe('unsafe_integer_use_source');
   });
 
+  test('pre-token heartbeat preference does not implicitly enable the heartbeat interval', () => {
+    const yaml = 'requests: {streaming: {bootstrap-retries: 2}}';
+    const config = runVisualConfig(yaml, [{ sendKeepaliveBeforeFt: true }]);
+    expect(parseDocument(config.applyVisualChangesToYaml(yaml)).toJS().requests.streaming).toEqual({
+      'bootstrap-retries': 2,
+      'send-keepalive-before-ft': true,
+    });
+    const shared = 'requests: &r {streaming: {send-keepalive-before-ft: true}}\nother: *r';
+    expect(() =>
+      runVisualConfig(shared, [{ sendKeepaliveBeforeFt: false }]).applyVisualChangesToYaml(shared)
+    ).toThrow('Cannot safely edit YAML structure');
+  });
+
   test('missing defaults, explicit false override, null parents, negative cooling and optional blanks', () => {
     const config = runVisualConfig('routing: null\n', [
       { routingSessionAffinitySubagents: false, transientErrorCooldownSeconds: '-10' },

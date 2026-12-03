@@ -13,6 +13,11 @@ import { readConfigBoolean } from './visualConfigBoolean';
 // under upstream.*/client.codex; only OAuth-only provider paths keep oauth.providers.*.
 export const ADDITION_FIELDS = [
   {
+    key: 'sendKeepaliveBeforeFt',
+    path: 'requests.streaming.send-keepalive-before-ft'.split('.'),
+    kind: 'boolean',
+  },
+  {
     key: 'tlsHandshakeTimeoutSeconds',
     path: 'requests.tls-handshake-timeout-seconds'.split('.'),
     kind: 'integer',
@@ -148,6 +153,8 @@ export const ICE_KEY = 'codexLiveMediaRelayICEServers';
 export const ICE_PATH = ['oauth', 'providers', 'codex', 'live-media-relay', 'ice-servers'];
 // JSON PATCH cannot represent the full integer range accepted by the Go backend.
 const wideIntegerFields = new Set<string>(['maxRequestBodyBytes', 'tlsHandshakeTimeoutSeconds']);
+const guardedScalar = (key: string) =>
+  wideIntegerFields.has(key) || key === 'sendKeepaliveBeforeFt';
 type Doc = ReturnType<typeof parseDocument>;
 export function readVisualAdditions(doc: Doc) {
   const values = {} as Pick<
@@ -155,8 +162,7 @@ export function readVisualAdditions(doc: Doc) {
     (typeof ADDITION_FIELDS)[number]['key'] | typeof ICE_KEY
   >;
   for (const { key, path, kind } of ADDITION_FIELDS) {
-    const guarded = wideIntegerFields.has(key);
-    const scalar = guarded ? resolveConfigNode(doc, path) : undefined;
+    const scalar = guardedScalar(key) ? resolveConfigNode(doc, path) : undefined;
     let raw = isScalar(scalar) ? scalar.value : doc.getIn(path);
     if (wideIntegerFields.has(key) && typeof raw === 'number' && !Number.isSafeInteger(raw)) {
       if (isScalar(scalar) && scalar.source) raw = scalar.source; // Show the literal, not the rounded JS number.
@@ -222,7 +228,7 @@ export function writeVisualAdditions(
 ) {
   for (const { key, path, kind } of ADDITION_FIELDS) {
     if (!dirty.has(key)) continue;
-    if (wideIntegerFields.has(key)) assertScalarEditSafe(doc, path);
+    if (guardedScalar(key)) assertScalarEditSafe(doc, path);
     const value = values[key];
     if (typeof value === 'string' && !value.trim()) {
       doc.deleteIn(path);

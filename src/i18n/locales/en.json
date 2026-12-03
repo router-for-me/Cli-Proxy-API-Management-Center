@@ -1361,6 +1361,10 @@
         "tlsHandshakeTimeoutSeconds": {
           "label": "Upstream TLS handshake timeout (seconds)",
           "hint": "Limits only the TLS handshake of the built-in upstream TLS client used for Claude Code and Codex/ChatGPT. Connecting, proxy CONNECT and established streams are not affected. 0, a negative number or blank disables it."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "Keepalive before first token",
+          "hint": "Also send SSE heartbeats while waiting for the first token. Takes effect only when Keepalive Seconds is greater than 0."
         }
       },
       "search": {

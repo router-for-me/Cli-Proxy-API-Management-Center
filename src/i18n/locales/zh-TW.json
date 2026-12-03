@@ -1382,6 +1382,10 @@
         "tlsHandshakeTimeoutSeconds": {
           "label": "上游 TLS 交握逾時（秒）",
           "hint": "僅限制內建上游 TLS 用戶端（用於 Claude Code 與 Codex/ChatGPT）的 TLS 交握。不影響建立連線、代理 CONNECT 以及已建立的串流。0、負數或留空表示關閉。"
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "首個 token 前傳送心跳",
+          "hint": "等待首個 token 時也傳送 SSE 心跳。僅當 Keepalive 秒數大於 0 時生效。"
         }
       },
       "search": {
