@@ -1,4 +1,12 @@
 {
+  "recovery": {
+    "sign_in": "다시 로그인",
+    "sign_in_required": "로그인 필요",
+    "expired_sign_in_required": "만료됨: 다시 로그인하세요",
+    "wrongCallback": "이번 로그인 시도의 콜백 URL을 붙여 넣으세요.",
+    "sign_in_hint": "여기에서 같은 계정으로 로그인하세요. 다른 기기나 클라이언트에서 로그인해도 이 프록시의 자격 증명은 갱신되지 않습니다.",
+    "signed_in": "다시 로그인됨"
+  },
   "common": {
     "login": "로그인",
     "logout": "로그아웃",
@@ -553,12 +561,14 @@
     "credit_unlimited": "무제한",
     "reset_credits_label": "수동 초기화 횟수",
     "reset_credits_expiry_label": "수동 초기화 만료 시각 ({{timezone}})",
+    "reset_credit_select": "수동 초기화 선택",
+    "reset_credit_hint": "선택한 수동 초기화를 소모하여 \"{{name}}\"의 Codex 할당량을 초기화합니다. 만료 시각은 현지 시간 기준입니다.",
+    "reset_credit_unavailable": "수동 초기화를 사용할 수 없습니다. 할당량을 새로 고친 후 다시 시도하세요.",
     "reset_credit_number": "초기화 {{index}}",
     "reset_credits_expiry_failed": "수동 초기화 만료 시간을 불러오지 못했습니다: {{message}}",
     "reset_credits_invalid_payload": "수동 초기화 만료 시간 응답이 올바르지 않습니다.",
     "reset_button": "할당량 초기화",
     "reset_confirm_title": "Codex 할당량 초기화",
-    "reset_confirm_message": "수동 초기화 1회를 소모하여 \"{{name}}\"의 Codex 할당량을 초기화합니다. 계속하시겠습니까?",
     "reset_confirm_button": "할당량 초기화",
     "reset_not_confirmed": "할당량 초기화가 확인되지 않았습니다. 할당량을 새로 고친 후 다시 시도하세요.",
     "reset_refresh_failed": "할당량은 초기화되었지만 최신 잔액을 읽지 못했습니다. 다시 초기화하지 말고 할당량을 새로 고치세요.",
@@ -1202,10 +1212,6 @@
           "label": "인증 요구 사항 알림",
           "hint": "기본값은 켜짐입니다. 메타데이터만 브로드캐스트하며 실제 API 인증은 변경하지 않습니다."
         },
-        "discoveryAdvertiseManagement": {
-          "label": "관리 서비스 알림",
-          "hint": "기본값은 꺼짐입니다. 관리 서비스가 있음을 알리기만 하며 원격 액세스 권한은 변경하지 않습니다."
-        },
         "discoveryTitle": "LAN 검색",
         "discoveryHint": "멀티캐스트를 지원하는 물리적 인터페이스와 루프백이 아닌 수신 대기 주소가 필요합니다. Docker는 일반적으로 호스트 네트워킹이 필요하며 연결 가능성이 보장되지 않습니다."
       },
@@ -1331,6 +1337,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 서버",
           "hint": "stun:, stuns:, turn:, turns: URL을 사용하는 선택적 STUN/TURN 서버입니다. TURN 자격 증명은 JSON 설정 API에서 생략됩니다. 자격 증명을 비밀번호로 입력하고 스크린샷이나 로그에 비밀 정보가 노출되지 않도록 주의하세요."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "실패 시 세션 재바인딩",
+          "hint": "세션 어피니티가 활성화된 경우에만 적용됩니다. 모든 실패(기본값): 자격 증명의 모든 실패 시 세션을 대체 자격 증명으로 옮깁니다. 할당량 또는 인증 오류: 일시적 오류는 해당 요청만 전환하고 세션은 원래 자격 증명에 유지되며, 할당량·인증·모델 오류일 때만 옮깁니다. 안 함: 바인딩된 세션은 다른 자격 증명으로 옮기지 않고 오류를 반환합니다.",
+          "any": "모든 실패",
+          "quota": "할당량 또는 인증 오류",
+          "never": "안 함"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "재바인딩하지 않는 모델",
+          "hint": "목록의 모델은 재바인딩 설정과 관계없이 항상 '안 함'을 사용합니다. 대소문자와 (high) 같은 사고 접미사는 무시하고 비교합니다. 세션 어피니티가 활성화된 경우에만 적용됩니다."
+        },
+        "maxRequestBodyBytes": {
+          "label": "최대 요청 본문 크기(바이트)",
+          "hint": "서버가 허용하는 수신 요청 본문의 최대 크기입니다. 0, 음수 또는 빈 값이면 제한하지 않습니다."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "업스트림 TLS 핸드셰이크 시간 제한(초)",
+          "hint": "Claude Code와 Codex/ChatGPT에 쓰이는 내장 업스트림 TLS 클라이언트의 TLS 핸드셰이크만 제한합니다. 연결 수립, 프록시 CONNECT, 이미 수립된 스트림에는 영향을 주지 않습니다. 0, 음수 또는 빈 값이면 사용하지 않습니다."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "첫 토큰 전 Keepalive",
+          "hint": "첫 토큰을 기다리는 동안에도 SSE 하트비트를 보냅니다. Keepalive 시간(초)이 0보다 클 때만 적용됩니다."
+        },
+        "modelCatalogs": {
+          "title": "모델 카탈로그 소스",
+          "hint": "각 소스는 http(s) URL 또는 백엔드 호스트의 절대 파일 경로입니다. 비워 두면 기본 카탈로그를 사용합니다.",
+          "general": "일반 카탈로그",
+          "codex": "Codex 카탈로그",
+          "devin": "Devin 카탈로그",
+          "placeholder": "기본값"
         }
       },
       "search": {
@@ -1590,6 +1627,7 @@
         "integer_range_0_65535": "0에서 65535 사이의 정수를 입력하세요",
         "port_range": "1에서 65535 사이의 유효한 포트를 입력하세요",
         "integer": "정수를 입력하세요",
+        "unsafe_integer_use_source": "이 정수는 시각 편집기가 정확하게 처리할 수 있는 범위를 벗어납니다. YAML 소스 모드에서 이 설정을 편집하세요.",
         "non_negative_integer": "0 이상의 정수를 입력하세요",
         "integer_range_1_3600": "1에서 3600 사이의 정수를 입력하세요",
         "payload_invalid_number": "유효한 숫자를 입력하세요",
@@ -1599,7 +1637,8 @@
         "payload_replace_invalid_positions": "선택한 역할의 모든 메시지를 선택하거나 비어 있지 않은 양의 정수 위치 목록을 입력하세요. 둘을 함께 지정할 수 없습니다.",
         "payload_replace_invalid_paths": "비어 있지 않은 JSON 경로를 하나 이상 입력하세요. 경로를 역할, all 또는 positions와 함께 지정할 수 없습니다.",
         "payload_replace_invalid_models": "비어 있지 않은 이름과 유효한 조건을 가진 모델을 하나 이상 추가하세요.",
-        "payload_replace_invalid_replacements": "유효한 치환을 하나 이상 추가하세요. 리터럴 원본은 비워 둘 수 없으며 정규식은 Go RE2를 사용합니다. 치환 텍스트를 비우면 일치한 텍스트가 삭제됩니다."
+        "payload_replace_invalid_replacements": "유효한 치환을 하나 이상 추가하세요. 리터럴 원본은 비워 둘 수 없으며 정규식은 Go RE2를 사용합니다. 치환 텍스트를 비우면 일치한 텍스트가 삭제됩니다.",
+        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요."
       },
       "common": {
         "edit": "편집",
@@ -1751,7 +1790,7 @@
     "strategy_weighted_round_robin_desc": "계층 안에서 가중치 비율로 요청을 나눕니다.",
     "strategy_fill_first_desc": "하나의 자격 증명이 사용할 수 없을 때까지 모두 받고, 그다음으로 넘어갑니다.",
     "affinity_label": "세션 고정",
-    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 가며, 사용할 수 없으면 자동으로 전환합니다.",
+    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 갑니다. 실패 시 세션을 다른 자격 증명으로 옮길지는 설정 패널의 재바인딩 설정을 따릅니다.",
     "retry_label": "장애 조치",
     "request_retry": "재시도 횟수",
     "request_retry_desc": "첫 라운드에서 모든 자격 증명이 실패한 뒤 추가로 시도하는 라운드 수입니다.",
@@ -1971,7 +2010,8 @@
     "clear_login_title": "로컬 로그인 데이터",
     "clear_login_desc": "로컬에 저장된 로그인 데이터를 지우고 로그아웃합니다.",
     "clear_login_button": "로그인 데이터 지우기",
-    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?"
+    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?",
+    "models_catalog_sources_link": "카탈로그 소스"
   },
   "notification": {
     "trusted_proxies_restart_required": "신뢰할 수 있는 프록시 설정이 저장되었습니다. 적용하려면 백엔드를 재시작하세요.",
@@ -2524,6 +2564,7 @@
     "intro": "Codex 자격 증명을 선택하세요. 브라우저에서 인증을 마치면 SIWC가 해당 자격 증명에 바인딩됩니다.",
     "target": "자격 증명",
     "active": "활성",
+    "invalid": "유효하지 않음",
     "bound": "바인딩됨 · 비활성",
     "unbound": "바인딩 안 됨",
     "expires": "만료 {{date}}",

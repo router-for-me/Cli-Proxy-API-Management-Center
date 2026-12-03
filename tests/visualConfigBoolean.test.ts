@@ -3,14 +3,48 @@ import { parseDocument } from 'yaml';
 import { ADDITION_FIELDS } from '@/features/config/visualConfigAdditions';
 import { SERVER_FIELDS } from '@/features/config/visualConfigServer';
 import { readConfigBoolean } from '@/features/config/visualConfigBoolean';
-import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
+import { readCommercialModeFromYaml } from '@/features/config/hooks/useConfigDocument';
+import { DEFAULT_VISUAL_VALUES, type VisualConfigValues } from '@/types/visualConfig';
 import { runVisualConfig } from './helpers/visualConfig';
 
 const trueSpellings = ['y', 'Y', 'yes', 'Yes', 'YES', 'on', 'On', 'ON'];
 const falseSpellings = ['n', 'N', 'no', 'No', 'NO', 'off', 'Off', 'OFF'];
-const booleanFields = [...ADDITION_FIELDS, ...SERVER_FIELDS].filter(
-  (field) => field.kind === 'boolean'
-);
+const coreBooleanFields: { key: keyof VisualConfigValues; path: string[] }[] = [
+  { key: 'tlsEnable', path: ['server', 'tls', 'enable'] },
+  { key: 'rmAllowRemote', path: ['management', 'allow-remote'] },
+  { key: 'rmDisableControlPanel', path: ['management', 'disable-control-panel'] },
+  { key: 'rmDisableAutoUpdatePanel', path: ['management', 'disable-auto-update-panel'] },
+  { key: 'pluginsEnabled', path: ['plugins', 'enabled'] },
+  { key: 'debug', path: ['observability', 'logs', 'debug'] },
+  { key: 'commercialMode', path: ['server', 'commercial-mode'] },
+  { key: 'loggingToFile', path: ['observability', 'logs', 'logging-to-file'] },
+  { key: 'usageStatisticsEnabled', path: ['observability', 'usage', 'usage-statistics-enabled'] },
+  { key: 'forceModelPrefix', path: ['routing', 'force-model-prefix'] },
+  { key: 'passthroughHeaders', path: ['requests', 'passthrough-headers'] },
+  { key: 'disableCooling', path: ['routing', 'cooldown', 'disable-cooling'] },
+  { key: 'wsAuth', path: ['oauth', 'providers', 'aistudio', 'ws-auth'] },
+  {
+    key: 'antigravitySignatureCacheEnabled',
+    path: ['oauth', 'providers', 'antigravity', 'signature-cache-enabled'],
+  },
+  {
+    key: 'antigravitySignatureBypassStrict',
+    path: ['oauth', 'providers', 'antigravity', 'signature-bypass-strict'],
+  },
+  {
+    key: 'claudeHeaderStabilizeDeviceProfile',
+    path: ['upstream', 'claude', 'header-defaults', 'stabilize-device-profile'],
+  },
+  {
+    key: 'quotaAntigravityCredits',
+    path: ['oauth', 'providers', 'antigravity', 'antigravity-credits'],
+  },
+  { key: 'routingSessionAffinity', path: ['routing', 'session-affinity'] },
+];
+const booleanFields = [
+  ...[...ADDITION_FIELDS, ...SERVER_FIELDS].filter((field) => field.kind === 'boolean'),
+  ...coreBooleanFields,
+];
 
 describe('backend-compatible visual booleans', () => {
   test('matches yaml.v3 bool spellings without interpreting arbitrary strings or numbers', () => {
@@ -24,6 +58,16 @@ describe('backend-compatible visual booleans', () => {
         expect(readConfigBoolean(value, fallback)).toBe(fallback);
       }
     }
+  });
+
+  test('commercial-mode restart warning reads backend bool spellings', () => {
+    for (const value of trueSpellings) {
+      expect(readCommercialModeFromYaml(`server:\n  commercial-mode: ${value}\n`)).toBe(true);
+    }
+    for (const value of falseSpellings) {
+      expect(readCommercialModeFromYaml(`server:\n  commercial-mode: ${value}\n`)).toBe(false);
+    }
+    expect(readCommercialModeFromYaml('server:\n  commercial-mode: "true"\n')).toBe(false);
   });
 
   for (const { key, path } of booleanFields) {

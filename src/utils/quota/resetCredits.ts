@@ -1,9 +1,27 @@
+import { parseIsoToMs } from './resetInstants';
+
 export interface CodexResetCredit {
   id: string;
   status: string;
   grantedAt: string;
   expiresAt: string;
 }
+
+export const selectableResetCredits = (credits: readonly CodexResetCredit[], now = Date.now()) =>
+  credits
+    .flatMap((credit, index) => {
+      const expiresAtMs = parseIsoToMs(credit.expiresAt);
+      if (
+        credit.status !== 'available' ||
+        !credit.id.trim() ||
+        expiresAtMs === null ||
+        expiresAtMs <= now
+      ) {
+        return [];
+      }
+      return [{ ...credit, index, expiresAtMs }];
+    })
+    .sort((a, b) => a.expiresAtMs - b.expiresAtMs);
 
 export interface CodexResetCreditsSummary {
   availableCount: number | null;

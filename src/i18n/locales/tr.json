@@ -1,4 +1,12 @@
 {
+  "recovery": {
+    "sign_in": "Yeniden oturum aç",
+    "sign_in_required": "Oturum açmak gerekiyor",
+    "expired_sign_in_required": "Süre doldu; yeniden oturum açın",
+    "wrongCallback": "Bu oturum açma denemesinin geri çağrı adresini yapıştırın.",
+    "sign_in_hint": "Aynı hesapla burada oturum açın. Başka bir makinede veya istemcide oturum açmak bu proxy’yi güncellemez.",
+    "signed_in": "Yeniden oturum açıldı"
+  },
   "common": {
     "login": "Giriş",
     "logout": "Çıkış",
@@ -553,12 +561,14 @@
     "credit_unlimited": "Sınırsız",
     "reset_credits_label": "Elle Sıfırlamalar",
     "reset_credits_expiry_label": "Elle Sıfırlama Bitişi ({{timezone}})",
+    "reset_credit_select": "Manuel sıfırlama seçin",
+    "reset_credit_hint": "Seçilen manuel sıfırlama, “{{name}}” için Codex kotasını sıfırlamak üzere kullanılır. Sona erme saatleri yereldir.",
+    "reset_credit_unavailable": "Bu manuel sıfırlama artık kullanılamıyor. Yeniden denemeden önce kotayı yenileyin.",
     "reset_credit_number": "Sıfırlama {{index}}",
     "reset_credits_expiry_failed": "Elle Sıfırlama Bitişi Yüklenemedi: {{message}}",
     "reset_credits_invalid_payload": "Geçersiz Elle Sıfırlama Bitiş Yanıtı",
     "reset_button": "Kotayı Sıfırla",
     "reset_confirm_title": "Codex Kotasını Sıfırla",
-    "reset_confirm_message": "“{{name}}” için Codex Kotasını Sıfırlamak üzere 1 Elle Sıfırlama Tüketilir. Devam Edilsin Mi?",
     "reset_confirm_button": "Kotayı Sıfırla",
     "reset_not_confirmed": "Kota Sıfırlaması Onaylanmadı. Yeniden Denemeden Önce Kotayı Yenile.",
     "reset_refresh_failed": "Kota sıfırlandı ancak güncel bakiye okunamadı. Kotayı yenileyin; bir sıfırlama hakkı daha kullanmayın.",
@@ -1202,10 +1212,6 @@
           "label": "Kimlik Doğrulama Gereksinimini Duyur",
           "hint": "Varsayılan Açık. Yalnızca Üst Veri Yayınlanır. Gerçek API Kimlik Doğrulamasını Değiştirmez."
         },
-        "discoveryAdvertiseManagement": {
-          "label": "Yönetim Hizmetini Duyur",
-          "hint": "Varsayılan Kapalı. Yalnızca Yönetim Hizmetinin Var Olduğunu Duyurur. Uzak Erişim İzinlerini Değiştirmez."
-        },
         "discoveryTitle": "Yerel Ağ Keşfi",
         "discoveryHint": "Çoklu Yayını Destekleyen Fiziksel Arayüzler ve Geri Döngü Olmayan Bir Dinleyici Gerekir. Docker Genellikle Host Ağı İster. Erişilebilirlik Garanti Değildir."
       },
@@ -1331,6 +1337,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE Sunucuları",
           "hint": "stun:, stuns:, turn: veya turns: URL'leri Kullanan İsteğe Bağlı STUN/TURN Sunucuları. TURN Kimlik Bilgileri JSON Yapılandırma API Değerinden Çıkarılır. Kimlik Bilgisini Parola Olarak Gir ve Gizlileri Ekran Görüntülerinden ve Günlüklerden Uzak Tut."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "Hatada Oturumu Yeniden Bağla",
+          "hint": "Yalnızca Oturum Yakınlığı Açıkken Etkilidir. Her Hata (Varsayılan): Her Kimlik Bilgisi Hatası Oturumu Yedek Kimlik Bilgisine Taşır. Kota veya Kimlik Doğrulama Hataları: Geçici Hatalar Yalnızca O İsteği Devreder, Oturum Kendi Kimlik Bilgisinde Kalır; Kota, Kimlik Doğrulama ve Model Hataları Oturumu Taşır. Asla: Bağlı Oturum Başka Kimlik Bilgisine Geçmez, Bunun Yerine Hata Döndürülür.",
+          "any": "Her Hata",
+          "quota": "Kota veya Kimlik Doğrulama Hataları",
+          "never": "Asla"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "Asla Yeniden Bağlanmayan Modeller",
+          "hint": "Listelenen Modeller Yeniden Bağlama Ayarından Bağımsız Olarak Her Zaman Asla Kuralını Kullanır. Eşleştirme Büyük/Küçük Harfi ve (high) Gibi Düşünme Eklerini Yok Sayar. Yalnızca Oturum Yakınlığı Açıkken Etkilidir."
+        },
+        "maxRequestBodyBytes": {
+          "label": "En Büyük İstek Gövdesi (Bayt)",
+          "hint": "Sunucunun Kabul Ettiği En Büyük Gelen İstek Gövdesi. 0, Negatif Sayı veya Boş Alan Sınırı Kapatır."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "Yukarı Akış TLS El Sıkışma Zaman Aşımı (Saniye)",
+          "hint": "Yalnızca Claude Code ve Codex/ChatGPT için Kullanılan Yerleşik Yukarı Akış TLS İstemcisinin TLS El Sıkışmasını Sınırlar. Bağlantı Kurma, Proxy CONNECT ve Kurulmuş Akışlar Etkilenmez. 0, Negatif Sayı veya Boş Alan Kapatır."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "İlk Token Öncesi Canlı Tutma",
+          "hint": "İlk Token Beklenirken de SSE Kalp Atışı Gönder. Yalnızca Canlı Tutma Saniyesi 0'dan Büyükken Etkilidir."
+        },
+        "modelCatalogs": {
+          "title": "Model Kataloğu Kaynakları",
+          "hint": "Her Kaynak Bir http(s) URL'si veya Arka Uç Sunucusundaki Mutlak Dosya Yoludur. Varsayılan Kataloğu Kullanmak için Boş Bırak.",
+          "general": "Genel Katalog",
+          "codex": "Codex Kataloğu",
+          "devin": "Devin Kataloğu",
+          "placeholder": "Varsayılan"
         }
       },
       "search": {
@@ -1590,6 +1627,7 @@
         "integer_range_0_65535": "0 ile 65535 Arasında Bir Tam Sayı Gir",
         "port_range": "1 ile 65535 Arasında Geçerli Bir Bağlantı Noktası Gir",
         "integer": "Bir Tam Sayı Gir",
+        "unsafe_integer_use_source": "Bu Tam Sayı Görsel Düzenleyicinin Tam Olarak İşleyebileceği Aralığı Aşıyor. Bu Ayarı YAML Kaynak Modunda Düzenle.",
         "non_negative_integer": "Negatif Olmayan Bir Tam Sayı Gir",
         "integer_range_1_3600": "1 ile 3600 Arasında Bir Tam Sayı Gir",
         "payload_invalid_number": "Geçerli Bir Sayı Gir",
@@ -1599,7 +1637,8 @@
         "payload_replace_invalid_positions": "Seçili rolün tüm mesajlarını seçin veya pozitif tam sayılardan oluşan boş olmayan bir konum listesi girin. İkisini birden seçmeyin.",
         "payload_replace_invalid_paths": "En az bir boş olmayan JSON yolu girin. Yollar rol, all veya positions ile birlikte kullanılamaz.",
         "payload_replace_invalid_models": "Adı boş olmayan ve koşulları geçerli en az bir model ekleyin.",
-        "payload_replace_invalid_replacements": "En az bir geçerli değiştirme ekleyin. Düz metin kaynağı boş olamaz; düzenli ifadeler Go RE2 kullanır. Boş değiştirme metni eşleşmeyi siler."
+        "payload_replace_invalid_replacements": "En az bir geçerli değiştirme ekleyin. Düz metin kaynağı boş olamaz; düzenli ifadeler Go RE2 kullanır. Boş değiştirme metni eşleşmeyi siler.",
+        "invalid_catalog_source": "Bir http(s) URL'si veya Mutlak Dosya Yolu Gir"
       },
       "common": {
         "edit": "Düzenle",
@@ -1751,7 +1790,7 @@
     "strategy_weighted_round_robin_desc": "İstekler katman içinde ağırlığa göre bölünür.",
     "strategy_fill_first_desc": "Bir kimlik kullanılamaz olana kadar her şeyi alır, sonra sıradakine geçilir.",
     "affinity_label": "Oturum bağlılığı",
-    "affinity_desc": "Bir oturumun istekleri aynı kimliğe gider; kullanılamazsa otomatik olarak devredilir.",
+    "affinity_desc": "Bir oturumun istekleri aynı kimliğe gider. Bir hatada oturumun başka kimliğe taşınıp taşınmayacağı Yapılandırma Paneli'ndeki yeniden bağlama ayarına bağlıdır.",
     "retry_label": "Yük devretme",
     "request_retry": "Yeniden deneme turu",
     "request_retry_desc": "İlk turda tüm kimlikler başarısız olduktan sonraki ek turlar.",
@@ -1971,7 +2010,8 @@
     "clear_login_title": "Yerel Giriş Verisi",
     "clear_login_desc": "Yerel Olarak Kaydedilen Giriş Verisini Temizle ve Oturumu Kapat.",
     "clear_login_button": "Giriş Verisini Temizle",
-    "clear_login_confirm": "Yerel Giriş Verisi Temizlensin ve Oturum Şimdi Kapatılsın Mı?"
+    "clear_login_confirm": "Yerel Giriş Verisi Temizlensin ve Oturum Şimdi Kapatılsın Mı?",
+    "models_catalog_sources_link": "Katalog kaynakları"
   },
   "notification": {
     "trusted_proxies_restart_required": "Güvenilen Proxy Ayarları Kaydedildi. Uygulamak için Arka Ucu Yeniden Başlat.",
@@ -2524,6 +2564,7 @@
     "intro": "Bir Codex Kimlik Bilgisi Seç. Tarayıcıda Yetkilendirme Yaptıktan Sonra SIWC Bu Kimlik Bilgisine Bağlanır.",
     "target": "Kimlik Bilgisi",
     "active": "Aktif",
+    "invalid": "Geçersiz",
     "bound": "Bağlı · Devre Dışı",
     "unbound": "Bağlı Değil",
     "expires": "Bitiş: {{date}}",

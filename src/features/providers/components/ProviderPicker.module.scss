@@ -157,8 +157,8 @@
   padding: 0 16px;
   border: 0;
   border-radius: $radius-full;
-  background: var(--text-primary);
-  color: var(--bg-secondary);
+  background: var(--primary-solid);
+  color: var(--primary-contrast);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -196,7 +196,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .connectButton:hover {
-    background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-secondary));
+    background: var(--primary-solid-hover);
   }
 
   .registerLink:hover {

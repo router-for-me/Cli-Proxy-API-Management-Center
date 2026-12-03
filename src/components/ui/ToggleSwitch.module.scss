@@ -55,7 +55,7 @@
 }
 
 .root input:checked + .track {
-  background: var(--primary-color);
+  background: var(--primary-solid);
 }
 
 .root input:checked + .track .thumb {

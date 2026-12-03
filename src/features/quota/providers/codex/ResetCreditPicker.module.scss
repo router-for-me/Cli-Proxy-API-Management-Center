@@ -1,0 +1,111 @@
+/* Manual reset picker inside the confirmation modal: one grouped list, one quiet label.
+ * The explanation lives in the label's InfoTip; rows carry only the reset number and expiry. */
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-sm;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  max-height: 248px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease-out-strong);
+
+  & + & {
+    border-top: 1px solid var(--border-color);
+  }
+
+  &:has(.radio:checked) {
+    background: var(--primary-8);
+  }
+
+  &:has(.radio:focus-visible) {
+    outline: 2px solid var(--primary-30);
+    outline-offset: -2px;
+  }
+
+  &:first-child {
+    border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
+  }
+
+  &:last-child {
+    border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+  }
+
+  &:only-child {
+    border-radius: calc(var(--radius-md) - 1px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .option:hover:not(:has(.radio:checked)) {
+    background: var(--bg-tertiary);
+  }
+}
+
+.radio {
+  appearance: none;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  border: 1px solid var(--border-primary);
+  border-radius: 50%;
+  background: var(--bg-primary);
+  cursor: pointer;
+  transition:
+    border-color var(--dur-hover) var(--ease-out-strong),
+    box-shadow var(--dur-press) var(--ease-out-strong);
+
+  &:checked {
+    border-color: var(--primary-color);
+    box-shadow: inset 0 0 0 4px var(--primary-color);
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.number {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.expiry {
+  margin-left: auto;
+  font-family: $font-mono;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

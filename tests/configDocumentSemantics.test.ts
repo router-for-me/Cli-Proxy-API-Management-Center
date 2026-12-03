@@ -1,3 +1,5 @@
+import { buildConfigPatch, rebaseConfigDraft } from '../src/services/api/configPatch';
+
 import { describe, expect, test } from 'bun:test';
 import { parse as parseYaml, parseDocument } from 'yaml';
 import { DEFAULT_VISUAL_VALUES } from '../src/types/visualConfig';
@@ -119,3 +121,23 @@ observability:
     expect(config.applyVisualChangesToYaml(source)).toBe(source);
   });
 });
+
+const archived = '--- # archive\r\nserver: {port: 123}\r\n---\n# untouched\n[世界, 🌎]';
+test.each([archived, archived.replace(/\r?\n/g, '\r'), '... # end  \r\n%YAML 1.2\r\n' + archived])(
+  'visual load, preview, patch and recovery keep the latest stream suffix',
+  (tail) => {
+    const head = '\uFEFF---\nserver: {port: 8080}\nexample: |-\n  ---\n  ...\n';
+    const source = head + tail;
+    const editor = runVisualConfig(source, [{ port: '9090' }]);
+    expect(editor.visualValues.port).toBe('9090');
+    const draft = editor.applyVisualChangesToYaml(source);
+    expect(draft.startsWith('\uFEFF')).toBe(true);
+    expect(draft.endsWith(tail)).toBe(true);
+    expect(buildConfigPatch(source, draft)).toEqual({
+      patch: { server: { port: 9090 } },
+      deletions: [],
+    });
+    const latest = head + tail + '\r\n# concurrent';
+    expect(rebaseConfigDraft(source, draft, latest)).toBe(draft + '\r\n# concurrent');
+  }
+);

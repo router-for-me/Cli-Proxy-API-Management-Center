@@ -63,6 +63,95 @@ describe('visual config additions', () => {
       }
     });
   }
+  test('maxRequestBodyBytes rejects fractions and values that cannot round-trip through JSON', () => {
+    for (const value of ['-1', '0', '300', ''])
+      expect(errors({ maxRequestBodyBytes: value }).maxRequestBodyBytes).toBeUndefined();
+    expect(errors({ maxRequestBodyBytes: '1.5' }).maxRequestBodyBytes).toBe('integer');
+    const yaml = 'server: {max-request-body-bytes: 9223372036854775807}';
+    const loaded = runVisualConfig(yaml);
+    expect(loaded.visualValues.maxRequestBodyBytes).toBe('9223372036854775807');
+    expect(loaded.visualValidationErrors.maxRequestBodyBytes).toBe('unsafe_integer_use_source');
+    expect(loaded.applyVisualChangesToYaml(yaml)).toContain('9223372036854775807');
+    const shared = 'cap: &cap 2048\nserver: {max-request-body-bytes: *cap}';
+    expect(runVisualConfig(shared).visualValues.maxRequestBodyBytes).toBe('2048');
+    expect(() =>
+      runVisualConfig(shared, [{ maxRequestBodyBytes: '8' }]).applyVisualChangesToYaml(shared)
+    ).toThrow('Cannot safely edit YAML structure');
+  });
+
+  test('tlsHandshakeTimeoutSeconds rejects fractions and values that cannot round-trip through JSON', () => {
+    for (const value of ['-1', '0', '300', ''])
+      expect(
+        errors({ tlsHandshakeTimeoutSeconds: value }).tlsHandshakeTimeoutSeconds
+      ).toBeUndefined();
+    expect(errors({ tlsHandshakeTimeoutSeconds: '1.5' }).tlsHandshakeTimeoutSeconds).toBe(
+      'integer'
+    );
+    expect(
+      errors({ tlsHandshakeTimeoutSeconds: '9007199254740992' }).tlsHandshakeTimeoutSeconds
+    ).toBe('unsafe_integer_use_source');
+  });
+
+  test('pre-token heartbeat preference does not implicitly enable the heartbeat interval', () => {
+    const yaml = 'requests: {streaming: {bootstrap-retries: 2}}';
+    const config = runVisualConfig(yaml, [{ sendKeepaliveBeforeFt: true }]);
+    expect(parseDocument(config.applyVisualChangesToYaml(yaml)).toJS().requests.streaming).toEqual({
+      'bootstrap-retries': 2,
+      'send-keepalive-before-ft': true,
+    });
+    const shared = 'requests: &r {streaming: {send-keepalive-before-ft: true}}\nother: *r';
+    expect(() =>
+      runVisualConfig(shared, [{ sendKeepaliveBeforeFt: false }]).applyVisualChangesToYaml(shared)
+    ).toThrow('Cannot safely edit YAML structure');
+  });
+
+  test('model catalog sources allow backend URLs and absolute paths, and clear independently', () => {
+    for (const key of ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const) {
+      for (const source of [
+        '',
+        'http://localhost:8317/models',
+        'http://[fe80::1%25eth0]/models.json',
+        '/tmp/models.json',
+        'C:\\data\\models.json',
+        '\\\\server\\share\\models.json',
+      ]) {
+        expect(errors({ [key]: source })[key]).toBeUndefined();
+      }
+      for (const source of [
+        './models.json',
+        '~/models.json',
+        'ftp://host/models',
+        'file:///tmp/models',
+        'https:///models',
+      ]) {
+        expect(errors({ [key]: source })[key]).toBe('invalid_catalog_source');
+      }
+    }
+    const yaml = 'models: {catalog: /models.json, devin-catalog: /devin.json}';
+    const config = runVisualConfig(yaml, [{ modelCatalog: '' }]);
+    expect(parseDocument(config.applyVisualChangesToYaml(yaml)).toJS().models).toEqual({
+      'devin-catalog': '/devin.json',
+    });
+  });
+
+  test('catalog edits cannot change sibling sources through a shared scalar or map', () => {
+    for (const yaml of [
+      'models: {catalog: &src /original, codex-catalog: *src, devin-catalog: *src}',
+      'shared: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original}\nmodels: *models',
+      'models: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original}\nshared: *models',
+    ]) {
+      for (const key of ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const) {
+        for (const value of ['/changed', '']) {
+          const config = runVisualConfig(yaml, [{ [key]: value }]);
+          expect(() => config.applyVisualChangesToYaml(yaml)).toThrow(
+            'Cannot safely edit YAML structure'
+          );
+        }
+        expect(runVisualConfig(yaml).visualValues[key]).toBe('/original');
+      }
+    }
+  });
+
   test('missing defaults, explicit false override, null parents, negative cooling and optional blanks', () => {
     const config = runVisualConfig('routing: null\n', [
       { routingSessionAffinitySubagents: false, transientErrorCooldownSeconds: '-10' },

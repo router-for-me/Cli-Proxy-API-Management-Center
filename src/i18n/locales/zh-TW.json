@@ -1,4 +1,12 @@
 {
+  "recovery": {
+    "sign_in": "重新登入",
+    "sign_in_required": "需要重新登入",
+    "expired_sign_in_required": "已過期，需要重新登入",
+    "wrongCallback": "請貼上本次登入的回呼網址。",
+    "sign_in_hint": "請在這裡登入同一個帳號。在其他機器或用戶端登入不會更新此代理上的憑證。",
+    "signed_in": "已重新登入"
+  },
   "common": {
     "login": "登入",
     "logout": "登出",
@@ -538,12 +546,14 @@
     "credit_unlimited": "無限額",
     "reset_credits_label": "主動重置次數",
     "reset_credits_expiry_label": "主動重置過期時間（{{timezone}}）",
+    "reset_credit_select": "選擇重設券",
+    "reset_credit_hint": "將消耗所選重設券來重置「{{name}}」的 Codex 配額。到期時間為本地時間。",
+    "reset_credit_unavailable": "重設券已無法使用，請重新整理配額後再選擇。",
     "reset_credit_number": "第 {{index}} 次",
     "reset_credits_expiry_failed": "主動重置過期時間取得失敗：{{message}}",
     "reset_credits_invalid_payload": "主動重置過期時間回應格式無效",
     "reset_button": "重置配額",
     "reset_confirm_title": "重置 Codex 配額",
-    "reset_confirm_message": "將消耗 1 次主動重置次數來重置「{{name}}」的 Codex 配額。是否繼續？",
     "reset_confirm_button": "確認重置",
     "reset_not_confirmed": "沒確認重置是否成功。請先重新整理配額，再決定是否重試。",
     "reset_refresh_failed": "配額已重置，但無法讀取最新點數。請重新整理配額，不要再次兌換。",
@@ -1195,10 +1205,6 @@
           "label": "廣播驗證要求",
           "hint": "預設開啟。僅廣播中繼資料，不改變實際 API 身分驗證。"
         },
-        "discoveryAdvertiseManagement": {
-          "label": "廣播管理服務",
-          "hint": "預設關閉。僅廣播管理服務存在，不修改遠端存取權限。"
-        },
         "discoveryTitle": "區域網路探索",
         "discoveryHint": "需要支援多播的實體網卡及非回環監聽位址。Docker 通常需使用 host 網路；不保證服務可連線。"
       },
@@ -1324,6 +1330,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 伺服器",
           "hint": "可選的 STUN/TURN 伺服器，URL 支援 stun:、stuns:、turn: 或 turns:。JSON 設定 API 不會傳回 TURN 憑證。請透過密碼欄位填寫憑證，勿將機密暴露在螢幕截圖或日誌中。"
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "工作階段重新綁定條件",
+          "hint": "僅在啟用工作階段親和性時生效。任何失敗（預設）：憑證的任何失敗都會把工作階段改綁到容錯移轉憑證。僅配額或驗證錯誤：暫時性錯誤只讓當前請求轉移，工作階段仍綁定原憑證；配額、驗證與模型錯誤才改綁。永不：已綁定的工作階段永不轉到其他憑證，直接回傳錯誤。",
+          "any": "任何失敗",
+          "quota": "僅配額或驗證錯誤",
+          "never": "永不"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "永不重新綁定的模型",
+          "hint": "列出的模型一律依「永不」處理，不受重新綁定條件影響。比對時忽略大小寫與 (high) 這類思考後綴。僅在啟用工作階段親和性時生效。"
+        },
+        "maxRequestBodyBytes": {
+          "label": "請求本文上限（位元組）",
+          "hint": "服務接受的傳入請求本文最大位元組數。0、負數或留空表示不限制。"
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "上游 TLS 交握逾時（秒）",
+          "hint": "僅限制內建上游 TLS 用戶端（用於 Claude Code 與 Codex/ChatGPT）的 TLS 交握。不影響建立連線、代理 CONNECT 以及已建立的串流。0、負數或留空表示關閉。"
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "首個 token 前傳送心跳",
+          "hint": "等待首個 token 時也傳送 SSE 心跳。僅當 Keepalive 秒數大於 0 時生效。"
+        },
+        "modelCatalogs": {
+          "title": "模型目錄來源",
+          "hint": "每個來源可填 http(s) URL，或後端主機上的絕對檔案路徑。留空則使用預設目錄。",
+          "general": "通用目錄",
+          "codex": "Codex 目錄",
+          "devin": "Devin 目錄",
+          "placeholder": "預設"
         }
       },
       "search": {
@@ -1583,6 +1620,7 @@
         "integer_range_0_65535": "請輸入 0 到 65535 之間的整數",
         "port_range": "請輸入 1 到 65535 之間的有效連接埠",
         "integer": "請輸入整數",
+        "unsafe_integer_use_source": "此整數超出視覺化編輯器可精確處理的範圍，請在 YAML 原始碼模式中編輯此設定。",
         "non_negative_integer": "請輸入非負整數",
         "integer_range_1_3600": "請輸入 1 到 3600 之間的整數",
         "payload_invalid_number": "請輸入有效數字",
@@ -1592,7 +1630,8 @@
         "payload_replace_invalid_positions": "請選擇該角色的所有訊息，或輸入非空的正整數位置清單，兩者不可同時指定。",
         "payload_replace_invalid_paths": "請至少輸入一個非空的 JSON 路徑。路徑不可與角色、all 或 positions 同時指定。",
         "payload_replace_invalid_models": "請至少新增一個模型，模型名稱不可為空，且條件必須有效。",
-        "payload_replace_invalid_replacements": "請至少新增一項有效替換。字面值來源文字不可為空；正規表示式使用 Go RE2。替換文字為空時會刪除符合的文字。"
+        "payload_replace_invalid_replacements": "請至少新增一項有效替換。字面值來源文字不可為空；正規表示式使用 Go RE2。替換文字為空時會刪除符合的文字。",
+        "invalid_catalog_source": "請輸入 http(s) URL 或絕對檔案路徑。"
       },
       "common": {
         "edit": "編輯",
@@ -1744,7 +1783,7 @@
     "strategy_weighted_round_robin_desc": "同層依權重比例分配請求。",
     "strategy_fill_first_desc": "同層先用滿一個憑證，不可用時再換下一個。",
     "affinity_label": "啟用會話親和性",
-    "affinity_desc": "同一會話的請求固定送往同一憑證，憑證不可用時自動轉移。",
+    "affinity_desc": "同一會話的請求固定送往同一憑證。失敗時是否把會話轉到其他憑證，取決於設定面板中的重新綁定條件。",
     "retry_label": "故障轉移",
     "request_retry": "重試輪數",
     "request_retry_desc": "首輪所有憑證都失敗後，再重試的輪數。",
@@ -1964,7 +2003,8 @@
     "clear_login_title": "本地登入資訊",
     "clear_login_desc": "清理本地儲存的登入資訊並登出。",
     "clear_login_button": "清理登入資訊",
-    "clear_login_confirm": "確認清理本地登入資訊並登出？"
+    "clear_login_confirm": "確認清理本地登入資訊並登出？",
+    "models_catalog_sources_link": "目錄來源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信任代理設定已儲存，重新啟動後端後生效。",
@@ -2515,6 +2555,7 @@
     "intro": "選擇一個 Codex 憑證。完成瀏覽器授權後，SIWC 會綁定到該憑證。",
     "target": "憑證",
     "active": "已啟用",
+    "invalid": "已失效",
     "bound": "已綁定 · 未啟用",
     "unbound": "未綁定",
     "expires": "到期 {{date}}",

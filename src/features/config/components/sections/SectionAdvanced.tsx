@@ -24,7 +24,7 @@ import { SectionOAuthBehavior } from './SectionOAuthBehavior';
 
 const Icon = CONFIG_TAB_ICONS.advanced;
 
-/** 05 高级与实验：插件源、供应商敏感词、签名缓存与请求头默认值。 */
+/** 05 高级与实验：模型目录来源、插件源、供应商敏感词、签名缓存与请求头默认值。 */
 export function SectionAdvanced({
   values,
   validationErrors,
@@ -58,6 +58,43 @@ export function SectionAdvanced({
       title={t('config_management.visual.sections.advanced.title')}
       animateIn={animateIn}
     >
+      {/* 系统页「更新模型目录」旁的链接深链到 modelCatalog；这里是三个来源唯一的编辑处。 */}
+      <SettingList
+        title={t('config_management.visual.additions.modelCatalogs.title')}
+        description={t('config_management.visual.additions.modelCatalogs.hint')}
+      >
+        <TextSetting
+          fieldId="modelCatalog"
+          size="lg"
+          label={t('config_management.visual.additions.modelCatalogs.general')}
+          placeholder={t('config_management.visual.additions.modelCatalogs.placeholder')}
+          value={values.modelCatalog}
+          onChange={(modelCatalog) => onChange({ modelCatalog })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.modelCatalog)}
+        />
+        <TextSetting
+          fieldId="codexModelCatalog"
+          size="lg"
+          label={t('config_management.visual.additions.modelCatalogs.codex')}
+          placeholder={t('config_management.visual.additions.modelCatalogs.placeholder')}
+          value={values.codexModelCatalog}
+          onChange={(codexModelCatalog) => onChange({ codexModelCatalog })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.codexModelCatalog)}
+        />
+        <TextSetting
+          fieldId="devinModelCatalog"
+          size="lg"
+          label={t('config_management.visual.additions.modelCatalogs.devin')}
+          placeholder={t('config_management.visual.additions.modelCatalogs.placeholder')}
+          value={values.devinModelCatalog}
+          onChange={(devinModelCatalog) => onChange({ devinModelCatalog })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.devinModelCatalog)}
+        />
+      </SettingList>
+
       <SectionOAuthBehavior
         values={values}
         validationErrors={validationErrors}

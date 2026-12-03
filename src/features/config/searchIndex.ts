@@ -249,6 +249,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     keywords: ['GITHUB_TOKEN', 'GitHub', 'token'],
   },
   {
+    fieldId: 'maxRequestBodyBytes',
+    sectionId: 'connectivity',
+    labelKey: L('additions.maxRequestBodyBytes.label'),
+    hintKey: L('additions.maxRequestBodyBytes.hint'),
+    yamlKeys: ['server', 'max-request-body-bytes'],
+    keywords: ['body', 'size', 'limit', 'bytes'],
+  },
+  {
     fieldId: 'trustedProxies',
     sectionId: 'connectivity',
     labelKey: L('serverExtras.trustedProxies.label'),
@@ -302,13 +310,6 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     labelKey: L('serverExtras.discoveryAuthRequired.label'),
     hintKey: L('serverExtras.discoveryAuthRequired.hint'),
     yamlKeys: ['server', 'discovery', 'auth-required'],
-  },
-  {
-    fieldId: 'discoveryAdvertiseManagement',
-    sectionId: 'connectivity',
-    labelKey: L('serverExtras.discoveryAdvertiseManagement.label'),
-    hintKey: L('serverExtras.discoveryAdvertiseManagement.hint'),
-    yamlKeys: ['server', 'discovery', 'advertise-management'],
   },
   {
     fieldId: 'host',
@@ -416,6 +417,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['routing', 'retry', 'max-retry-interval'],
   },
   {
+    fieldId: 'tlsHandshakeTimeoutSeconds',
+    sectionId: 'network',
+    labelKey: L('additions.tlsHandshakeTimeoutSeconds.label'),
+    hintKey: L('additions.tlsHandshakeTimeoutSeconds.hint'),
+    yamlKeys: ['requests', 'tls-handshake-timeout-seconds'],
+    keywords: ['tls', 'handshake', 'timeout', 'utls'],
+  },
+  {
     fieldId: 'authAutoRefreshWorkers',
     sectionId: 'network',
     labelKey: L('sections.network.auth_auto_refresh_workers'),
@@ -448,6 +457,22 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     sectionId: 'network',
     labelKey: L('sections.network.session_affinity_ttl'),
     yamlKeys: ['routing', 'session-affinity-ttl'],
+  },
+  {
+    fieldId: 'routingSessionAffinityRebindOn',
+    sectionId: 'network',
+    labelKey: L('additions.routingSessionAffinityRebindOn.label'),
+    hintKey: L('additions.routingSessionAffinityRebindOn.hint'),
+    yamlKeys: ['routing', 'session-affinity-rebind-on'],
+    keywords: ['any', 'quota', 'never', 'failover', 'rebind'],
+  },
+  {
+    fieldId: 'routingSessionAffinityRebindOnModels',
+    sectionId: 'network',
+    labelKey: L('additions.routingSessionAffinityRebindOnModels.label'),
+    hintKey: L('additions.routingSessionAffinityRebindOnModels.hint'),
+    yamlKeys: ['routing', 'session-affinity-rebind-on-models'],
+    keywords: ['never', 'failover', 'rebind'],
   },
   {
     fieldId: 'forceModelPrefix',
@@ -536,6 +561,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['requests', 'streaming', 'keepalive-seconds'],
   },
   {
+    fieldId: 'sendKeepaliveBeforeFt',
+    sectionId: 'streaming',
+    labelKey: L('additions.sendKeepaliveBeforeFt.label'),
+    hintKey: L('additions.sendKeepaliveBeforeFt.hint'),
+    yamlKeys: ['requests', 'streaming', 'send-keepalive-before-ft'],
+    keywords: ['keepalive', 'heartbeat', 'first token', 'sse'],
+  },
+  {
     fieldId: 'streamingBootstrapRetries',
     sectionId: 'streaming',
     labelKey: L('sections.streaming.bootstrap_retries'),
@@ -550,6 +583,34 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['requests', 'nonstream-keepalive-interval'],
   },
   // ── advanced ──────────────────────────────────────────────────────────────
+  // Model catalog sources share one group; its InfoTip carries the hint for all three.
+  {
+    fieldId: 'modelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.general'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'catalog'],
+    keywords: ['catalog', 'models.json', 'url'],
+  },
+  {
+    fieldId: 'codexModelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.codex'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'codex-catalog'],
+    keywords: ['catalog', 'codex', 'url'],
+  },
+  {
+    fieldId: 'devinModelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.devin'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'devin-catalog'],
+    keywords: ['catalog', 'devin', 'url'],
+  },
   {
     fieldId: 'quotaAntigravityCredits',
     sectionId: 'advanced',

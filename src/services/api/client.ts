@@ -13,6 +13,7 @@ import {
   REQUEST_TIMEOUT_MS,
   VERSION_HEADER_KEYS,
 } from '@/utils/constants';
+import { isRecord } from '@/utils/helpers';
 import { computeApiUrl } from '@/utils/connection';
 import { parseApiErrorResponse } from './apiError';
 
@@ -196,8 +197,18 @@ class ApiClient {
       apiError.details = responseData;
       apiError.data = responseData;
 
-      // Dispatch logout for unauthorized responses
-      if (error.response?.status === 401 && this.canEmit(error.config ?? error.response.config)) {
+      // A targeted inference check forwards upstream HTTP status. Its verification receipt
+      // is not a management-key rejection; a plain management 401 still ends the session.
+      const inferenceRefusal =
+        error.config?.url === '/credentials/verify' &&
+        isRecord(responseData) &&
+        responseData.status === 'error' &&
+        responseData.verified === false;
+      if (
+        error.response?.status === 401 &&
+        !inferenceRefusal &&
+        this.canEmit(error.config ?? error.response.config)
+      ) {
         window.dispatchEvent(new Event('unauthorized'));
       }
 

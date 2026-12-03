@@ -360,7 +360,7 @@
   gap: $spacing-sm;
   flex-shrink: 0;
   overflow-y: auto;
-  background: var(--bg-primary);
+  background: var(--sidebar-bg, var(--bg-primary));
   border: 0;
   border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
   border-radius: 0;
@@ -641,11 +641,12 @@
       }
     }
 
+    // 「你在这里」：强调色只在这里出现一次，淡底 + 强调色文字。
     &.active {
-      background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-      color: var(--text-primary);
-      border-color: color-mix(in srgb, var(--border-hover) 70%, transparent);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+      background: color-mix(in srgb, var(--primary-color) 11%, transparent);
+      color: var(--primary-active);
+      border-color: color-mix(in srgb, var(--primary-color) 18%, transparent);
+      box-shadow: none;
 
       .nav-icon {
         color: var(--primary-active);
@@ -690,8 +691,8 @@
   padding: 9px 12px;
   overflow: hidden;
   border-radius: 10px;
-  background: #24211c;
-  color: #f6f4f1;
+  background: #16171b;
+  color: #eeeef2;
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.32);
   pointer-events: none;
   animation: nav-tooltip-in $transition-fast ease-out;
@@ -710,7 +711,7 @@
     max-width: 100%;
     overflow-wrap: anywhere;
     font-size: 11.5px;
-    color: rgb(246 244 241 / 0.6);
+    color: rgb(238 238 242 / 0.6);
     white-space: normal;
   }
 }
@@ -885,7 +886,7 @@
     width: var(--sidebar-panel-width);
     height: auto;
     transform: translateX(calc(-100% - 24px));
-    background: var(--bg-primary);
+    background: var(--sidebar-bg, var(--bg-primary));
     border: 0;
     border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
     border-radius: 0;

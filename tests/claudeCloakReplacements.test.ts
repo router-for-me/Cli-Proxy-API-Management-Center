@@ -74,6 +74,10 @@ test('Claude form builder and API round trip replacements, unrelated edits and e
     },
   } satisfies ProviderEntryFormInput;
   const config = buildProviderKeyConfig('claude', input, row(rawCloak)) as ProviderKeyConfig;
+  expect(config.cloak?.cacheUserId).toBeUndefined();
+  expect(
+    buildProviderKeyConfig('claude', input, row({ 'cache-user-id': true })).cloak?.cacheUserId
+  ).toBe(false);
   expect(config.cloak?.sensitiveWordsReplace).toEqual(words);
   expect(config.cloak?.sensitivePatternsReplace).toEqual(patterns);
   await providersApi.updateClaudeConfig(config.apiKey, undefined, config);

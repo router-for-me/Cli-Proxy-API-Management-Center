@@ -61,10 +61,10 @@ const serializeApiKeyEntry = (entry: ApiKeyEntry) => {
   return payload;
 };
 
-const serializeRuntimePolicy = (config: ProviderRuntimePolicy, supportsErrors = true) => {
+const serializeRuntimePolicy = (config: ProviderRuntimePolicy) => {
   const payload: Record<string, unknown> = {};
   if (config.requestRetry !== undefined) payload['request-retry'] = config.requestRetry;
-  if (supportsErrors && config.requestScopedErrors !== undefined) {
+  if (config.requestScopedErrors !== undefined) {
     payload['request-scoped-errors'] = config.requestScopedErrors.map(serializeErrorRule);
   }
   return payload;
@@ -134,8 +134,8 @@ const serializeProviderKey = (config: ProviderKeyConfig, family: ProviderFamily)
     if (config.cloak.sensitivePatternsReplace !== undefined) {
       cloakPayload['sensitive-patterns-replace'] = config.cloak.sensitivePatternsReplace;
     }
-    if (config.cloak.cacheUserId) {
-      cloakPayload['cache-user-id'] = true;
+    if (config.cloak.cacheUserId !== undefined) {
+      cloakPayload['cache-user-id'] = config.cloak.cacheUserId;
     }
     if (Object.keys(cloakPayload).length) {
       payload.cloak = cloakPayload;
@@ -167,7 +167,7 @@ const serializeVertexKey = (config: ProviderKeyConfig) => {
   const payload: Record<string, unknown> = {
     'api-key': config.apiKey,
     ...serializeConnectionPool(config),
-    ...serializeRuntimePolicy(config, false),
+    ...serializeRuntimePolicy(config),
     ...(config.interactions !== undefined ? { interactions: config.interactions } : {}),
     ...(config.openapi !== undefined ? { openapi: config.openapi } : {}),
     ...(config.openapiLocation?.trim()
@@ -503,6 +503,17 @@ function editNativeMember(
   delete before['base-url'];
   delete after['base-url'];
   const rawModels = rawKey.models ?? group.models;
+  // Keep the recursive merge when the first or last editable cloak option changes.
+  // An empty projection doesn't mean that the backend's raw cloak block is empty.
+  if (family === 'claude' && isRecord(rawKey.cloak) && !equal(before.cloak, after.cloak)) {
+    const known = isRecord(before.cloak) ? before.cloak : {};
+    if (
+      Object.keys(rawKey.cloak).some((key) => !Object.prototype.hasOwnProperty.call(known, key))
+    ) {
+      before.cloak = known;
+      after.cloak ??= {};
+    }
+  }
   const next = applyProviderChanges(rawKey, before, after, group);
   applyPolicyIntent(next, rawKey, config, after);
   preserveModelMetadata(
@@ -874,11 +885,23 @@ export const providersApi = {
       if (!equal(before.keys, after.keys)) {
         const rawKeys = groups[index].keys as Record<string, unknown>[];
         const used = new Set<number>();
-        next.keys = config.apiKeyEntries.map((entry) => {
-          // Existing form entries retain their source index; its absence means a new credential.
+        // Keyless members are valid backend credentials, but are not rows in the key editor.
+        const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
+        const keys: Record<string, unknown>[] = [];
+        let cursor = 0;
+        const keepHiddenBefore = (end: number) => {
+          for (; cursor < end; cursor++) {
+            if (!visible.has(cursor)) keys.push(rawKeys[cursor]);
+          }
+        };
+        for (const entry of config.apiKeyEntries) {
           // API keys alone are not identities: the same key can use different proxies.
           const keyIndex = entry.sourceIndex;
-          if (keyIndex === undefined) return serializeApiKeyEntry(entry);
+          if (keyIndex === undefined) {
+            keepHiddenBefore(rawKeys.length);
+            keys.push(serializeApiKeyEntry(entry));
+            continue;
+          }
           if (used.has(keyIndex) || !isRecord(rawKeys[keyIndex])) throw conflict();
           used.add(keyIndex);
           const old = normalizeApiKeyEntry(rawKeys[keyIndex]);
@@ -889,8 +912,11 @@ export const providersApi = {
             serializeApiKeyEntry(entry)
           );
           delete key['auth-index'];
-          return key;
-        });
+          keepHiddenBefore(keyIndex);
+          keys.push(key);
+        }
+        keepHiddenBefore(rawKeys.length);
+        next.keys = keys;
       }
       groups[index] = next;
       return groups;

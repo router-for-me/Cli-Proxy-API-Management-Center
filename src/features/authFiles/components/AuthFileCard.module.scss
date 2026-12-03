@@ -159,6 +159,86 @@
   margin-top: 2px;
 }
 
+/* ---------- 重新登录：状态药丸 + 描边动作，同 SIWC 徽章 / 额度行「管理」药丸的配方 ----------
+ * 一行、无底色块；原因（状态消息）收进药丸后的 InfoTip。 */
+
+.signIn {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.signInStatus {
+  --tone: var(--error-color);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 9px 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--tone) 26%, transparent);
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--tone) 78%, var(--text-primary));
+  white-space: nowrap;
+}
+
+.signInDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone, var(--error-color));
+}
+
+.signInAction {
+  @include button-reset;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px 11px;
+  border: 1px solid var(--primary-30);
+  border-radius: $radius-full;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--primary-color);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--dur-press) var(--ease-out-strong),
+    border-color var(--dur-hover) var(--ease-out-strong),
+    background-color var(--dur-hover) var(--ease-out-strong);
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .signInAction:hover:not(:disabled) {
+    border-color: var(--primary-color);
+    background: var(--primary-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signInAction:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 /* ---------- 健康区：eyebrow + 计数 + 状态条 ---------- */
 
 .health {

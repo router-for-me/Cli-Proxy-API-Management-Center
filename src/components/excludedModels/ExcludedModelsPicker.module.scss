@@ -39,7 +39,7 @@
   &:focus-visible {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba($primary-color, 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
   }
 
   &:disabled {
@@ -182,7 +182,7 @@
   &:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba($primary-color, 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 18%, transparent);
   }
 }
 
@@ -220,9 +220,9 @@
 }
 
 .rowExcluded .checkbox {
-  border-color: var(--primary-color);
-  background: var(--primary-color);
-  color: var(--bg-primary);
+  border-color: var(--primary-solid);
+  background: var(--primary-solid);
+  color: var(--primary-contrast);
 }
 
 /* 纯规则命中：压暗且不可切换，但仍可聚焦、仍会朗读原因。 */
