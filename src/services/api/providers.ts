@@ -134,8 +134,8 @@ const serializeProviderKey = (config: ProviderKeyConfig, family: ProviderFamily)
     if (config.cloak.sensitivePatternsReplace !== undefined) {
       cloakPayload['sensitive-patterns-replace'] = config.cloak.sensitivePatternsReplace;
     }
-    if (config.cloak.cacheUserId) {
-      cloakPayload['cache-user-id'] = true;
+    if (config.cloak.cacheUserId !== undefined) {
+      cloakPayload['cache-user-id'] = config.cloak.cacheUserId;
     }
     if (Object.keys(cloakPayload).length) {
       payload.cloak = cloakPayload;
@@ -503,6 +503,17 @@ function editNativeMember(
   delete before['base-url'];
   delete after['base-url'];
   const rawModels = rawKey.models ?? group.models;
+  // Keep the recursive merge when the first or last editable cloak option changes.
+  // An empty projection doesn't mean that the backend's raw cloak block is empty.
+  if (family === 'claude' && isRecord(rawKey.cloak) && !equal(before.cloak, after.cloak)) {
+    const known = isRecord(before.cloak) ? before.cloak : {};
+    if (
+      Object.keys(rawKey.cloak).some((key) => !Object.prototype.hasOwnProperty.call(known, key))
+    ) {
+      before.cloak = known;
+      after.cloak ??= {};
+    }
+  }
   const next = applyProviderChanges(rawKey, before, after, group);
   applyPolicyIntent(next, rawKey, config, after);
   preserveModelMetadata(
