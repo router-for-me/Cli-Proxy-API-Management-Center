@@ -1353,6 +1353,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "首個 token 前傳送心跳",
           "hint": "等待首個 token 時也傳送 SSE 心跳。僅當 Keepalive 秒數大於 0 時生效。"
+        },
+        "modelCatalogs": {
+          "title": "模型目錄來源",
+          "hint": "每個來源可填 http(s) URL，或後端主機上的絕對檔案路徑。留空則使用預設目錄。",
+          "general": "通用目錄",
+          "codex": "Codex 目錄",
+          "devin": "Devin 目錄",
+          "placeholder": "預設"
         }
       },
       "search": {
@@ -1622,7 +1630,8 @@
         "payload_replace_invalid_positions": "請選擇該角色的所有訊息，或輸入非空的正整數位置清單，兩者不可同時指定。",
         "payload_replace_invalid_paths": "請至少輸入一個非空的 JSON 路徑。路徑不可與角色、all 或 positions 同時指定。",
         "payload_replace_invalid_models": "請至少新增一個模型，模型名稱不可為空，且條件必須有效。",
-        "payload_replace_invalid_replacements": "請至少新增一項有效替換。字面值來源文字不可為空；正規表示式使用 Go RE2。替換文字為空時會刪除符合的文字。"
+        "payload_replace_invalid_replacements": "請至少新增一項有效替換。字面值來源文字不可為空；正規表示式使用 Go RE2。替換文字為空時會刪除符合的文字。",
+        "invalid_catalog_source": "請輸入 http(s) URL 或絕對檔案路徑。"
       },
       "common": {
         "edit": "編輯",
@@ -1994,7 +2003,8 @@
     "clear_login_title": "本地登入資訊",
     "clear_login_desc": "清理本地儲存的登入資訊並登出。",
     "clear_login_button": "清理登入資訊",
-    "clear_login_confirm": "確認清理本地登入資訊並登出？"
+    "clear_login_confirm": "確認清理本地登入資訊並登出？",
+    "models_catalog_sources_link": "目錄來源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信任代理設定已儲存，重新啟動後端後生效。",

@@ -583,6 +583,34 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['requests', 'nonstream-keepalive-interval'],
   },
   // ── advanced ──────────────────────────────────────────────────────────────
+  // Model catalog sources share one group; its InfoTip carries the hint for all three.
+  {
+    fieldId: 'modelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.general'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'catalog'],
+    keywords: ['catalog', 'models.json', 'url'],
+  },
+  {
+    fieldId: 'codexModelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.codex'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'codex-catalog'],
+    keywords: ['catalog', 'codex', 'url'],
+  },
+  {
+    fieldId: 'devinModelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.devin'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'devin-catalog'],
+    keywords: ['catalog', 'devin', 'url'],
+  },
   {
     fieldId: 'quotaAntigravityCredits',
     sectionId: 'advanced',

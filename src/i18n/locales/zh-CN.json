@@ -1353,6 +1353,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "首个 token 前发送心跳",
           "hint": "等待首个 token 时也发送 SSE 心跳。仅当 Keepalive 秒数大于 0 时生效。"
+        },
+        "modelCatalogs": {
+          "title": "模型目录来源",
+          "hint": "每个来源可填 http(s) URL，或后端主机上的绝对文件路径。留空则使用默认目录。",
+          "general": "通用目录",
+          "codex": "Codex 目录",
+          "devin": "Devin 目录",
+          "placeholder": "默认"
         }
       },
       "search": {
@@ -1622,7 +1630,8 @@
         "payload_replace_invalid_positions": "请选择该角色的所有消息，或输入非空的正整数位置列表，两者不能同时指定。",
         "payload_replace_invalid_paths": "请至少输入一个非空 JSON 路径。路径不能与角色、all 或 positions 同时指定。",
         "payload_replace_invalid_models": "请至少添加一个模型，模型名称不能为空，且条件必须有效。",
-        "payload_replace_invalid_replacements": "请至少添加一项有效替换。字面量源文本不能为空；正则使用 Go RE2。替换文本为空时会删除匹配文本。"
+        "payload_replace_invalid_replacements": "请至少添加一项有效替换。字面量源文本不能为空；正则使用 Go RE2。替换文本为空时会删除匹配文本。",
+        "invalid_catalog_source": "请输入 http(s) URL 或绝对文件路径。"
       },
       "common": {
         "edit": "编辑",
@@ -1994,7 +2003,8 @@
     "clear_login_title": "本地登录信息",
     "clear_login_desc": "清理本地保存的登录信息并退出登录。",
     "clear_login_button": "清理登录信息",
-    "clear_login_confirm": "确认清理本地登录信息并退出登录？"
+    "clear_login_confirm": "确认清理本地登录信息并退出登录？",
+    "models_catalog_sources_link": "目录来源"
   },
   "notification": {
     "trusted_proxies_restart_required": "可信代理配置已保存，重启后端后生效。",

@@ -1360,6 +1360,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "첫 토큰 전 Keepalive",
           "hint": "첫 토큰을 기다리는 동안에도 SSE 하트비트를 보냅니다. Keepalive 시간(초)이 0보다 클 때만 적용됩니다."
+        },
+        "modelCatalogs": {
+          "title": "모델 카탈로그 소스",
+          "hint": "각 소스는 http(s) URL 또는 백엔드 호스트의 절대 파일 경로입니다. 비워 두면 기본 카탈로그를 사용합니다.",
+          "general": "일반 카탈로그",
+          "codex": "Codex 카탈로그",
+          "devin": "Devin 카탈로그",
+          "placeholder": "기본값"
         }
       },
       "search": {
@@ -1629,7 +1637,8 @@
         "payload_replace_invalid_positions": "선택한 역할의 모든 메시지를 선택하거나 비어 있지 않은 양의 정수 위치 목록을 입력하세요. 둘을 함께 지정할 수 없습니다.",
         "payload_replace_invalid_paths": "비어 있지 않은 JSON 경로를 하나 이상 입력하세요. 경로를 역할, all 또는 positions와 함께 지정할 수 없습니다.",
         "payload_replace_invalid_models": "비어 있지 않은 이름과 유효한 조건을 가진 모델을 하나 이상 추가하세요.",
-        "payload_replace_invalid_replacements": "유효한 치환을 하나 이상 추가하세요. 리터럴 원본은 비워 둘 수 없으며 정규식은 Go RE2를 사용합니다. 치환 텍스트를 비우면 일치한 텍스트가 삭제됩니다."
+        "payload_replace_invalid_replacements": "유효한 치환을 하나 이상 추가하세요. 리터럴 원본은 비워 둘 수 없으며 정규식은 Go RE2를 사용합니다. 치환 텍스트를 비우면 일치한 텍스트가 삭제됩니다.",
+        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요."
       },
       "common": {
         "edit": "편집",
@@ -2001,7 +2010,8 @@
     "clear_login_title": "로컬 로그인 데이터",
     "clear_login_desc": "로컬에 저장된 로그인 데이터를 지우고 로그아웃합니다.",
     "clear_login_button": "로그인 데이터 지우기",
-    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?"
+    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?",
+    "models_catalog_sources_link": "카탈로그 소스"
   },
   "notification": {
     "trusted_proxies_restart_required": "신뢰할 수 있는 프록시 설정이 저장되었습니다. 적용하려면 백엔드를 재시작하세요.",

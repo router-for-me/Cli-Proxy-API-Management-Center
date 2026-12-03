@@ -20,6 +20,9 @@ export type CodexLiveICEServerDraft = {
 export type VisualConfigFieldPath =
   | 'maxRequestBodyBytes'
   | 'tlsHandshakeTimeoutSeconds'
+  | 'modelCatalog'
+  | 'codexModelCatalog'
+  | 'devinModelCatalog'
   | 'serverId'
   | 'oauthErrorRules'
   | 'trustedProxies'
@@ -48,6 +51,7 @@ export type VisualConfigFieldPath =
   | 'streaming.nonstreamKeepaliveInterval';
 
 export type VisualConfigValidationErrorCode =
+  | 'invalid_catalog_source'
   | 'invalid_server_id'
   | 'invalid_oauth_error_rules'
   | 'invalid_trusted_proxies'
@@ -159,6 +163,9 @@ export type VisualConfigValues = {
   maxRequestBodyBytes: string;
   tlsHandshakeTimeoutSeconds: string;
   sendKeepaliveBeforeFt: boolean;
+  modelCatalog: string;
+  codexModelCatalog: string;
+  devinModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -273,6 +280,9 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   maxRequestBodyBytes: '',
   tlsHandshakeTimeoutSeconds: '',
   sendKeepaliveBeforeFt: false,
+  modelCatalog: '',
+  codexModelCatalog: '',
+  devinModelCatalog: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',

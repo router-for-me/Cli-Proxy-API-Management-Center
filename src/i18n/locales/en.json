@@ -1360,6 +1360,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "Keepalive before first token",
           "hint": "Also send SSE heartbeats while waiting for the first token. Takes effect only when Keepalive Seconds is greater than 0."
+        },
+        "modelCatalogs": {
+          "title": "Model catalog sources",
+          "hint": "Each source is an http(s) URL or an absolute file path on the backend host. Leave blank to use the default catalog.",
+          "general": "General catalog",
+          "codex": "Codex catalog",
+          "devin": "Devin catalog",
+          "placeholder": "Default"
         }
       },
       "search": {
@@ -1629,7 +1637,8 @@
         "payload_replace_invalid_positions": "Choose all messages of the selected role or enter a non-empty list of positive integer positions, not both.",
         "payload_replace_invalid_paths": "Enter at least one non-blank JSON path. Paths cannot be combined with a role, all, or positions.",
         "payload_replace_invalid_models": "Add at least one model with a non-empty name and valid conditions.",
-        "payload_replace_invalid_replacements": "Add at least one valid replacement. Literal sources cannot be empty. Regex uses Go RE2; an empty replacement deletes the matched text."
+        "payload_replace_invalid_replacements": "Add at least one valid replacement. Literal sources cannot be empty. Regex uses Go RE2; an empty replacement deletes the matched text.",
+        "invalid_catalog_source": "Enter an http(s) URL or an absolute file path."
       },
       "common": {
         "edit": "Edit",
@@ -2001,7 +2010,8 @@
     "clear_login_title": "Local Login Data",
     "clear_login_desc": "Clear locally saved login data and sign out.",
     "clear_login_button": "Clear login data",
-    "clear_login_confirm": "Clear local login data and sign out now?"
+    "clear_login_confirm": "Clear local login data and sign out now?",
+    "models_catalog_sources_link": "Catalog sources"
   },
   "notification": {
     "trusted_proxies_restart_required": "Trusted proxy settings saved. Restart the backend to apply them.",

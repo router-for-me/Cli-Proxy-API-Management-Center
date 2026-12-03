@@ -1382,7 +1382,8 @@
         "payload_replace_invalid_positions": "Chọn tất cả tin nhắn của vai trò đã chọn hoặc nhập danh sách vị trí gồm các số nguyên dương, không chọn cả hai.",
         "payload_replace_invalid_paths": "Nhập ít nhất một đường dẫn JSON không rỗng. Không dùng đường dẫn cùng vai trò, all hoặc positions.",
         "payload_replace_invalid_models": "Thêm ít nhất một mô hình có tên không rỗng và các điều kiện hợp lệ.",
-        "payload_replace_invalid_replacements": "Thêm ít nhất một phép thay thế hợp lệ. Văn bản nguồn không được rỗng; biểu thức chính quy dùng Go RE2. Văn bản thay thế rỗng sẽ xóa phần khớp."
+        "payload_replace_invalid_replacements": "Thêm ít nhất một phép thay thế hợp lệ. Văn bản nguồn không được rỗng; biểu thức chính quy dùng Go RE2. Văn bản thay thế rỗng sẽ xóa phần khớp.",
+        "invalid_catalog_source": "Nhập URL http(s) hoặc đường dẫn tệp tuyệt đối."
       },
       "common": {
         "edit": "Chỉnh sửa",
@@ -1575,6 +1576,14 @@
         "sendKeepaliveBeforeFt": {
           "label": "Keepalive trước token đầu tiên",
           "hint": "Gửi heartbeat SSE cả khi đang chờ token đầu tiên. Chỉ có hiệu lực khi Số giây Keepalive lớn hơn 0."
+        },
+        "modelCatalogs": {
+          "title": "Nguồn danh mục mô hình",
+          "hint": "Mỗi nguồn là một URL http(s) hoặc đường dẫn tệp tuyệt đối trên máy chủ backend. Để trống để dùng danh mục mặc định.",
+          "general": "Danh mục chung",
+          "codex": "Danh mục Codex",
+          "devin": "Danh mục Devin",
+          "placeholder": "Mặc định"
         }
       },
       "payload_replace": {
@@ -1946,7 +1955,8 @@
     "clear_login_title": "Dữ liệu đăng nhập cục bộ",
     "clear_login_desc": "Xóa dữ liệu đăng nhập đã lưu cục bộ và đăng xuất.",
     "clear_login_button": "Xóa dữ liệu đăng nhập",
-    "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?"
+    "clear_login_confirm": "Xóa dữ liệu đăng nhập cục bộ và đăng xuất ngay?",
+    "models_catalog_sources_link": "Nguồn danh mục"
   },
   "notification": {
     "request_log_updated": "Đã cập nhật cài đặt ghi log yêu cầu",
