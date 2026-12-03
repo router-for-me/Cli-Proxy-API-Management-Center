@@ -47,6 +47,8 @@ export interface OverviewWindow {
   periodHours: number | null;
   /** Quota pool, for providers whose pools are exhausted independently (Antigravity). */
   pool?: string;
+  /** Percent of this limit each product has used (xAI: GrokBuild, GrokChat). */
+  breakdown?: { label: string; used: number }[];
 }
 
 export interface OverviewCredential {
@@ -115,6 +117,40 @@ const fromUsedWindows = (windows: readonly UsedWindowLike[] | undefined): Overvi
       periodHours: finiteOrNull(window.periodHours),
     };
   });
+
+interface XaiBillingLike {
+  periodType?: string;
+  usagePercent?: number | null;
+  resetAtMs?: number | null;
+  periodHours?: number | null;
+  productUsage?: { product?: string; usagePercent?: number | null }[];
+}
+
+/**
+ * xAI's weekly limit, with each product's share of it. The monthly figure is a
+ * billing cycle, not a quota window, so it stays on the upstream card.
+ */
+const xaiWindows = (billing: XaiBillingLike | null | undefined): OverviewWindow[] => {
+  if (!billing || billing.periodType !== 'weekly') return [];
+  const used = finiteOrNull(billing.usagePercent);
+  const breakdown = (billing.productUsage ?? []).flatMap((item) => {
+    const share = finiteOrNull(item.usagePercent);
+    return item.product && share !== null
+      ? [{ label: item.product, used: clampPercent(share) }]
+      : [];
+  });
+  return [
+    {
+      id: 'weekly',
+      label: i18n.t('xai_quota.weekly_limit'),
+      remaining: used === null ? null : clampPercent(100 - used),
+      resetAtMs: finiteOrNull(billing.resetAtMs),
+      // An end without a start gives no length; the period type says weekly.
+      periodHours: finiteOrNull(billing.periodHours) ?? WEEKLY_HOURS,
+      ...(breakdown.length > 0 ? { breakdown } : {}),
+    },
+  ];
+};
 
 /** Short pool names: Gemini, and Other for the shared Claude and GPT pool. */
 const ANTIGRAVITY_POOL_KEYS: Record<string, string> = {
@@ -185,7 +221,7 @@ export function chartQuota(
 }
 
 /**
- * Every limit on a credential. Claude, Codex and Antigravity keep per-window
+ * Every limit on a credential. Claude, Codex, Antigravity and xAI keep per-window
  * reset instants; other providers fall back to the upstream timeline lane,
  * which carries labels and remaining percentages but a single reset anchor.
  */
@@ -200,6 +236,9 @@ export function overviewWindows(
   }
   if (provider === 'antigravity') {
     return antigravityWindows((quota as { groups?: AntigravityQuotaGroup[] }).groups ?? []);
+  }
+  if (provider === 'xai') {
+    return xaiWindows((quota as { billing?: XaiBillingLike | null }).billing);
   }
   const lane = buildTimelineLane({ name, displayName: name, provider, quota });
   return lane.limits.map((limit, index) => ({
@@ -284,7 +323,13 @@ export function rollPastResets(
       periodMs > 0
         ? window.resetAtMs + (Math.floor((nowMs - window.resetAtMs) / periodMs) + 1) * periodMs
         : null;
-    return { ...window, remaining: window.remaining === null ? null : 100, resetAtMs };
+    // The new window starts unused, so the old product breakdown no longer applies.
+    return {
+      ...window,
+      remaining: window.remaining === null ? null : 100,
+      resetAtMs,
+      breakdown: undefined,
+    };
   });
 }
 

@@ -285,4 +285,59 @@ describe('quota overview model', () => {
     expect(formatTimeLeft(NOW + 30 * HOUR, NOW, 'en')).toBe('30 hours');
     expect(formatTimeLeft(NOW + 40 * 60_000, NOW, 'en')).toBe('40 minutes');
   });
+
+  describe('xAI weekly limit', () => {
+    const xaiQuota = (billing: Record<string, unknown>) =>
+      ({ status: 'success', billing }) as unknown as QuotaCardState;
+    const weekly = {
+      mode: 'billing',
+      periodType: 'weekly',
+      usagePercent: 43,
+      resetAtMs: NOW + 72 * HOUR,
+      periodHours: 168,
+      productUsage: [
+        { product: 'GrokBuild', usagePercent: 40 },
+        { product: 'GrokChat', usagePercent: 3 },
+        { product: 'GrokImagine', usagePercent: null },
+      ],
+    };
+    const xai = (billing: Record<string, unknown>) =>
+      buildOverviewCredential(
+        { type: 'xai', file: { name: 'grok.json', type: 'xai' } },
+        xaiQuota(billing),
+        NOW
+      );
+
+    test('shows the weekly limit with each product share as its breakdown', () => {
+      const c = xai(weekly);
+      expect(c.windows).toHaveLength(1);
+      expect(c.primary).toMatchObject({
+        id: 'weekly',
+        remaining: 57,
+        resetAtMs: NOW + 72 * HOUR,
+        periodHours: 168,
+        breakdown: [
+          { label: 'GrokBuild', used: 40 },
+          { label: 'GrokChat', used: 3 },
+        ],
+      });
+      expect(c.sample).toEqual([NOW, 57, NOW + 72 * HOUR]);
+    });
+
+    test('feeds the pool chart with the weekly limit', () => {
+      const [pool] = buildProviderPools([xai(weekly)], ['xai'], {});
+      expect(pool.accounts).toHaveLength(1);
+      expect(pool.accounts[0]).toMatchObject({ remaining: 57, periodMs: 168 * HOUR });
+    });
+
+    test('drops the breakdown once the week has reset', () => {
+      const c = xai({ ...weekly, resetAtMs: NOW - HOUR });
+      expect(c.primary?.remaining).toBe(100);
+      expect(c.primary?.breakdown).toBeUndefined();
+    });
+
+    test('ignores a monthly-only billing summary', () => {
+      expect(xai({ ...weekly, periodType: 'monthly' }).windows).toEqual([]);
+    });
+  });
 });

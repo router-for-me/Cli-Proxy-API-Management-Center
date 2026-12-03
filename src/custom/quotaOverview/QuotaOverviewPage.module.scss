@@ -608,6 +608,16 @@
   }
 }
 
+.breakdown {
+  font-size: 12px;
+  color: var(--text-secondary);
+
+  strong {
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+}
+
 .windowLabel {
   overflow: hidden;
   color: var(--text-secondary);
