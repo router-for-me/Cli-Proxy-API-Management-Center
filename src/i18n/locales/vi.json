@@ -1571,6 +1571,10 @@
         "tlsHandshakeTimeoutSeconds": {
           "label": "Timeout bắt tay TLS upstream (giây)",
           "hint": "Chỉ giới hạn bước bắt tay TLS của TLS client upstream tích hợp dùng cho Claude Code và Codex/ChatGPT. Không ảnh hưởng đến việc kết nối, proxy CONNECT và các stream đã thiết lập. 0, số âm hoặc để trống sẽ tắt."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "Keepalive trước token đầu tiên",
+          "hint": "Gửi heartbeat SSE cả khi đang chờ token đầu tiên. Chỉ có hiệu lực khi Số giây Keepalive lớn hơn 0."
         }
       },
       "payload_replace": {

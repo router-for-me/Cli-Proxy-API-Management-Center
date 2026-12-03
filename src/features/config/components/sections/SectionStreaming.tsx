@@ -2,12 +2,15 @@ import { useTranslation } from 'react-i18next';
 import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
 import type { ConfigSectionProps } from '../../types';
 import { SectionCard } from '../SectionCard';
-import { SettingList, TextSetting } from '../fields/FieldPrimitives';
+import { SettingList, TextSetting, ToggleSetting } from '../fields/FieldPrimitives';
 import { getValidationMessage } from '../blocks/shared';
 
 const Icon = CONFIG_TAB_ICONS.streaming;
 
-/** 04 流式传输：keepalive 与 bootstrap 重试；nonstream-keepalive-interval 是顶层 YAML 键。 */
+/**
+ * 04 流式传输：keepalive 与 bootstrap 重试；nonstream-keepalive-interval 是顶层 YAML 键。
+ * 「首 token 前心跳」写入 requests.streaming，但表单值是顶层 sendKeepaliveBeforeFt。
+ */
 export function SectionStreaming({
   values,
   validationErrors,
@@ -49,6 +52,18 @@ export function SectionStreaming({
           disabled={disabled}
           error={keepaliveError}
           adornment={isKeepaliveOff ? disabledBadge : undefined}
+        />
+        <ToggleSetting
+          fieldId="sendKeepaliveBeforeFt"
+          label={t('config_management.visual.additions.sendKeepaliveBeforeFt.label')}
+          description={t('config_management.visual.additions.sendKeepaliveBeforeFt.hint')}
+          // 可预先开启，但 keepalive 秒数 <= 0 时不生效：此时常驻可见，免得以为已生效。
+          keepDescriptionVisible={
+            values.sendKeepaliveBeforeFt && Number(streaming.keepaliveSeconds) <= 0
+          }
+          checked={values.sendKeepaliveBeforeFt}
+          disabled={disabled}
+          onChange={(sendKeepaliveBeforeFt) => onChange({ sendKeepaliveBeforeFt })}
         />
         <TextSetting
           fieldId="streamingBootstrapRetries"

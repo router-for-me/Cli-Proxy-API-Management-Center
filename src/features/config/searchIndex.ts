@@ -561,6 +561,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     yamlKeys: ['requests', 'streaming', 'keepalive-seconds'],
   },
   {
+    fieldId: 'sendKeepaliveBeforeFt',
+    sectionId: 'streaming',
+    labelKey: L('additions.sendKeepaliveBeforeFt.label'),
+    hintKey: L('additions.sendKeepaliveBeforeFt.hint'),
+    yamlKeys: ['requests', 'streaming', 'send-keepalive-before-ft'],
+    keywords: ['keepalive', 'heartbeat', 'first token', 'sse'],
+  },
+  {
     fieldId: 'streamingBootstrapRetries',
     sectionId: 'streaming',
     labelKey: L('sections.streaming.bootstrap_retries'),

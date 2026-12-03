@@ -112,6 +112,7 @@ export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   routingSessionAffinityRebindOnModels: ['routingSessionAffinityRebindOnModels'],
   maxRequestBodyBytes: ['maxRequestBodyBytes'],
   tlsHandshakeTimeoutSeconds: ['tlsHandshakeTimeoutSeconds'],
+  sendKeepaliveBeforeFt: ['sendKeepaliveBeforeFt'],
   routingSessionAffinitySubagents: ['routingSessionAffinitySubagents'],
   saveCooldownStatus: ['saveCooldownStatus'],
   transientErrorCooldownSeconds: ['transientErrorCooldownSeconds'],

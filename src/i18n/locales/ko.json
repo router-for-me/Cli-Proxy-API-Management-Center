@@ -1356,6 +1356,10 @@
         "tlsHandshakeTimeoutSeconds": {
           "label": "업스트림 TLS 핸드셰이크 시간 제한(초)",
           "hint": "Claude Code와 Codex/ChatGPT에 쓰이는 내장 업스트림 TLS 클라이언트의 TLS 핸드셰이크만 제한합니다. 연결 수립, 프록시 CONNECT, 이미 수립된 스트림에는 영향을 주지 않습니다. 0, 음수 또는 빈 값이면 사용하지 않습니다."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "첫 토큰 전 Keepalive",
+          "hint": "첫 토큰을 기다리는 동안에도 SSE 하트비트를 보냅니다. Keepalive 시간(초)이 0보다 클 때만 적용됩니다."
         }
       },
       "search": {

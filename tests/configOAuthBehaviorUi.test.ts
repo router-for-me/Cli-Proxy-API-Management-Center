@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
 import { SectionConnectivity } from '@/features/config/components/sections/SectionConnectivity';
+import { SectionStreaming } from '@/features/config/components/sections/SectionStreaming';
 import { SectionAdvanced } from '@/features/config/components/sections/SectionAdvanced';
 import { SectionNetwork } from '@/features/config/components/sections/SectionNetwork';
 import { SectionOAuthBehavior } from '@/features/config/components/sections/SectionOAuthBehavior';
@@ -35,11 +36,12 @@ describe('OAuth behavior configuration UI', () => {
       connectivity: render(createElement(SectionConnectivity, props)),
       network: render(createElement(SectionNetwork, props)),
       advanced: render(createElement(SectionAdvanced, props)),
+      streaming: render(createElement(SectionStreaming, props)),
     };
     const additions = CONFIG_FIELD_SEARCH_INDEX.filter((entry) =>
       entry.labelKey.includes('.additions.')
     );
-    expect(additions).toHaveLength(31);
+    expect(additions).toHaveLength(32);
     for (const entry of additions) {
       const own = sections[entry.sectionId];
       const anchor = `id="cfg-field-${entry.fieldId}"`;
