@@ -65,7 +65,13 @@ export const COMMON_FIELD_IDS = [
  */
 export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualConfigFieldPath[]> =
   {
-    connectivity: ['port', 'serverId', 'trustedProxies', 'discoveryServiceType'],
+    connectivity: [
+      'port',
+      'serverId',
+      'trustedProxies',
+      'discoveryServiceType',
+      'maxRequestBodyBytes',
+    ],
     network: [
       'requestRetry',
       'maxRetryCredentials',
@@ -103,6 +109,7 @@ export const SECTION_VALIDATION_FIELDS: Record<VisualSectionId, readonly VisualC
 export const FIELD_VALUE_KEYS: Record<string, readonly string[]> = {
   routingSessionAffinityRebindOn: ['routingSessionAffinityRebindOn'],
   routingSessionAffinityRebindOnModels: ['routingSessionAffinityRebindOnModels'],
+  maxRequestBodyBytes: ['maxRequestBodyBytes'],
   routingSessionAffinitySubagents: ['routingSessionAffinitySubagents'],
   saveCooldownStatus: ['saveCooldownStatus'],
   transientErrorCooldownSeconds: ['transientErrorCooldownSeconds'],

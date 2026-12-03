@@ -1348,6 +1348,10 @@
         "routingSessionAffinityRebindOnModels": {
           "label": "Asla Yeniden Bağlanmayan Modeller",
           "hint": "Listelenen Modeller Yeniden Bağlama Ayarından Bağımsız Olarak Her Zaman Asla Kuralını Kullanır. Eşleştirme Büyük/Küçük Harfi ve (high) Gibi Düşünme Eklerini Yok Sayar. Yalnızca Oturum Yakınlığı Açıkken Etkilidir."
+        },
+        "maxRequestBodyBytes": {
+          "label": "En Büyük İstek Gövdesi (Bayt)",
+          "hint": "Sunucunun Kabul Ettiği En Büyük Gelen İstek Gövdesi. 0, Negatif Sayı veya Boş Alan Sınırı Kapatır."
         }
       },
       "search": {
@@ -1607,6 +1611,7 @@
         "integer_range_0_65535": "0 ile 65535 Arasında Bir Tam Sayı Gir",
         "port_range": "1 ile 65535 Arasında Geçerli Bir Bağlantı Noktası Gir",
         "integer": "Bir Tam Sayı Gir",
+        "unsafe_integer_use_source": "Bu Tam Sayı Görsel Düzenleyicinin Tam Olarak İşleyebileceği Aralığı Aşıyor. Bu Ayarı YAML Kaynak Modunda Düzenle.",
         "non_negative_integer": "Negatif Olmayan Bir Tam Sayı Gir",
         "integer_range_1_3600": "1 ile 3600 Arasında Bir Tam Sayı Gir",
         "payload_invalid_number": "Geçerli Bir Sayı Gir",

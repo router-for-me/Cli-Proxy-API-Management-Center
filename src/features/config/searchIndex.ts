@@ -249,6 +249,14 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     keywords: ['GITHUB_TOKEN', 'GitHub', 'token'],
   },
   {
+    fieldId: 'maxRequestBodyBytes',
+    sectionId: 'connectivity',
+    labelKey: L('additions.maxRequestBodyBytes.label'),
+    hintKey: L('additions.maxRequestBodyBytes.hint'),
+    yamlKeys: ['server', 'max-request-body-bytes'],
+    keywords: ['body', 'size', 'limit', 'bytes'],
+  },
+  {
     fieldId: 'trustedProxies',
     sectionId: 'connectivity',
     labelKey: L('serverExtras.trustedProxies.label'),

@@ -63,6 +63,22 @@ describe('visual config additions', () => {
       }
     });
   }
+  test('maxRequestBodyBytes rejects fractions and values that cannot round-trip through JSON', () => {
+    for (const value of ['-1', '0', '300', ''])
+      expect(errors({ maxRequestBodyBytes: value }).maxRequestBodyBytes).toBeUndefined();
+    expect(errors({ maxRequestBodyBytes: '1.5' }).maxRequestBodyBytes).toBe('integer');
+    const yaml = 'server: {max-request-body-bytes: 9223372036854775807}';
+    const loaded = runVisualConfig(yaml);
+    expect(loaded.visualValues.maxRequestBodyBytes).toBe('9223372036854775807');
+    expect(loaded.visualValidationErrors.maxRequestBodyBytes).toBe('unsafe_integer_use_source');
+    expect(loaded.applyVisualChangesToYaml(yaml)).toContain('9223372036854775807');
+    const shared = 'cap: &cap 2048\nserver: {max-request-body-bytes: *cap}';
+    expect(runVisualConfig(shared).visualValues.maxRequestBodyBytes).toBe('2048');
+    expect(() =>
+      runVisualConfig(shared, [{ maxRequestBodyBytes: '8' }]).applyVisualChangesToYaml(shared)
+    ).toThrow('Cannot safely edit YAML structure');
+  });
+
   test('missing defaults, explicit false override, null parents, negative cooling and optional blanks', () => {
     const config = runVisualConfig('routing: null\n', [
       { routingSessionAffinitySubagents: false, transientErrorCooldownSeconds: '-10' },

@@ -1348,6 +1348,10 @@
         "routingSessionAffinityRebindOnModels": {
           "label": "Models that never rebind",
           "hint": "Listed models always use Never, whatever the rebind setting. Matching ignores case and thinking suffixes such as (high). Only effective when session affinity is enabled."
+        },
+        "maxRequestBodyBytes": {
+          "label": "Max request body (bytes)",
+          "hint": "Largest incoming request body the server accepts. 0, a negative number or blank disables the limit."
         }
       },
       "search": {
@@ -1607,6 +1611,7 @@
         "integer_range_0_65535": "Enter a whole number between 0 and 65535",
         "port_range": "Enter a valid port between 1 and 65535",
         "integer": "Enter a whole number",
+        "unsafe_integer_use_source": "This whole number is outside the range the visual editor can keep exactly. Edit this setting in YAML source mode.",
         "non_negative_integer": "Enter a non-negative whole number",
         "integer_range_1_3600": "Enter a whole number between 1 and 3600",
         "payload_invalid_number": "Enter a valid number",

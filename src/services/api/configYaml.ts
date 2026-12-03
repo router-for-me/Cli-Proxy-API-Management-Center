@@ -74,20 +74,31 @@ export const oauthRulesPath = ['oauth', 'request-scoped-errors'];
 
 export const rebindModelsPath = ['routing', 'session-affinity-rebind-on-models'] as const;
 
+const resolveNode = (doc: ReturnType<typeof parseDocument>, node: unknown): unknown =>
+  isAlias(node) ? node.resolve(doc) : node;
+
+export function resolveConfigNode(
+  doc: ReturnType<typeof parseDocument>,
+  path: readonly (string | number)[]
+) {
+  const resolve = (node: unknown) => resolveNode(doc, node);
+  let node: unknown = resolve(doc.contents);
+  for (const key of path) {
+    node = resolve(isMap(node) || isSeq(node) ? node.get(key, true) : undefined);
+  }
+  return node;
+}
+
 /** Project just the typed []string field, never its anchor definition or unknown siblings. */
 export function sourceStringList(
   doc: ReturnType<typeof parseDocument>,
   path: readonly (string | number)[],
   values: unknown[]
 ) {
-  const resolve = (node: unknown): unknown => (isAlias(node) ? node.resolve(doc) : node);
-  let node: unknown = resolve(doc.contents);
-  for (const key of path) {
-    node = resolve(isMap(node) || isSeq(node) ? node.get(key, true) : undefined);
-  }
+  const node = resolveConfigNode(doc, path);
   if (!isSeq(node)) return values;
   return node.items.map((item, i) => {
-    const term = resolve(item);
+    const term = resolveNode(doc, item);
     return isScalar(term) && term.value !== null ? (term.source ?? values[i]) : values[i];
   });
 }

@@ -55,6 +55,7 @@ describe('server configuration UI', () => {
       'serverId',
       'trustedProxies',
       'discoveryServiceType',
+      'maxRequestBodyBytes',
     ]);
   });
 
