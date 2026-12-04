@@ -5,6 +5,10 @@ import { normalizeConfigResponse, normalizeProviderGroups } from '../src/service
 import type { ProviderKeyConfig, OpenAIProviderConfig } from '../src/types';
 import { useAuthStore } from '../src/stores/useAuthStore';
 
+import { mockConditionalProviderWrites } from './helpers/conditionalProviderWrites';
+
+mockConditionalProviderWrites();
+
 const originalGet = apiClient.get;
 const originalPut = apiClient.put;
 afterEach(() => {
@@ -463,4 +467,67 @@ test('OpenAI group headers retain auth-index while edited credentials drop respo
     headers: { ...group.headers, Other: 'after' },
     keys: [{ 'api-key': 'fixture', custom: 'keep', weight: 2 }],
   });
+});
+
+/** Fail the write the way a backend does when the config changed after the read (412). */
+const rejectStaleWrites = () => {
+  const put = apiClient.put;
+  const attempts: unknown[] = [];
+  apiClient.put = (async (url, data, options) => {
+    attempts.push(options?.headers?.['If-Match']);
+    if (options?.headers?.['If-Match'] === '"fixture"') throw new Error('412');
+    return put(url, data, options);
+  }) as typeof put;
+  return attempts;
+};
+
+test.each(['create', 'edit', 'disable', 'delete'] as const)(
+  'OpenAI %s does not overwrite a concurrent family edit',
+  async (operation) => {
+    const group = { name: 'compat', 'base-url': 'https://example.invalid', keys: [] };
+    const b = backend('openai-compatibility', [group]);
+    const [config] = await providersApi.getOpenAIProviders();
+    const attempts = rejectStaleWrites();
+    const mutations = {
+      create: () => providersApi.createOpenAIProvider(config),
+      edit: () => providersApi.updateOpenAIProvider(config.name, 0, { ...config, priority: 1 }),
+      disable: () => providersApi.updateOpenAIProviderDisabled(0, true, config.source),
+      delete: () => providersApi.deleteOpenAIProvider(0, config.source),
+    };
+    await expect(mutations[operation]()).rejects.toThrow('412');
+    expect(attempts).toEqual(['"fixture"']);
+    expect(b.writes).toEqual([]);
+  }
+);
+
+test.each(['create', 'edit', 'delete'] as const)(
+  'per-key %s sends the read ETag and does not overwrite a concurrent edit',
+  async (operation) => {
+    const b = backend('codex', [{ name: 'codex-1', keys: [{ 'api-key': 'fixture' }] }]);
+    const [row] = rows(b.groups());
+    const attempts = rejectStaleWrites();
+    const mutations = {
+      create: () => providersApi.createCodexConfig({ apiKey: 'other' }),
+      edit: () => providersApi.updateCodexConfig('fixture', undefined, { ...row, priority: 3 }),
+      delete: () => providersApi.deleteCodexConfig('fixture', undefined, row.source),
+    };
+    await expect(mutations[operation]()).rejects.toThrow('412');
+    expect(attempts).toEqual(['"fixture"']);
+    expect(b.writes).toEqual([]);
+  }
+);
+
+test('refuses a family write when the backend sends no config ETag', async () => {
+  const b = backend('codex');
+  const getRaw = apiClient.getRaw;
+  apiClient.getRaw = (async (url) => ({
+    data: await apiClient.get(url),
+    headers: {},
+  })) as typeof getRaw;
+  try {
+    await expect(providersApi.createCodexConfig({ apiKey: 'fixture' })).rejects.toThrow();
+    expect(b.writes).toEqual([]);
+  } finally {
+    apiClient.getRaw = getRaw;
+  }
 });

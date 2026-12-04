@@ -13,6 +13,10 @@ import { RuntimePolicyEditor } from '@/features/providers/sheets/forms/RuntimePo
 import { createErrorRule, moveErrorRule, readErrorRules } from '@/features/providers/errorRules';
 import type { OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
 
+import { mockConditionalProviderWrites } from './helpers/conditionalProviderWrites';
+
+mockConditionalProviderWrites();
+
 const originalGet = apiClient.get;
 const originalPut = apiClient.put;
 afterEach(() => {
