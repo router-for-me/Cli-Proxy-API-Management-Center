@@ -58,7 +58,9 @@ const probes: Record<string, Probe> = {
     method: 'POST',
     url: 'https://daily-cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
     data: '{}',
-    userAgent: 'antigravity/cli/1.0.13 (aidev_client; os_type=darwin; arch=arm64)',
+    // Google only returns the Gemini group (gemini-5h, gemini-weekly) when the
+    // User-Agent names a current Antigravity version; 1.0.13 gets 3p buckets only.
+    userAgent: 'antigravity/cli/2.24.0 (aidev_client; os_type=darwin; arch=arm64)',
     read: (body) => {
       const byWindow = new Map<string, Limit>();
       const groups = Array.isArray(object(body).groups) ? (object(body).groups as unknown[]) : [];
