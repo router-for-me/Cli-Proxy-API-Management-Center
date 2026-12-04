@@ -84,7 +84,7 @@ describe('routing display privacy', () => {
     expect(buildRoutingPlan(board, draft)).toEqual(plan);
     expect(member.key).toBe('cred:codex-alice_example_test.json');
     expect(member.location).toEqual({ kind: 'credential', name: 'codex-alice_example_test.json' });
-    expect(plan.weights[member.key]).toEqual([7]);
+    expect(plan.weights[member.key]).toEqual({ 0: 7 });
   });
 
   test('cards mask visible identities, tooltips and accessible action names', () => {

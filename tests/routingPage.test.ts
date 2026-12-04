@@ -199,7 +199,7 @@ describe('routing save bar', () => {
     // Review-before-save stays: the bar's save opens the change review dialog.
     expect(page).toContain('onSave={() => setReviewOpen(true)}');
     // A page sliding out must not leave its bar behind.
-    expect(page).toContain('visible={isCurrentLayer && dirty}');
+    expect(page).toContain('visible={isCurrentLayer && !loading && dirty}');
   });
 });
 

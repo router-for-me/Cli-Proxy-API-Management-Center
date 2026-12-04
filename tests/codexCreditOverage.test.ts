@@ -460,13 +460,14 @@ describe('Codex credit overage presentation', () => {
       new Date(2026, 10, 8, 23, 0).getTime()
     );
     expect(sameDay).toMatch(/18\D?49/);
-    expect(sameDay).not.toMatch(/11\D08|08\D11/);
+    expect(sameDay).not.toMatch(/11\D08|08\D11|Nov\D+8/);
 
     const nextDay = formatCodexCreditOverageConfirmedAt(
       confirmed,
       new Date(2026, 10, 9, 0, 5).getTime()
     );
-    expect(nextDay).toMatch(/11\D08|08\D11/);
+    // The shared short instant format names the month ("Nov 8, 18:49").
+    expect(nextDay).toMatch(/11\D08|08\D11|Nov\D+8/);
     expect(nextDay).toMatch(/18\D?49/);
   });
 

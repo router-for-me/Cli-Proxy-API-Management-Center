@@ -3,6 +3,7 @@
  */
 
 import axios from 'axios';
+import { apiClient } from './client';
 import { normalizeModelList } from '@/utils/models';
 import { normalizeApiBase } from '@/utils/connection';
 import { REQUEST_TIMEOUT_MS } from '@/utils/constants';
