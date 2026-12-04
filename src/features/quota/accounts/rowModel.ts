@@ -178,6 +178,11 @@ const HISTORY_WINDOWS: Record<string, Record<string, { id: string; labelKey: str
     seven_day: { id: 'weekly', labelKey: 'codex_quota.secondary_window' },
     monthly: { id: 'monthly', labelKey: 'codex_quota.team_secondary_window' },
   },
+  // The backend records Antigravity's Gemini pool only, one window per length.
+  antigravity: {
+    five_hour: { id: 'gemini-models:five_hour', labelKey: 'antigravity_quota.five_hour_limit' },
+    seven_day: { id: 'gemini-models:seven_day', labelKey: 'antigravity_quota.weekly_limit' },
+  },
 };
 
 /**
@@ -185,11 +190,16 @@ const HISTORY_WINDOWS: Record<string, Record<string, { id: string; labelKey: str
  * without a live read. A reset that has passed since the sample reads as full.
  * Windows the credential no longer reports are left out, so they read "not on
  * this plan" as after a live read.
+ *
+ * `liveCells` are other rows' live cells of the same section: Antigravity's
+ * bucket ids are only known from a live read, so a recorded window takes the id
+ * and label of a live one of the same length and both share a column.
  */
 export function historyWindowCells(
   account: QuotaHistoryAccount | undefined,
   nowMs: number,
-  t: TFunction
+  t: TFunction,
+  liveCells: AccountWindowCell[] = []
 ): { cells: AccountWindowCell[]; observedAtMs: number | null } {
   const mapping = account ? HISTORY_WINDOWS[account.provider] : undefined;
   if (!account || !mapping) return { cells: [], observedAtMs: null };
@@ -206,12 +216,21 @@ export function historyWindowCells(
     if (resetPassed && resetAtMs !== null && periodMs) {
       resetAtMs += Math.ceil((nowMs - resetAtMs + 1) / periodMs) * periodMs;
     }
-    cells.push({
+    const cell: AccountWindowCell = {
       id: column.id,
       label: t(column.labelKey),
       remaining: resetPassed ? 100 : clamp(100 - latest.used),
       resetAtMs: resetPassed && !periodMs ? null : resetAtMs,
-    });
+    };
+    if (account.provider === 'antigravity' && periodMs) {
+      // Antigravity's weekly reset is found by its window length, as on a live read.
+      cell.periodHours = periodMs / HOUR_MS;
+      const live = liveCells.find(
+        (candidate) => isGeminiGroup(candidate.id) && candidate.periodHours === cell.periodHours
+      );
+      if (live) Object.assign(cell, { id: live.id, label: live.label });
+    }
+    cells.push(cell);
   });
   return { cells, observedAtMs };
 }

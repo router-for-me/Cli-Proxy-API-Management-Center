@@ -153,6 +153,83 @@ describe('account row cells', () => {
     expect(others).toHaveLength(2);
   });
 
+  test("show Antigravity's recorded Gemini pool without a live read", () => {
+    const account: QuotaHistoryAccount = {
+      authId: 'antigravity-a.json',
+      authIndex: '',
+      fileName: 'antigravity-a.json',
+      provider: 'antigravity',
+      label: '',
+      email: '',
+      plan: '',
+      windows: [
+        {
+          id: 'five_hour',
+          periodSeconds: 18000,
+          points: [{ t: NOW - 20 * 60 * 1000, used: 12.5, resetAt: NOW + 2 * H }],
+          droppedAt: null,
+        },
+        {
+          id: 'seven_day',
+          periodSeconds: 604800,
+          points: [{ t: NOW - 20 * 60 * 1000, used: 50, resetAt: NOW + 90 * H }],
+          droppedAt: null,
+        },
+      ],
+    };
+    const { cells, observedAtMs } = historyWindowCells(account, NOW, t);
+    expect(observedAtMs).toBe(NOW - 20 * 60 * 1000);
+    expect(cells).toEqual([
+      {
+        id: 'gemini-models:five_hour',
+        label: 'antigravity_quota.five_hour_limit',
+        remaining: 87.5,
+        resetAtMs: NOW + 2 * H,
+        periodHours: 5,
+      },
+      {
+        id: 'gemini-models:seven_day',
+        label: 'antigravity_quota.weekly_limit',
+        remaining: 50,
+        resetAtMs: NOW + 90 * H,
+        periodHours: 168,
+      },
+    ]);
+    // The row's Priority reset reads the recorded weekly window.
+    expect(weeklyResetMs('antigravity', cells)).toBe(NOW + 90 * H);
+
+    // Beside a live row, recorded windows join the live columns of the same length.
+    const live = liveWindowCells(
+      'antigravity',
+      {
+        status: 'success',
+        groups: buildAntigravityQuotaGroups({
+          groups: [
+            {
+              displayName: 'Gemini Models',
+              buckets: [
+                {
+                  bucketId: 'gemini-weekly',
+                  window: 'weekly',
+                  displayName: 'Weekly',
+                  remainingFraction: 1,
+                },
+                { bucketId: 'gemini-5h', window: '5h', displayName: '5h', remainingFraction: 1 },
+              ],
+            },
+          ],
+        }),
+      },
+      t
+    );
+    const shared = historyWindowCells(account, NOW, t, live).cells;
+    expect(shared.map((cell) => [cell.id, cell.label])).toEqual([
+      ['gemini-models:gemini-5h', '5h'],
+      ['gemini-models:gemini-weekly', 'Weekly'],
+    ]);
+    expect(sectionColumns([live, shared])).toHaveLength(2);
+  });
+
   test('leave out recorded windows the credential no longer reports', () => {
     const account: QuotaHistoryAccount = {
       authId: 'claude-a.json',
