@@ -122,14 +122,16 @@ export function AccountsTable(props: AccountsTableProps) {
       groups.set(entry.type, group);
     });
     return Array.from(groups.entries()).map(([type, group]) => {
-      const rows = group.map((entry) => {
+      const liveByEntry = group.map((entry) => liveWindowCells(entry.type, quotaFor(entry), t));
+      const sectionLive = liveByEntry.flat();
+      const rows = group.map((entry, index) => {
         const quota = quotaFor(entry);
         const recorded = historyFor(history, entry);
-        const live = liveWindowCells(entry.type, quota, t);
+        const live = liveByEntry[index];
         let cells: AccountWindowCell[] = live;
         let recordedAtMs: number | null = null;
         if (live.length === 0 && quota?.status !== 'success') {
-          const fromHistory = historyWindowCells(recorded, now, t);
+          const fromHistory = historyWindowCells(recorded, now, t, sectionLive);
           cells = fromHistory.cells;
           recordedAtMs = fromHistory.cells.length > 0 ? fromHistory.observedAtMs : null;
         }
