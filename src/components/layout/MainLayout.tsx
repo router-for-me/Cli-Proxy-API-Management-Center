@@ -333,7 +333,7 @@ export function MainLayout() {
   const setLanguage = useLanguageStore((state) => state.setLanguage);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
   const [railTooltip, setRailTooltip] = useState<{
     targetID: string;
@@ -371,6 +371,16 @@ export function MainLayout() {
   const isLogsPage = location.pathname.startsWith('/logs');
   const isPluginResourcePage = location.pathname.startsWith('/plugin-pages');
   const showSidebarLabels = !sidebarCollapsed || sidebarOpen;
+
+  // The mobile drawer does not exist on desktop; left open, it would keep the rail expanded.
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 769px)');
+    const closeDrawer = () => {
+      if (desktop.matches) setSidebarOpen(false);
+    };
+    desktop.addEventListener('change', closeDrawer);
+    return () => desktop.removeEventListener('change', closeDrawer);
+  }, []);
 
   // Keep floating header height available to sticky mobile elements and overlays.
   useLayoutEffect(() => {
@@ -1170,7 +1180,7 @@ export function MainLayout() {
         />
 
         <aside
-          className={`sidebar ${sidebarOpen ? 'open' : ''} ${sidebarCollapsed ? 'collapsed' : ''}`}
+          className={`sidebar ${sidebarOpen ? 'open' : ''} ${showSidebarLabels ? '' : 'collapsed'}`}
         >
           <div className="sidebar-header">
             <div className="sidebar-brand" title={fullBrandName}>
