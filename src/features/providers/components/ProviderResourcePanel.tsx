@@ -4,7 +4,7 @@ import { IconExternalLink, IconPlus, IconSearch } from '@/components/ui/icons';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import { PROVIDER_LOGOS } from '../brandLogos';
 import { PROVIDER_DESCRIPTORS } from '../descriptors';
-import { getKimiAffiliateUrl } from '../kimi';
+import { getKimiSignUpUrl } from '../kimi';
 import type { ProviderGroup, ProviderResource } from '../types';
 import { ProviderResourceTable } from './ProviderResourceTable';
 import { ProviderResourceToolbar } from './ProviderResourceToolbar';
@@ -65,7 +65,7 @@ export function ProviderResourcePanel({
     toolbarControls?.onSelectedModelsChange(new Set());
   };
   const registrationUrl =
-    group.id === 'kimi' ? getKimiAffiliateUrl(i18n.resolvedLanguage ?? i18n.language) : null;
+    group.id === 'kimi' ? getKimiSignUpUrl(i18n.resolvedLanguage ?? i18n.language) : null;
   const logoClassName = [
     styles.logo,
     logo?.themeSurface ? styles.logoThemeSurface : '',
