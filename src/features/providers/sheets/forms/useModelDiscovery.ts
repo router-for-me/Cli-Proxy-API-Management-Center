@@ -39,6 +39,32 @@ export interface UseModelDiscoveryResult {
   reset: () => void;
 }
 
+type DiscoveryState = Pick<UseModelDiscoveryResult, 'loading' | 'error' | 'models' | 'hasFetched'>;
+
+/**
+ * Publish a discovery outcome only while its request is still the latest one. A slow
+ * response for old form values must not replace a newer result, error or reset.
+ */
+export async function settleModelDiscovery(
+  load: () => Promise<ModelInfo[]>,
+  isCurrent: () => boolean,
+  publish: (state: DiscoveryState) => void
+) {
+  try {
+    const models = await load();
+    if (isCurrent()) publish({ loading: false, error: null, models, hasFetched: true });
+  } catch (err) {
+    if (isCurrent()) {
+      publish({
+        loading: false,
+        error: getErrorMessage(err) || 'Failed to fetch models',
+        models: [],
+        hasFetched: true,
+      });
+    }
+  }
+}
+
 export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscoveryResult {
   const {
     brand,
@@ -56,12 +82,23 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
   const [error, setError] = useState<string | null>(null);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [hasFetched, setHasFetched] = useState(false);
+  const revision = useRef(0);
+
+  const publish = useCallback((state: DiscoveryState) => {
+    setLoading(state.loading);
+    setError(state.error);
+    setModels(state.models);
+    setHasFetched(state.hasFetched);
+  }, []);
 
   const fetch = useCallback(async () => {
     if (!available) return;
+    const request = ++revision.current;
     setLoading(true);
     setError(null);
-    try {
+    await settleModelDiscovery(load, () => request === revision.current, publish);
+
+    async function load() {
       const baseHeaders = buildHeaderObject(formHeaders);
       const resolvedAuthIndex = (authIndex ?? '').trim() || undefined;
       let next: ModelInfo[] = [];
@@ -125,14 +162,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
           }
         }
       }
-      setModels(next ?? []);
-      setHasFetched(true);
-    } catch (err) {
-      setModels([]);
-      setError(getErrorMessage(err) || 'Failed to fetch models');
-      setHasFetched(true);
-    } finally {
-      setLoading(false);
+      return next ?? [];
     }
   }, [
     available,
@@ -144,9 +174,12 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     fallbackApiKey,
     formHeaders,
     proxyUrl,
+    publish,
   ]);
 
   const reset = useCallback(() => {
+    // Invalidate any request in flight so its late completion cannot repopulate the list.
+    revision.current += 1;
     setModels([]);
     setError(null);
     setLoading(false);
@@ -178,6 +211,13 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     lastSignatureRef.current = inputSignature;
     reset();
   }, [inputSignature, reset]);
+
+  useEffect(
+    () => () => {
+      revision.current += 1;
+    },
+    []
+  );
 
   return { available, loading, error, models, hasFetched, fetch, reset };
 }
