@@ -176,25 +176,23 @@ const buildProviderKeyConfig = (
   return next;
 };
 
-const buildOpenAIConfig = (
+export const buildOpenAIConfig = (
   input: ProviderEntryFormInput,
   existing?: OpenAIProviderConfig | null
 ): OpenAIProviderConfig => {
   const headers = headersFromEntries(input.headers);
   const models = buildModelAliases(input.models, true);
+  // A row keeps only its own saved key. Falling back by position would let a blank new row
+  // inherit the key that used to sit there, restoring a credential the user just removed.
   const apiKeyEntries =
     input.apiKeyEntries
-      ?.map((entry, index) => {
-        const fallbackApiKey =
-          entry.existingApiKey?.trim() || existing?.apiKeyEntries?.[index]?.apiKey?.trim() || '';
-        return {
-          apiKey: entry.apiKey.trim() || fallbackApiKey,
-          sourceIndex: entry.sourceIndex,
-          proxyUrl: entry.proxyUrl.trim() || undefined,
-          weight: entry.weight,
-          authIndex: entry.authIndex?.trim() || undefined,
-        };
-      })
+      ?.map((entry) => ({
+        apiKey: entry.apiKey.trim() || entry.existingApiKey?.trim() || '',
+        sourceIndex: entry.sourceIndex,
+        proxyUrl: entry.proxyUrl.trim() || undefined,
+        weight: entry.weight,
+        authIndex: entry.authIndex?.trim() || undefined,
+      }))
       .filter((entry) => entry.apiKey) ?? [];
 
   return {
