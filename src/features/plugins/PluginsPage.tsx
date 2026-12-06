@@ -18,7 +18,7 @@ import {
   IconTrash2,
 } from '@/components/ui/icons';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
-import { pluginsApi, pluginStoreApi } from '@/services/api';
+import { apiClient, pluginsApi, pluginStoreApi } from '@/services/api';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
 import { usePrivacyStore } from '@/stores/usePrivacyStore';
@@ -271,6 +271,8 @@ export function PluginsPage() {
   const handleDeletePlugin = (plugin: PluginListEntry) => {
     if (!connected || mutatingID || openingConfigID || deletingID) return;
 
+    // A confirmation left open across a logout or connection switch must not delete on the new one.
+    const revision = apiClient.getConnectionRevision();
     const name = getPluginTitle(plugin);
     showConfirmation({
       title: t('plugin_management.delete_confirm_title'),
@@ -278,6 +280,7 @@ export function PluginsPage() {
       variant: 'danger',
       confirmText: t('plugin_management.delete_plugin'),
       onConfirm: async () => {
+        if (revision !== apiClient.getConnectionRevision()) return;
         setDeletingID(plugin.id);
         setMutatingID(plugin.id);
         try {

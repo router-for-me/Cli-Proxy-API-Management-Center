@@ -16,8 +16,8 @@ import { resolveCallbackUrl, XAI_CALLBACK_URL } from '@/features/oauth/callbackU
 import { resolveFlowView, splitAuthUrl } from '@/features/oauth/flowView';
 import { buildPluginOAuthProviderCards, OAUTH_PROVIDERS } from '@/features/oauth/providers';
 import {
-  KIMI_CHINESE_AFFILIATE_URL,
-  KIMI_INTERNATIONAL_AFFILIATE_URL,
+  KIMI_CHINESE_SIGN_UP_URL,
+  KIMI_INTERNATIONAL_SIGN_UP_URL,
 } from '@/features/providers/kimi';
 import type { PluginListEntry } from '@/types';
 
@@ -201,7 +201,7 @@ describe('OAuth provider gallery', () => {
         createElement(MemoryRouter, null, createElement(OAuthPage))
       )
     );
-    for (const url of [KIMI_CHINESE_AFFILIATE_URL, KIMI_INTERNATIONAL_AFFILIATE_URL]) {
+    for (const url of [KIMI_CHINESE_SIGN_UP_URL, KIMI_INTERNATIONAL_SIGN_UP_URL]) {
       const escaped = url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g, '&amp;');
       expect(markup).toMatch(
         new RegExp(`href="${escaped}" target="_blank" rel="noopener noreferrer"`)

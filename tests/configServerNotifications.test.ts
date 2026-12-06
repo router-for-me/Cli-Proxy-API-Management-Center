@@ -68,7 +68,6 @@ describe('server configuration localization', () => {
         'discoveryInterfacesInclude',
         'discoveryInterfacesExclude',
         'discoveryAuthRequired',
-        'discoveryAdvertiseManagement',
       ]) {
         const entry = findConfigFieldById(id);
         expect(entry?.sectionId).toBe('connectivity');

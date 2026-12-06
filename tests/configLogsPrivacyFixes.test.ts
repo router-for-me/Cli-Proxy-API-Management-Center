@@ -210,7 +210,7 @@ describe('config, routing and logs polish contracts', () => {
     const page = source('src/features/config/ConfigPage.tsx');
     expect(page).toContain('privacyDisplayText(privacyEnabled, doc.error)');
     expect(page).toContain(
-      'privacyConfigText(privacyEnabled, visualParseError, parseErrorIdentities)'
+      'privacyConfigText(privacyEnabled, blockingParseError, parseErrorIdentities)'
     );
     expect(page).toContain('configDocumentIdentities(doc.content)');
     expect(page).toContain('{ identities: parseErrorIdentities }');

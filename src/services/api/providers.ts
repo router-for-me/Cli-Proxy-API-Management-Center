@@ -114,8 +114,8 @@ const serializeProviderKey = (config: ProviderKeyConfig, family: ProviderFamily)
     if (config.cloak.sensitiveWords && config.cloak.sensitiveWords.length) {
       cloakPayload['sensitive-words'] = config.cloak.sensitiveWords;
     }
-    if (config.cloak.cacheUserId) {
-      cloakPayload['cache-user-id'] = true;
+    if (config.cloak.cacheUserId !== undefined) {
+      cloakPayload['cache-user-id'] = config.cloak.cacheUserId;
     }
     if (Object.keys(cloakPayload).length) {
       payload.cloak = cloakPayload;
@@ -244,18 +244,25 @@ export const readProviderGroups = (
     throw conflict();
   return groups;
 };
-const getGroups = async (family: ProviderFamily) => {
+/** Capture the signed-in session before a read; the check throws if it changed since. */
+const guardProviderSession = () => {
   const assertConnection = guardConfigConnection();
   const session = useAuthStore.getState();
+  return () => {
+    assertConnection();
+    const current = useAuthStore.getState();
+    if (
+      session.apiBase !== current.apiBase ||
+      session.managementKey !== current.managementKey ||
+      session.isAuthenticated !== current.isAuthenticated
+    )
+      throw conflict();
+  };
+};
+const getGroups = async (family: ProviderFamily) => {
+  const assertSession = guardProviderSession();
   const raw = await apiClient.get('/config');
-  assertConnection();
-  const current = useAuthStore.getState();
-  if (
-    session.apiBase !== current.apiBase ||
-    session.managementKey !== current.managementKey ||
-    session.isAuthenticated !== current.isAuthenticated
-  )
-    throw conflict();
+  assertSession();
   return readProviderGroups(raw, family);
 };
 // Remove the old UI-only field at known config locations, not inside opaque
@@ -272,16 +279,44 @@ const cleanModelTestFields = (value: Record<string, unknown>) => {
     models: value.models.map((model) => (isRecord(model) ? removeTestModel(model) : model)),
   };
 };
-const putGroups = (family: ProviderFamily, groups: Record<string, unknown>[]) =>
-  apiClient.put(
+const putGroups = (
+  family: ProviderFamily,
+  groups: Record<string, unknown>[],
+  client: typeof apiClient,
+  etag: string
+) =>
+  client.put(
     `/config/api-keys/${family}`,
     groups.map((group) => ({
       ...cleanModelTestFields(family === 'openai-compatibility' ? removeTestModel(group) : group),
       keys: (group.keys as unknown[]).map((key) =>
         isRecord(key) ? cleanModelTestFields(key) : key
       ),
-    }))
+    })),
+    { headers: { 'If-Match': etag } }
   );
+
+/**
+ * Read a family for a read-modify-write. Every editor operation replaces the whole family
+ * list, so the write is bound to the exact config bytes just read (If-Match) and pinned to
+ * the connection that read them: a save made elsewhere in between fails with 412 instead of
+ * being overwritten, and a queued write cannot pick up another session's key.
+ */
+const readGroupsForWrite = async (family: ProviderFamily) => {
+  const assertSession = guardProviderSession();
+  const client = apiClient.captureConnection();
+  const response = await client.getRaw('/config');
+  assertSession();
+  const etag: unknown = response.headers.etag;
+  if (typeof etag !== 'string' || !etag) throw conflict();
+  const groups = readProviderGroups(response.data, family);
+  const commit = async (next: Record<string, unknown>[]) => {
+    assertSession();
+    await putGroups(family, next, client, etag);
+    assertSession();
+  };
+  return { groups, commit };
+};
 
 /** Locate by persisted snapshot, never by flattened row index. Refuse ambiguous duplicates. */
 export const locateProviderGroup = (
@@ -427,14 +462,14 @@ const findKeySource = (
   return matches[0].source;
 };
 const createKey = async (family: ProviderFamily, config: KeyConfig) => {
-  const groups = await getGroups(family);
+  const { groups, commit } = await readGroupsForWrite(family);
   const payload = keySerializer(family)(config);
   const baseUrl = payload['base-url'];
   delete payload['base-url'];
   const names = new Set(groups.map((g) => g.name));
   let number = groups.length + 1;
   while (names.has(`${family}-${number}`)) number++;
-  await putGroups(family, [
+  await commit([
     ...groups,
     { name: `${family}-${number}`, ...(baseUrl ? { 'base-url': baseUrl } : {}), keys: [payload] },
   ]);
@@ -445,7 +480,7 @@ const updateKey = async (
   baseUrl: string | undefined,
   config: KeyConfig
 ) => {
-  const groups = await getGroups(family);
+  const { groups, commit } = await readGroupsForWrite(family);
   const source = config.source ?? findKeySource(groups, apiKey, baseUrl);
   const index = locateProviderGroup(groups, source);
   const group = groups[index];
@@ -473,6 +508,17 @@ const updateKey = async (
   delete after['base-url'];
   const rawModels = keys[keyIndex].models ?? group.models;
   const rawKey = keys[keyIndex];
+  // Keep the recursive merge when the first or last editable cloak option changes.
+  // An empty projection doesn't mean that the backend's raw cloak block is empty.
+  if (family === 'claude' && isRecord(rawKey.cloak) && !equal(before.cloak, after.cloak)) {
+    const known = isRecord(before.cloak) ? before.cloak : {};
+    if (
+      Object.keys(rawKey.cloak).some((key) => !Object.prototype.hasOwnProperty.call(known, key))
+    ) {
+      before.cloak = known;
+      after.cloak ??= {};
+    }
+  }
   keys[keyIndex] = applyProviderChanges(rawKey, before, after, group);
   applyPolicyIntent(keys[keyIndex], rawKey, config, after);
   preserveModelMetadata(
@@ -487,7 +533,7 @@ const updateKey = async (
   // Response metadata belongs to credentials, not arbitrary nested maps such as headers.
   delete keys[keyIndex]['auth-index'];
   groups[index] = { ...nextGroup, keys };
-  await putGroups(family, groups);
+  await commit(groups);
 };
 const deleteKey = async (
   family: ProviderFamily,
@@ -495,7 +541,7 @@ const deleteKey = async (
   baseUrl?: string,
   expected?: ProviderSource
 ) => {
-  const groups = await getGroups(family);
+  const { groups, commit } = await readGroupsForWrite(family);
   const source = expected ?? findKeySource(groups, apiKey, baseUrl);
   const index = locateProviderGroup(groups, source);
   const originalKeys = source.group.keys;
@@ -506,7 +552,7 @@ const deleteKey = async (
     : keys.flatMap((key, i) => (equal(key, originalKeys[source.keyIndex!]) ? [i] : []));
   if (matches.length !== 1) throw conflict();
   groups[index] = { ...groups[index], keys: keys.filter((_, i) => i !== matches[0]) };
-  await putGroups(family, groups);
+  await commit(groups);
 };
 const serializeOpenAIGroup = serializeOpenAIProvider;
 const findOpenAISource = (groups: Record<string, unknown>[], source?: ProviderSource): number => {
@@ -563,11 +609,11 @@ export const providersApi = {
     ) as OpenAIProviderConfig[];
   },
   async createOpenAIProvider(config: OpenAIProviderConfig) {
-    const groups = await getGroups('openai-compatibility');
-    await putGroups('openai-compatibility', [...groups, serializeOpenAIGroup(config)]);
+    const { groups, commit } = await readGroupsForWrite('openai-compatibility');
+    await commit([...groups, serializeOpenAIGroup(config)]);
   },
   async updateOpenAIProvider(_name: string, _index: number, config: OpenAIProviderConfig) {
-    const groups = await getGroups('openai-compatibility');
+    const { groups, commit } = await readGroupsForWrite('openai-compatibility');
     const index = findOpenAISource(groups, config.source);
     const original = (normalizeProviderGroups([groups[index]], true) as OpenAIProviderConfig[])[0];
     const before = serializeOpenAIGroup(original);
@@ -586,11 +632,24 @@ export const providersApi = {
     if (!equal(before.keys, after.keys)) {
       const rawKeys = groups[index].keys as Record<string, unknown>[];
       const used = new Set<number>();
-      next.keys = config.apiKeyEntries.map((entry) => {
+      // Keyless members are valid backend credentials, but are not rows in the key editor.
+      const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
+      const keys: Record<string, unknown>[] = [];
+      let cursor = 0;
+      const keepHiddenBefore = (end: number) => {
+        for (; cursor < end; cursor++) {
+          if (!visible.has(cursor)) keys.push(rawKeys[cursor]);
+        }
+      };
+      for (const entry of config.apiKeyEntries) {
         // Existing form entries retain their source index; its absence means a new credential.
         // API keys alone are not identities: the same key can use different proxies.
         const keyIndex = entry.sourceIndex;
-        if (keyIndex === undefined) return serializeApiKeyEntry(entry);
+        if (keyIndex === undefined) {
+          keepHiddenBefore(rawKeys.length);
+          keys.push(serializeApiKeyEntry(entry));
+          continue;
+        }
         if (used.has(keyIndex) || !isRecord(rawKeys[keyIndex])) throw conflict();
         used.add(keyIndex);
         const old = normalizeApiKeyEntry(rawKeys[keyIndex]);
@@ -601,24 +660,24 @@ export const providersApi = {
           serializeApiKeyEntry(entry)
         );
         delete key['auth-index'];
-        return key;
-      });
+        keepHiddenBefore(keyIndex);
+        keys.push(key);
+      }
+      keepHiddenBefore(rawKeys.length);
+      next.keys = keys;
     }
     groups[index] = next;
-    await putGroups('openai-compatibility', groups);
+    await commit(groups);
   },
   async updateOpenAIProviderDisabled(_index: number, disabled: boolean, source?: ProviderSource) {
-    const groups = await getGroups('openai-compatibility');
+    const { groups, commit } = await readGroupsForWrite('openai-compatibility');
     const index = findOpenAISource(groups, source);
     groups[index] = { ...groups[index], disabled };
-    await putGroups('openai-compatibility', groups);
+    await commit(groups);
   },
   async deleteOpenAIProvider(_index: number, source?: ProviderSource) {
-    const groups = await getGroups('openai-compatibility');
+    const { groups, commit } = await readGroupsForWrite('openai-compatibility');
     const index = findOpenAISource(groups, source);
-    await putGroups(
-      'openai-compatibility',
-      groups.filter((_, i) => i !== index)
-    );
+    await commit(groups.filter((_, i) => i !== index));
   },
 };

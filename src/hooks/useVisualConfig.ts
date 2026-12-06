@@ -33,6 +33,7 @@ import {
   writeVisualServer,
   validateVisualServer,
 } from '@/features/config/visualConfigServer';
+import { readConfigBoolean } from '@/features/config/visualConfigBoolean';
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -103,6 +104,65 @@ function setStringListInDoc(doc: YamlDocument, path: YamlPath, values: string[])
     return;
   }
   if (docHas(doc, path)) deletePathInDoc(doc, path);
+}
+
+function writeClientKeys(doc: YamlDocument, keys: string[]): void {
+  const path = ['access', 'api-keys'];
+  if (!keys.length) {
+    if (doc.hasIn(path)) doc.deleteIn(path);
+    return;
+  }
+  const seq = doc.getIn(path, true);
+  if (!isSeq(seq) || seq.anchor) {
+    doc.setIn(path, keys);
+    return;
+  }
+
+  // Reserve existing nodes by value first. A deletion can shift every later index;
+  // their quotes and comments belong to those keys, not to their old positions.
+  const indices = new Map<string, number[]>();
+  const finalAnchorIndex = new Map<string, number>();
+  for (let i = seq.items.length - 1; i >= 0; i--) {
+    const item = seq.items[i];
+    if (isScalar(item) && item.anchor && !finalAnchorIndex.has(item.anchor)) {
+      finalAnchorIndex.set(item.anchor, i);
+    }
+    if (!isScalar(item) || typeof item.value !== 'string') continue;
+    if (item.tag && item.tag !== 'tag:yaml.org,2002:str') continue;
+    const bucket = indices.get(item.value);
+    if (bucket) bucket.push(i);
+    else indices.set(item.value, [i]);
+  }
+  const matches = keys.map((key) => indices.get(key)?.pop());
+  const reserved = new Set(matches);
+  const seenFinalAnchors = new Set<string>();
+  seq.items = keys.map((key, index) => {
+    const match = matches[index];
+    if (match !== undefined) {
+      const item = seq.items[match];
+      if (isScalar(item) && item.anchor) {
+        // Aliases after the list resolve to the last definition, not the first.
+        // An earlier definition moved past it must not shadow it. In-list aliases
+        // are emitted as ordinary key strings, so they do not need the old name.
+        if (finalAnchorIndex.get(item.anchor) === match) seenFinalAnchors.add(item.anchor);
+        else if (seenFinalAnchors.has(item.anchor)) delete item.anchor;
+      }
+      return item;
+    }
+    const previous = seq.items[index];
+    if (!reserved.has(index) && isScalar(previous) && !previous.anchor) {
+      // A non-string tag or numeric format would be serialized with the new key.
+      if (
+        typeof previous.value !== 'string' ||
+        (previous.tag && previous.tag !== 'tag:yaml.org,2002:str')
+      ) {
+        return preserveNodeComments(previous, doc.createNode(key));
+      }
+      previous.value = key;
+      return previous;
+    }
+    return doc.createNode(key);
+  });
 }
 
 function setIntFromStringInDoc(doc: YamlDocument, path: YamlPath, value: unknown): void {
@@ -1439,15 +1499,18 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
     host: typeof v8Server?.['host'] === 'string' ? v8Server?.['host'] : '',
     port: String(v8Server?.['port'] ?? ''),
 
-    tlsEnable: Boolean(tls?.enable),
+    tlsEnable: readConfigBoolean(tls?.enable, false),
     tlsCert: typeof tls?.cert === 'string' ? tls.cert : '',
     tlsKey: typeof tls?.key === 'string' ? tls.key : '',
 
-    rmAllowRemote: Boolean(remoteManagement?.['allow-remote']),
+    rmAllowRemote: readConfigBoolean(remoteManagement?.['allow-remote'], false),
     rmSecretKey:
       typeof remoteManagement?.['secret-key'] === 'string' ? remoteManagement['secret-key'] : '',
-    rmDisableControlPanel: Boolean(remoteManagement?.['disable-control-panel']),
-    rmDisableAutoUpdatePanel: Boolean(remoteManagement?.['disable-auto-update-panel']),
+    rmDisableControlPanel: readConfigBoolean(remoteManagement?.['disable-control-panel'], false),
+    rmDisableAutoUpdatePanel: readConfigBoolean(
+      remoteManagement?.['disable-auto-update-panel'],
+      false
+    ),
     rmPanelRepo:
       typeof remoteManagement?.['panel-github-repository'] === 'string'
         ? remoteManagement['panel-github-repository']
@@ -1455,27 +1518,30 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
 
     authDir: typeof v8Oauth?.['auth-dir'] === 'string' ? v8Oauth?.['auth-dir'] : '',
     apiKeysText: parseApiKeysText(asRecord(parsed.access)?.['api-keys']),
-    pluginsEnabled: Boolean(plugins?.enabled),
+    pluginsEnabled: readConfigBoolean(plugins?.enabled, false),
     pluginStoreSources: parseStringList(plugins?.['store-sources']),
     pluginStoreAuth: parsePluginStoreAuthRules(plugins?.['store-auth']),
 
-    debug: Boolean(v8ObservabilityLogs?.['debug']),
-    commercialMode: Boolean(v8Server?.['commercial-mode']),
-    loggingToFile: Boolean(v8ObservabilityLogs?.['logging-to-file']),
+    debug: readConfigBoolean(v8ObservabilityLogs?.['debug'], false),
+    commercialMode: readConfigBoolean(v8Server?.['commercial-mode'], false),
+    loggingToFile: readConfigBoolean(v8ObservabilityLogs?.['logging-to-file'], false),
     logsMaxTotalSizeMb: String(v8ObservabilityLogs?.['logs-max-total-size-mb'] ?? ''),
     errorLogsMaxFiles: String(v8ObservabilityLogs?.['error-logs-max-files'] ?? ''),
-    usageStatisticsEnabled: Boolean(v8ObservabilityUsage?.['usage-statistics-enabled']),
+    usageStatisticsEnabled: readConfigBoolean(
+      v8ObservabilityUsage?.['usage-statistics-enabled'],
+      false
+    ),
     redisUsageQueueRetentionSeconds: String(
       v8ObservabilityUsage?.['redis-usage-queue-retention-seconds'] ?? ''
     ),
 
     proxyUrl: typeof v8Requests?.['proxy-url'] === 'string' ? v8Requests?.['proxy-url'] : '',
-    forceModelPrefix: Boolean(v8Routing?.['force-model-prefix']),
-    passthroughHeaders: Boolean(v8Requests?.['passthrough-headers']),
+    forceModelPrefix: readConfigBoolean(v8Routing?.['force-model-prefix'], false),
+    passthroughHeaders: readConfigBoolean(v8Requests?.['passthrough-headers'], false),
     requestRetry: String(v8RoutingRetry?.['request-retry'] ?? ''),
     maxRetryCredentials: String(v8RoutingRetry?.['max-retry-credentials'] ?? ''),
     maxRetryInterval: String(v8RoutingRetry?.['max-retry-interval'] ?? ''),
-    disableCooling: Boolean(v8RoutingCooldown?.['disable-cooling']),
+    disableCooling: readConfigBoolean(v8RoutingCooldown?.['disable-cooling'], false),
     disableImageGeneration: parseDisableImageGenerationMode(
       v8Multimedia?.['disable-image-generation']
     ),
@@ -1484,14 +1550,16 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
         ? v8Multimedia?.['gpt-image-2-base-model']
         : '',
     authAutoRefreshWorkers: String(v8Oauth?.['auth-auto-refresh-workers'] ?? ''),
-    wsAuth: Boolean(v8OauthProvidersAistudio?.['ws-auth'] ?? DEFAULT_VISUAL_VALUES.wsAuth),
+    wsAuth: readConfigBoolean(v8OauthProvidersAistudio?.['ws-auth'], DEFAULT_VISUAL_VALUES.wsAuth),
     antigravitySensitiveWords: parseStringList(antigravity?.['sensitive-words']),
     devinSensitiveWords: parseStringList(devin?.['sensitive-words']),
-    antigravitySignatureCacheEnabled: Boolean(
-      v8OauthProvidersAntigravity?.['signature-cache-enabled'] ?? true
+    antigravitySignatureCacheEnabled: readConfigBoolean(
+      v8OauthProvidersAntigravity?.['signature-cache-enabled'],
+      true
     ),
-    antigravitySignatureBypassStrict: Boolean(
-      v8OauthProvidersAntigravity?.['signature-bypass-strict']
+    antigravitySignatureBypassStrict: readConfigBoolean(
+      v8OauthProvidersAntigravity?.['signature-bypass-strict'],
+      false
     ),
 
     claudeHeaderUserAgent:
@@ -1511,7 +1579,10 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
       typeof claudeHeaderDefaults?.arch === 'string' ? claudeHeaderDefaults.arch : '',
     claudeHeaderTimeout:
       typeof claudeHeaderDefaults?.timeout === 'string' ? claudeHeaderDefaults.timeout : '',
-    claudeHeaderStabilizeDeviceProfile: Boolean(claudeHeaderDefaults?.['stabilize-device-profile']),
+    claudeHeaderStabilizeDeviceProfile: readConfigBoolean(
+      claudeHeaderDefaults?.['stabilize-device-profile'],
+      false
+    ),
     codexHeaderUserAgent:
       typeof codexHeaderDefaults?.['user-agent'] === 'string'
         ? codexHeaderDefaults['user-agent']
@@ -1521,10 +1592,10 @@ function parseVisualValuesFromYaml(yamlContent: string): VisualConfigValues {
         ? codexHeaderDefaults['beta-features']
         : '',
 
-    quotaAntigravityCredits: Boolean(antigravity?.['antigravity-credits'] ?? false),
+    quotaAntigravityCredits: readConfigBoolean(antigravity?.['antigravity-credits'], false),
 
     routingStrategy: parseRoutingStrategy(routing?.strategy),
-    routingSessionAffinity: Boolean(routing?.['session-affinity']),
+    routingSessionAffinity: readConfigBoolean(routing?.['session-affinity'], false),
     routingSessionAffinityTTL:
       typeof routing?.['session-affinity-ttl'] === 'string' ? routing['session-affinity-ttl'] : '',
 
@@ -1731,11 +1802,7 @@ export function useVisualConfig() {
             .split('\n')
             .map((key) => key.trim())
             .filter(Boolean);
-          if (apiKeys.length > 0) {
-            doc.setIn(['access', 'api-keys'], apiKeys);
-          } else if (docHas(doc, ['access', 'api-keys'])) {
-            doc.deleteIn(['access', 'api-keys']);
-          }
+          writeClientKeys(doc, apiKeys);
         }
 
         const pluginsDirty =
@@ -1847,11 +1914,16 @@ export function useVisualConfig() {
           setBooleanInDoc(doc, ['oauth', 'providers', 'aistudio', 'ws-auth'], values.wsAuth);
         if (dirtyFields.has('antigravitySensitiveWords')) {
           ensureMapInDoc(doc, ['oauth', 'providers', 'antigravity']);
-          setStringListInDoc(
-            doc,
-            ['oauth', 'providers', 'antigravity', 'sensitive-words'],
-            values.antigravitySensitiveWords
-          );
+          const antigravity = doc.getIn(['oauth', 'providers', 'antigravity'], true);
+          if (isMap(antigravity)) {
+            syncStringSequence(
+              doc,
+              antigravity,
+              'sensitive-words',
+              baselineValues.antigravitySensitiveWords,
+              values.antigravitySensitiveWords
+            );
+          }
           deleteIfMapEmpty(doc, ['oauth', 'providers', 'antigravity']);
         }
         if (dirtyFields.has('devinSensitiveWords')) {

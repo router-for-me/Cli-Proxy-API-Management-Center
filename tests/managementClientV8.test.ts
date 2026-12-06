@@ -9,6 +9,52 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'window');
 });
 
+test('captured mutation transport also suppresses events when its session expires on the same connection', async () => {
+  const events: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {
+      dispatchEvent: (event: Event) => {
+        events.push(event.type);
+        return true;
+      },
+    },
+  });
+  apiClient.setConfig({ apiBase: 'https://proxy.invalid', managementKey: 'fixture-only' });
+  let current = true;
+  const captured = apiClient.captureConnection(() => current);
+  current = false;
+  const adapter: AxiosAdapter = async (config) => ({
+    data: {},
+    status: 200,
+    statusText: 'OK',
+    config,
+    headers: { 'x-cpa-version': 'stale', 'x-cpa-support-plugin': 'true' },
+  });
+  await captured.post('/requests/api-call', {}, { adapter });
+  const unauthorized: AxiosAdapter = async (config) => {
+    throw { isAxiosError: true, message: 'Unauthorized', config, response: { status: 401 } };
+  };
+  await expect(
+    captured.post('/requests/api-call', {}, { adapter: unauthorized })
+  ).rejects.toThrow();
+  expect(events).toEqual([]);
+});
+
+test('captured mutation transport preserves the configured timeout', async () => {
+  apiClient.setConfig({
+    apiBase: 'https://proxy.invalid',
+    managementKey: 'fixture-only',
+    timeout: 45000,
+  });
+  const captured = apiClient.captureConnection();
+  const adapter: AxiosAdapter = async (config) => {
+    expect(config.timeout).toBe(45000);
+    return { data: {}, status: 200, statusText: 'OK', config, headers: {} };
+  };
+  await captured.post('/requests/api-call', {}, { adapter });
+});
+
 describe('v8 management transport', () => {
   test('uses the v8 prefix, bearer authentication and bare JSON scalar writes', async () => {
     apiClient.setConfig({
@@ -87,5 +133,37 @@ test('captured SIWC transport keeps original credentials and suppresses stale ev
     throw { isAxiosError: true, message: 'Unauthorized', config, response: { status: 401 } };
   };
   await expect(captured.delete('/oauth/session', { adapter: unauthorized })).rejects.toThrow();
+  expect(events).toEqual([]);
+});
+
+test('late default-client responses keep their result but emit no events after ABA', async () => {
+  const events: string[] = [];
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: { dispatchEvent: (event: Event) => events.push(event.type) },
+  });
+  const original = { apiBase: 'https://original.invalid', managementKey: 'fixture' };
+  apiClient.setConfig(original);
+  const release = Promise.withResolvers<void>();
+  const adapter: AxiosAdapter = async (config) => {
+    await release.promise;
+    if (config.url === '/unauthorized') {
+      throw { isAxiosError: true, message: 'Unauthorized', config, response: { status: 401 } };
+    }
+    return {
+      data: 'original',
+      status: 200,
+      statusText: 'OK',
+      config,
+      headers: { 'x-cpa-version': 'old', 'x-cpa-support-plugin': 'true' },
+    };
+  };
+  const success = apiClient.get('/config', { adapter });
+  const failure = apiClient.get('/unauthorized', { adapter });
+  apiClient.setConfig({ ...original, managementKey: 'other' });
+  apiClient.setConfig(original);
+  release.resolve();
+  expect(await success).toBe('original');
+  await expect(failure).rejects.toMatchObject({ status: 401 });
   expect(events).toEqual([]);
 });

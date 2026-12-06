@@ -4,7 +4,8 @@
  */
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { optionalLocalStorage } from '@/services/storage/optionalLocalStorage';
 
 export const STORAGE_KEY_PRIVACY = 'cli-proxy-privacy-mode';
 
@@ -23,6 +24,8 @@ export const usePrivacyStore = create<PrivacyState>()(
     }),
     {
       name: STORAGE_KEY_PRIVACY,
+      // Browser policy may deny storage; privacy mode still works for the session.
+      storage: createJSONStorage(() => optionalLocalStorage),
       partialize: (state) => ({ enabled: state.enabled }),
     }
   )

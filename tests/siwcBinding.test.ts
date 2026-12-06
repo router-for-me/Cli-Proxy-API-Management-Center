@@ -36,6 +36,23 @@ describe('SIWC binding', () => {
     expect(supportsSiwcBinding({ ...file, runtimeOnly: true })).toBe(false);
   });
 
+  test.each([
+    ['valid', false, false, 'active'],
+    ['invalid', true, true, 'invalid'],
+    ['invalid', true, false, 'invalid'],
+    ['off', true, true, 'bound'],
+    ['off', true, false, 'unbound'],
+    [undefined, true, true, 'active'],
+    [undefined, false, true, 'bound'],
+    [undefined, true, false, 'unbound'],
+    ['unexpected', false, true, 'bound'],
+  ] as const)('status=%s use=%s bound=%s displays %s', (status, use, bound, expected) => {
+    const { files } = normalizeAuthFilesResponse({
+      files: [{ name: 'codex.json', siwc_status: status, use_siwc: use, siwc_bound: bound }],
+    });
+    expect(getSiwcBindingStatus(files[0])).toBe(expected);
+  });
+
   test('validates full loopback callback URLs, dynamic clients and OAuth errors', () => {
     expect(isSiwcCallbackValid(callback, 'session')).toBe(true);
     expect(isSiwcCallbackValid(`  ${callback}  `, 'session')).toBe(true);
@@ -202,7 +219,7 @@ describe('SIWC binding', () => {
       const messages = JSON.parse(
         readFileSync(new URL(`../src/i18n/locales/${locale}.json`, import.meta.url), 'utf8')
       ).siwc;
-      expect(Object.keys(messages)).toHaveLength(32);
+      expect(Object.keys(messages)).toHaveLength(33);
       expect(
         Object.values(messages).every((value) => typeof value === 'string' && value.length > 0)
       ).toBe(true);

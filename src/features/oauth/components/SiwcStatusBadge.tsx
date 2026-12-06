@@ -3,7 +3,7 @@ import type { SiwcBindingStatus } from '../siwcBinding';
 import styles from './SiwcStatusBadge.module.scss';
 
 /**
- * SIWC binding state as short meta text; only "bound · inactive" is tinted (needs attention).
+ * SIWC binding state as short meta text; "bound · inactive" and "invalid" are tinted (need attention).
  * `withLabel` drops the "SIWC" prefix where the context already says it (inside the dialog).
  */
 export function SiwcStatusBadge({

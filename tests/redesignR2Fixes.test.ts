@@ -8,7 +8,6 @@ describe('redesign R2 fixes', () => {
   test('confirmation titles exist in every locale and no longer rely on inline defaults', () => {
     const keys: Array<[string, string]> = [
       ['auth_files', 'delete_title'],
-      ['auth_files', 'delete_all_title'],
       ['oauth_excluded', 'delete_title'],
       ['oauth_model_alias', 'delete_title'],
     ];

@@ -129,7 +129,7 @@ const buildModelAliases = (
     })
     .filter((m) => m.name);
 
-const buildProviderKeyConfig = (
+export const buildProviderKeyConfig = (
   brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex',
   input: ProviderEntryFormInput,
   existing?: ProviderKeyConfig | GeminiKeyConfig | null
@@ -167,7 +167,12 @@ const buildProviderKeyConfig = (
       mode: input.cloak.mode.trim() || undefined,
       strictMode: input.cloak.strictMode,
       sensitiveWords: parseTextList(input.cloak.sensitiveWordsText),
-      cacheUserId: input.cloak.cacheUserId === true,
+      // An unchecked default is not an override unless this key already has one.
+      cacheUserId:
+        input.cloak.cacheUserId ||
+        (existing && 'cloak' in existing && existing.cloak?.cacheUserId !== undefined)
+          ? input.cloak.cacheUserId
+          : undefined,
     };
   }
   if (brand === 'claude') {
@@ -176,25 +181,23 @@ const buildProviderKeyConfig = (
   return next;
 };
 
-const buildOpenAIConfig = (
+export const buildOpenAIConfig = (
   input: ProviderEntryFormInput,
   existing?: OpenAIProviderConfig | null
 ): OpenAIProviderConfig => {
   const headers = headersFromEntries(input.headers);
   const models = buildModelAliases(input.models, true);
+  // A row keeps only its own saved key. Falling back by position would let a blank new row
+  // inherit the key that used to sit there, restoring a credential the user just removed.
   const apiKeyEntries =
     input.apiKeyEntries
-      ?.map((entry, index) => {
-        const fallbackApiKey =
-          entry.existingApiKey?.trim() || existing?.apiKeyEntries?.[index]?.apiKey?.trim() || '';
-        return {
-          apiKey: entry.apiKey.trim() || fallbackApiKey,
-          sourceIndex: entry.sourceIndex,
-          proxyUrl: entry.proxyUrl.trim() || undefined,
-          weight: entry.weight,
-          authIndex: entry.authIndex?.trim() || undefined,
-        };
-      })
+      ?.map((entry) => ({
+        apiKey: entry.apiKey.trim() || entry.existingApiKey?.trim() || '',
+        sourceIndex: entry.sourceIndex,
+        proxyUrl: entry.proxyUrl.trim() || undefined,
+        weight: entry.weight,
+        authIndex: entry.authIndex?.trim() || undefined,
+      }))
       .filter((entry) => entry.apiKey) ?? [];
 
   return {
@@ -312,11 +315,16 @@ const normalizeSponsorKeyEntries = (
   entries: SponsorKeyEntryInput[] | undefined
 ): SponsorKeyEntryInput[] => (entries ?? []).filter((entry) => sponsorEntryApiKey(entry));
 
-const toggleSponsorConfig = async (raw: SponsorProviderRaw, disabled: boolean) => {
+const toggleSponsorConfig = async (
+  raw: SponsorProviderRaw,
+  disabled: boolean,
+  assertConnection: () => void
+) => {
   for (const item of raw.gemini) {
     const excludedModels = disabled
       ? withDisableAllModelsRule(item.config.excludedModels)
       : withoutDisableAllModelsRule(item.config.excludedModels);
+    assertConnection();
     await providersApi.updateGeminiKey(item.config.apiKey, item.config.baseUrl, {
       ...item.config,
       excludedModels,
@@ -326,6 +334,7 @@ const toggleSponsorConfig = async (raw: SponsorProviderRaw, disabled: boolean) =
     const excludedModels = disabled
       ? withDisableAllModelsRule(item.config.excludedModels)
       : withoutDisableAllModelsRule(item.config.excludedModels);
+    assertConnection();
     await providersApi.updateCodexConfig(item.config.apiKey, item.config.baseUrl, {
       ...item.config,
       excludedModels,
@@ -335,12 +344,14 @@ const toggleSponsorConfig = async (raw: SponsorProviderRaw, disabled: boolean) =
     const excludedModels = disabled
       ? withDisableAllModelsRule(item.config.excludedModels)
       : withoutDisableAllModelsRule(item.config.excludedModels);
+    assertConnection();
     await providersApi.updateClaudeConfig(item.config.apiKey, item.config.baseUrl, {
       ...item.config,
       excludedModels,
     });
   }
   for (const item of raw.openai) {
+    assertConnection();
     await providersApi.updateOpenAIProviderDisabled(item.index, disabled, item.config.source);
   }
 };
@@ -484,7 +495,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
   /* ------------------- mutations ------------------- */
 
   const persistSponsorConfig = useCallback(
-    async (brand: SponsorProviderBrand, input: ProviderEntryFormInput) => {
+    async (
+      brand: SponsorProviderBrand,
+      input: ProviderEntryFormInput,
+      // Each protocol is a separate write; stop the sequence if the connection changes mid-way.
+      assertConnection: () => void
+    ) => {
       const definition = getSponsorProviderDefinition(brand);
       const raw = buildKimiRaw(config);
       const entries = normalizeSponsorKeyEntries(input.sponsorKeyEntries);
@@ -502,15 +518,18 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             current?.config
           );
           if (current) {
+            assertConnection();
             await providersApi.updateGeminiKey(current.config.apiKey, current.config.baseUrl, {
               ...next,
               source: current.config.source,
             });
           } else {
+            assertConnection();
             await providersApi.createGeminiKey(next);
           }
         } else {
           for (const item of raw.gemini) {
+            assertConnection();
             await providersApi.deleteGeminiKey(
               item.config.apiKey,
               item.config.baseUrl,
@@ -529,16 +548,19 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           currentCodex?.config
         );
         if (currentCodex) {
+          assertConnection();
           await providersApi.updateCodexConfig(
             currentCodex.config.apiKey,
             currentCodex.config.baseUrl,
             { ...next, source: currentCodex.config.source }
           );
         } else {
+          assertConnection();
           await providersApi.createCodexConfig(next);
         }
       } else {
         for (const item of raw.codex) {
+          assertConnection();
           await providersApi.deleteCodexConfig(
             item.config.apiKey,
             item.config.baseUrl,
@@ -556,16 +578,19 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           currentClaude?.config
         );
         if (currentClaude) {
+          assertConnection();
           await providersApi.updateClaudeConfig(
             currentClaude.config.apiKey,
             currentClaude.config.baseUrl,
             { ...next, source: currentClaude.config.source }
           );
         } else {
+          assertConnection();
           await providersApi.createClaudeConfig(next);
         }
       } else {
         for (const item of raw.claude) {
+          assertConnection();
           await providersApi.deleteClaudeConfig(
             item.config.apiKey,
             item.config.baseUrl,
@@ -583,15 +608,18 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           currentOpenAI?.config
         );
         if (currentOpenAI) {
+          assertConnection();
           await providersApi.updateOpenAIProvider(
             currentOpenAI.config.name,
             currentOpenAI.index,
             next
           );
         } else {
+          assertConnection();
           await providersApi.createOpenAIProvider(next);
         }
       } else if (currentOpenAI) {
+        assertConnection();
         await providersApi.deleteOpenAIProvider(currentOpenAI.index, currentOpenAI.config.source);
       }
     },
@@ -633,7 +661,10 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
         } else if (brand === 'openaiCompatibility') {
           await providersApi.createOpenAIProvider(buildOpenAIConfig(input));
         } else if (brand === 'kimi') {
-          await runSponsorMutationWithRecovery(() => persistSponsorConfig(brand, input), refetch);
+          await runSponsorMutationWithRecovery(
+            (assertConnection) => persistSponsorConfig(brand, input, assertConnection),
+            refetch
+          );
         }
         await refetch();
       } finally {
@@ -705,7 +736,10 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             buildOpenAIConfig(input, resource.raw as OpenAIProviderConfig)
           );
         } else if (brand === 'kimi') {
-          await runSponsorMutationWithRecovery(() => persistSponsorConfig(brand, input), refetch);
+          await runSponsorMutationWithRecovery(
+            (assertConnection) => persistSponsorConfig(brand, input, assertConnection),
+            refetch
+          );
         }
         await refetch();
       } finally {
@@ -786,9 +820,10 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           );
           updateConfigValue('openai-compatibility', next);
         } else if (sel.brand === 'kimi') {
-          await runSponsorMutationWithRecovery(async () => {
+          await runSponsorMutationWithRecovery(async (assertConnection) => {
             const raw = resource.raw as SponsorProviderRaw;
             for (const item of raw.gemini) {
+              assertConnection();
               await providersApi.deleteGeminiKey(
                 item.config.apiKey,
                 item.config.baseUrl,
@@ -796,6 +831,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
               );
             }
             for (const item of raw.codex) {
+              assertConnection();
               await providersApi.deleteCodexConfig(
                 item.config.apiKey,
                 item.config.baseUrl,
@@ -803,6 +839,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
               );
             }
             for (const item of raw.claude) {
+              assertConnection();
               await providersApi.deleteClaudeConfig(
                 item.config.apiKey,
                 item.config.baseUrl,
@@ -813,6 +850,7 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
               .map((item) => item.index)
               .sort((left, right) => right - left);
             for (const index of openAIIndices) {
+              assertConnection();
               await providersApi.deleteOpenAIProvider(
                 index,
                 raw.openai.find((item) => item.index === index)?.config.source
@@ -883,7 +921,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           );
         } else if (brand === 'kimi') {
           await runSponsorMutationWithRecovery(
-            () => toggleSponsorConfig(resource.raw as SponsorProviderRaw, disabled),
+            (assertConnection) =>
+              toggleSponsorConfig(resource.raw as SponsorProviderRaw, disabled, assertConnection),
             refetch
           );
         }
