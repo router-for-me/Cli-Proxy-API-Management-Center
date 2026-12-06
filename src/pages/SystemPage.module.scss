@@ -142,6 +142,13 @@
   gap: $space-3 $space-4;
 }
 
+.sectionActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
 .sectionCopy {
   display: flex;
   flex-direction: column;

@@ -1,10 +1,13 @@
 import { useTranslation } from 'react-i18next';
 import type { ConfigSectionProps } from '../../types';
 import { SectionCard } from '../SectionCard';
-import { SettingList, TextSetting } from '../fields/FieldPrimitives';
+import { SettingList, TextSetting, ToggleSetting } from '../fields/FieldPrimitives';
 import { getValidationMessage } from '../blocks/shared';
 
-/** 04 流式传输：keepalive 与 bootstrap 重试；nonstream-keepalive-interval 是顶层 YAML 键。 */
+/**
+ * 04 流式传输：keepalive 与 bootstrap 重试；nonstream-keepalive-interval 是顶层 YAML 键。
+ * 「首 token 前心跳」写入 requests.streaming，但表单值是顶层 sendKeepaliveBeforeFt。
+ */
 export function SectionStreaming({
   values,
   validationErrors,
@@ -45,6 +48,14 @@ export function SectionStreaming({
           disabled={disabled}
           error={keepaliveError}
           adornment={isKeepaliveOff ? disabledBadge : undefined}
+        />
+        <ToggleSetting
+          fieldId="sendKeepaliveBeforeFt"
+          label={t('config_management.visual.additions.sendKeepaliveBeforeFt.label')}
+          description={t('config_management.visual.additions.sendKeepaliveBeforeFt.hint')}
+          checked={values.sendKeepaliveBeforeFt}
+          disabled={disabled}
+          onChange={(sendKeepaliveBeforeFt) => onChange({ sendKeepaliveBeforeFt })}
         />
         <TextSetting
           fieldId="streamingBootstrapRetries"

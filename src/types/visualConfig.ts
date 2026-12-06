@@ -14,6 +14,11 @@ export type CodexLiveICEServerDraft = {
 };
 
 export type VisualConfigFieldPath =
+  | 'maxRequestBodyBytes'
+  | 'tlsHandshakeTimeoutSeconds'
+  | 'modelCatalog'
+  | 'codexModelCatalog'
+  | 'devinModelCatalog'
   | 'trustedProxies'
   | 'discoveryServiceType'
   | 'transientErrorCooldownSeconds'
@@ -40,6 +45,7 @@ export type VisualConfigFieldPath =
   | 'streaming.nonstreamKeepaliveInterval';
 
 export type VisualConfigValidationErrorCode =
+  | 'invalid_catalog_source'
   | 'invalid_trusted_proxies'
   | 'invalid_discovery_service_type'
   | 'invalid_duration'
@@ -52,6 +58,7 @@ export type VisualConfigValidationErrorCode =
   | 'integer_range_0_65535'
   | 'port_range'
   | 'integer'
+  | 'unsafe_integer_use_source'
   | 'non_negative_integer'
   | 'integer_range_1_3600';
 
@@ -127,6 +134,12 @@ export type VisualConfigValues = {
   discoveryInterfacesExclude: string[];
   discoveryAuthRequired: boolean;
 
+  maxRequestBodyBytes: string;
+  tlsHandshakeTimeoutSeconds: string;
+  sendKeepaliveBeforeFt: boolean;
+  modelCatalog: string;
+  codexModelCatalog: string;
+  devinModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -188,6 +201,8 @@ export type VisualConfigValues = {
   authAutoRefreshWorkers: string;
   /** OAuth-only: oauth.providers.antigravity.antigravity-credits. */
   quotaAntigravityCredits: boolean;
+  routingSessionAffinityRebindOn: 'any' | 'quota' | 'never';
+  routingSessionAffinityRebindOnModels: string[];
   routingStrategy: RoutingStrategy;
   routingSessionAffinity: boolean;
   routingSessionAffinityTTL: string;
@@ -229,6 +244,12 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   discoveryInterfacesExclude: [],
   discoveryAuthRequired: true,
 
+  maxRequestBodyBytes: '',
+  tlsHandshakeTimeoutSeconds: '',
+  sendKeepaliveBeforeFt: false,
+  modelCatalog: '',
+  codexModelCatalog: '',
+  devinModelCatalog: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',
@@ -288,6 +309,8 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   gptImage2BaseModel: '',
   authAutoRefreshWorkers: '',
   quotaAntigravityCredits: false,
+  routingSessionAffinityRebindOn: 'any',
+  routingSessionAffinityRebindOnModels: [],
   routingStrategy: 'round-robin',
   routingSessionAffinity: false,
   routingSessionAffinityTTL: '',

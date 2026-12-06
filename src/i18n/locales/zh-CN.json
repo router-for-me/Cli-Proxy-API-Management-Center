@@ -1164,6 +1164,7 @@
     "visual_mode_save_blocked": "请先修复 YAML 语法错误，再从可视化模式保存",
     "source_changes_before_visual": "源码有未保存的修改，请先保存或放弃修改，再切换到可视化模式。",
     "precise_save_incomplete": "精准保存未完成，部分修改可能已生效。草稿已保留，请再次保存以重新核对服务端差异。",
+    "unsafe_yaml_structure": "可视化编辑器无法在不影响其他 YAML 设置的情况下修改 {{path}}。草稿已保留，请改用源码编辑器完成此项修改。",
     "concurrent_list_conflict": "服务端列表 {{path}} 已在草稿基线之后发生变更。为避免覆盖这些修改，已阻止保存。草稿仍保留；请记下本地修改，再重新加载配置并核对合并。",
     "precise_save_recovery_required": "无法回读保存结果，已暂停编辑。请再次保存以恢复草稿基线，或重新加载配置。",
     "visual_mode_latest_yaml_invalid": "服务端最新配置包含无效 YAML，请先切回源码模式检查后再保存可视化修改：{{message}}",
@@ -1334,6 +1335,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 服务器",
           "hint": "可选的 STUN/TURN 服务器，URL 支持 stun:、stuns:、turn: 或 turns:。JSON 配置 API 不返回 TURN 凭据。请通过密码字段填写凭据，勿将秘密暴露在截图或日志中。"
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "会话重新绑定条件",
+          "hint": "仅在启用会话亲和性时生效。任意失败（默认）：凭证的任何失败都会把会话改绑到故障转移凭证。仅配额或认证错误：临时错误只让当前请求转移，会话仍绑定原凭证；配额、认证和模型错误才改绑。从不：已绑定的会话永不转到其他凭证，直接返回错误。",
+          "any": "任意失败",
+          "quota": "仅配额或认证错误",
+          "never": "从不"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "从不重新绑定的模型",
+          "hint": "列出的模型始终按“从不”处理，不受重新绑定条件影响。匹配时忽略大小写和 (high) 这类思考后缀。仅在启用会话亲和性时生效。"
+        },
+        "maxRequestBodyBytes": {
+          "label": "请求体上限（字节）",
+          "hint": "服务接受的入站请求体最大字节数。0、负数或留空表示不限制。"
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "上游 TLS 握手超时（秒）",
+          "hint": "仅限制内置上游 TLS 客户端（用于 Claude Code 与 Codex/ChatGPT）的 TLS 握手。不影响建立连接、代理 CONNECT 以及已建立的流。0、负数或留空表示关闭。"
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "首个 token 前发送心跳",
+          "hint": "等待首个 token 时也发送 SSE 心跳。仅当 Keepalive 秒数大于 0 时生效。"
+        },
+        "modelCatalogs": {
+          "title": "模型目录来源",
+          "hint": "每个来源可填 http(s) URL，或后端主机上的绝对文件路径。留空则使用默认目录。",
+          "general": "通用目录",
+          "codex": "Codex 目录",
+          "devin": "Devin 目录",
+          "placeholder": "默认"
         }
       },
       "search": {
@@ -1608,11 +1640,13 @@
         "integer_range_0_65535": "请输入 0 到 65535 之间的整数",
         "port_range": "请输入 1 到 65535 之间的有效端口",
         "integer": "请输入整数",
+        "unsafe_integer_use_source": "该整数超出可视化编辑器可精确处理的范围，请在 YAML 源码模式中编辑此设置。",
         "non_negative_integer": "请输入非负整数",
         "integer_range_1_3600": "请输入 1 到 3600 之间的整数",
         "payload_invalid_number": "请输入有效数字",
         "payload_invalid_boolean": "请选择 true 或 false",
-        "payload_invalid_json": "请输入有效的 JSON"
+        "payload_invalid_json": "请输入有效的 JSON",
+        "invalid_catalog_source": "请输入 http(s) URL 或绝对文件路径。"
       },
       "common": {
         "edit": "编辑",
@@ -1755,7 +1789,7 @@
     "strategy_weighted_round_robin": "加权轮询",
     "strategy_fill_first": "优先填满",
     "affinity_label": "启用会话亲和性",
-    "affinity_desc": "同一会话固定使用一个凭据，直到它不可用。",
+    "affinity_desc": "同一会话的请求固定发往同一凭证。失败时是否把会话转到其他凭证，取决于配置面板中的重新绑定条件。",
     "retry_label": "故障转移",
     "request_retry": "重试轮数",
     "request_retry_desc": "首轮所有凭据都失败后，再重试的轮数。",
@@ -1985,7 +2019,8 @@
     "clear_login_title": "本地登录信息",
     "clear_login_desc": "清理本地保存的登录信息并退出登录。",
     "clear_login_button": "清理登录信息",
-    "clear_login_confirm": "确认清理本地登录信息并退出登录？"
+    "clear_login_confirm": "确认清理本地登录信息并退出登录？",
+    "models_catalog_sources_link": "目录来源"
   },
   "notification": {
     "save_failed": "保存失败",

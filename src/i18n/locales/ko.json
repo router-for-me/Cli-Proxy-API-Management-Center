@@ -1171,6 +1171,7 @@
     "visual_mode_save_blocked": "YAML 구문 오류를 수정하기 전에는 시각 모드에서 저장할 수 없습니다",
     "source_changes_before_visual": "시각 모드로 전환하기 전에 저장되지 않은 소스 수정 사항을 저장하거나 취소하세요.",
     "precise_save_incomplete": "정밀 저장이 완료되지 않았습니다. 일부 변경 사항이 이미 적용되었을 수 있습니다. 초안은 유지됩니다. 다시 저장하여 남은 서버 차이점을 검토하세요.",
+    "unsafe_yaml_structure": "다른 YAML 설정에 영향을 주지 않고는 시각적 편집기에서 {{path}}을(를) 변경할 수 없습니다. 초안은 유지됩니다. 소스 편집기에서 변경하세요.",
     "concurrent_list_conflict": "서버 목록 {{path}}이(가) 초안 기준점 이후에 변경되었습니다. 해당 변경 사항을 덮어쓰지 않도록 저장이 차단되었습니다. 초안은 유지됩니다. 수정한 내용을 메모한 후 설정을 다시 로드하여 조정하세요.",
     "precise_save_recovery_required": "저장 결과를 다시 읽어오지 못했습니다. 편집이 일시 중지되었습니다. 다시 저장하여 초안 기준점을 복구하거나 설정을 다시 로드하세요.",
     "visual_mode_latest_yaml_invalid": "서버의 최신 설정에 잘못된 YAML이 포함되어 있습니다. 시각적 변경 사항을 저장하기 전에 소스 모드에서 검토하세요: {{message}}",
@@ -1341,6 +1342,37 @@
         "codexLiveMediaRelayICEServers": {
           "label": "ICE 서버",
           "hint": "stun:, stuns:, turn:, turns: URL을 사용하는 선택적 STUN/TURN 서버입니다. TURN 자격 증명은 JSON 설정 API에서 생략됩니다. 자격 증명을 비밀번호로 입력하고 스크린샷이나 로그에 비밀 정보가 노출되지 않도록 주의하세요."
+        },
+        "routingSessionAffinityRebindOn": {
+          "label": "실패 시 세션 재바인딩",
+          "hint": "세션 어피니티가 활성화된 경우에만 적용됩니다. 모든 실패(기본값): 자격 증명의 모든 실패 시 세션을 대체 자격 증명으로 옮깁니다. 할당량 또는 인증 오류: 일시적 오류는 해당 요청만 전환하고 세션은 원래 자격 증명에 유지되며, 할당량·인증·모델 오류일 때만 옮깁니다. 안 함: 바인딩된 세션은 다른 자격 증명으로 옮기지 않고 오류를 반환합니다.",
+          "any": "모든 실패",
+          "quota": "할당량 또는 인증 오류",
+          "never": "안 함"
+        },
+        "routingSessionAffinityRebindOnModels": {
+          "label": "재바인딩하지 않는 모델",
+          "hint": "목록의 모델은 재바인딩 설정과 관계없이 항상 '안 함'을 사용합니다. 대소문자와 (high) 같은 사고 접미사는 무시하고 비교합니다. 세션 어피니티가 활성화된 경우에만 적용됩니다."
+        },
+        "maxRequestBodyBytes": {
+          "label": "최대 요청 본문 크기(바이트)",
+          "hint": "서버가 허용하는 수신 요청 본문의 최대 크기입니다. 0, 음수 또는 빈 값이면 제한하지 않습니다."
+        },
+        "tlsHandshakeTimeoutSeconds": {
+          "label": "업스트림 TLS 핸드셰이크 시간 제한(초)",
+          "hint": "Claude Code와 Codex/ChatGPT에 쓰이는 내장 업스트림 TLS 클라이언트의 TLS 핸드셰이크만 제한합니다. 연결 수립, 프록시 CONNECT, 이미 수립된 스트림에는 영향을 주지 않습니다. 0, 음수 또는 빈 값이면 사용하지 않습니다."
+        },
+        "sendKeepaliveBeforeFt": {
+          "label": "첫 토큰 전 Keepalive",
+          "hint": "첫 토큰을 기다리는 동안에도 SSE 하트비트를 보냅니다. Keepalive 시간(초)이 0보다 클 때만 적용됩니다."
+        },
+        "modelCatalogs": {
+          "title": "모델 카탈로그 소스",
+          "hint": "각 소스는 http(s) URL 또는 백엔드 호스트의 절대 파일 경로입니다. 비워 두면 기본 카탈로그를 사용합니다.",
+          "general": "일반 카탈로그",
+          "codex": "Codex 카탈로그",
+          "devin": "Devin 카탈로그",
+          "placeholder": "기본값"
         }
       },
       "search": {
@@ -1615,11 +1647,13 @@
         "integer_range_0_65535": "0에서 65535 사이의 정수를 입력하세요",
         "port_range": "1에서 65535 사이의 유효한 포트를 입력하세요",
         "integer": "정수를 입력하세요",
+        "unsafe_integer_use_source": "이 정수는 시각 편집기가 정확하게 처리할 수 있는 범위를 벗어납니다. YAML 소스 모드에서 이 설정을 편집하세요.",
         "non_negative_integer": "0 이상의 정수를 입력하세요",
         "integer_range_1_3600": "1에서 3600 사이의 정수를 입력하세요",
         "payload_invalid_number": "유효한 숫자를 입력하세요",
         "payload_invalid_boolean": "true 또는 false를 선택하세요",
-        "payload_invalid_json": "유효한 JSON을 입력하세요"
+        "payload_invalid_json": "유효한 JSON을 입력하세요",
+        "invalid_catalog_source": "http(s) URL 또는 절대 파일 경로를 입력하세요."
       },
       "common": {
         "edit": "편집",
@@ -1763,7 +1797,7 @@
     "strategy_weighted_round_robin": "가중 라운드 로빈",
     "strategy_fill_first": "먼저 채우기",
     "affinity_label": "세션 고정",
-    "affinity_desc": "자격 증명을 사용할 수 없게 될 때까지 세션을 그 자격 증명에 고정합니다.",
+    "affinity_desc": "같은 세션의 요청은 같은 자격 증명으로 갑니다. 실패 시 세션을 다른 자격 증명으로 옮길지는 설정 패널의 재바인딩 설정을 따릅니다.",
     "retry_label": "장애 조치",
     "request_retry": "재시도 횟수",
     "request_retry_desc": "첫 라운드에서 모든 자격 증명이 실패한 뒤 추가로 시도하는 라운드 수입니다.",
@@ -1993,7 +2027,8 @@
     "clear_login_title": "로컬 로그인 데이터",
     "clear_login_desc": "로컬에 저장된 로그인 데이터를 지우고 로그아웃합니다.",
     "clear_login_button": "로그인 데이터 지우기",
-    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?"
+    "clear_login_confirm": "로컬 로그인 데이터를 지우고 지금 로그아웃하시겠습니까?",
+    "models_catalog_sources_link": "카탈로그 소스"
   },
   "notification": {
     "save_failed": "저장 실패",

@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconGithub, IconBookOpen, IconExternalLink, IconCode } from '@/components/ui/icons';
+import {
+  IconGithub,
+  IconBookOpen,
+  IconExternalLink,
+  IconCode,
+  IconSlidersHorizontal,
+} from '@/components/ui/icons';
 import {
   useAuthStore,
   useConfigStore,
@@ -379,14 +386,21 @@ export function SystemPage() {
             <h2 id="system-models-title" className={styles.sectionTitle}>
               {t('system_info.models_title')}
             </h2>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => fetchModels({ forceRefresh: true })}
-              loading={modelsLoading}
-            >
-              {t('common.refresh')}
-            </Button>
+            <div className={styles.sectionActions}>
+              {/* Sources are edited only in the config editor; this just jumps there. */}
+              <Link className="btn btn-secondary btn-sm" to="/config?field=modelCatalog">
+                <IconSlidersHorizontal size={16} />
+                {t('system_info.models_catalog_sources_link')}
+              </Link>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => fetchModels({ forceRefresh: true })}
+                loading={modelsLoading}
+              >
+                {t('common.refresh')}
+              </Button>
+            </div>
           </header>
           {modelStatusLine}
           {!modelsLoading && models.length > 0 && (
