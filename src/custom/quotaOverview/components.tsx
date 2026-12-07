@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { IconCheck, IconPencil, IconRefreshCw, IconX, type IconProps } from '@/components/ui/icons';
 import type { ResolvedTheme } from '@/types';
-import { formatInstantShort, formatRelativeInstant } from '@/utils/quota';
+import { formatInstantShort } from '@/utils/quota';
 import {
   QUOTA_PROGRESS_HIGH_THRESHOLD,
   QUOTA_PROGRESS_MEDIUM_THRESHOLD,
@@ -81,14 +81,14 @@ const routingWindowKey = (key: string, pool: string | undefined) =>
   pool && key.startsWith(`${pool}-`) ? key.slice(pool.length + 1) : key;
 
 function ResetWhen({ atMs, nowMs }: { atMs: number | null; nowMs: number }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (atMs === null || atMs <= nowMs) {
     return <span className={styles.muted}>{t('pd_overview.no_reset')}</span>;
   }
   return (
     <span className={styles.muted}>
       <strong className={styles.relative}>
-        {formatRelativeInstant(atMs, nowMs, i18n.language)}
+        {t('pd_overview.in_time', { time: formatCountdown(atMs, nowMs) })}
       </strong>
       {' · '}
       {formatInstantShort(atMs)}

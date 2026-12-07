@@ -3,7 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import i18n from '@/i18n';
 import '@/custom/i18n';
-import { ResetsCell } from '@/custom/quotaOverview/components';
+import { LedgerRow, ResetsCell } from '@/custom/quotaOverview/components';
 import {
   backAtMs,
   buildOverviewCredential,
@@ -253,6 +253,26 @@ describe('quota overview model', () => {
       expect(html).toContain(i18n.t(`pd_overview.reset_${scope}`));
     }
     expect(html).toContain('disabled');
+  });
+
+  test('ledger reset countdowns keep the hours past the last whole day', () => {
+    const html = renderToStaticMarkup(
+      createElement(LedgerRow, {
+        credential: credential('a.json', claudeQuota(10, 10, NOW + 60 * HOUR)),
+        resolvedTheme: 'dark',
+        nowMs: NOW,
+        firstInLine: false,
+        hideEmails: false,
+        canRefresh: false,
+        resetting: false,
+        onRefresh: () => {},
+        onReset: () => {},
+        onRename: async () => {},
+      })
+    );
+    expect(html).toContain('in 2d 12h');
+    expect(html).toContain('in 2h 0m');
+    expect(html).not.toContain('in 2 days');
   });
 
   test('masks email local parts and prefers the account note', () => {
