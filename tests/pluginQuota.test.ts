@@ -7,6 +7,8 @@ import { authFilesApi, normalizeAuthFilesResponse } from '@/services/api/authFil
 import { resolveAuthFileQuotaType } from '@/features/authFiles/logic';
 import { classifyQuotaFiles, resolveQuotaProviderType } from '@/features/quota/logic';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
+import { QuotaErrorMessage } from '@/features/quota/components/QuotaErrorMessage';
+import { AntigravityValidationError } from '@/services/api/antigravityValidation';
 import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import type { PluginListEntry, PluginListResponse, PluginQuotaState } from '@/types';
@@ -65,6 +67,69 @@ describe('generic plugin quota', () => {
   afterEach(() => {
     list.mockRestore();
     resetPluginQuotaRouteCache();
+  });
+
+  test('renders the native verification link for a structured Agy quota challenge', async () => {
+    const pluginId = 'cliproxy-antigravity';
+    const file = { name: 'agy.json', type: 'agy', authIndex: '7', quotaPluginId: pluginId };
+    const link = 'https://accounts.google.com/v3/signin/continue?test=1';
+    const challenge = {
+      status: 403,
+      details: { code: 'agy_validation_required', verification_url: link },
+    };
+    const post = spyOn(apiClient, 'post').mockRejectedValue(challenge);
+    try {
+      const error = await fetchPluginQuota(file, i18n.t).catch((cause: unknown) => cause);
+      expect(post).toHaveBeenCalledWith('/plugins/cliproxy-antigravity/quota', { auth_index: '7' });
+      expect(error).toBeInstanceOf(AntigravityValidationError);
+      const quota = QUOTA_ADAPTERS.plugin.buildErrorState(
+        i18n.t('antigravity_quota.verify_account'),
+        403,
+        error
+      );
+      const markup = renderToStaticMarkup(
+        createElement(QuotaErrorMessage, { quota, i18nPrefix: 'plugin_quota' })
+      );
+      expect(markup).toContain(i18n.t('antigravity_quota.verify_account'));
+      expect(markup).toContain(`href="${link}"`);
+      expect(markup).toContain('rel="noopener noreferrer"');
+      expect(markup).toContain(i18n.t('quota_management.open_verification_link'));
+
+      for (const [candidate, original] of [
+        [file, { ...challenge, status: 502 }],
+        [file, { ...challenge, details: { ...challenge.details, code: 'permission_denied' } }],
+        [file, { ...challenge, details: { code: 'agy_validation_required' } }],
+        [
+          file,
+          {
+            ...challenge,
+            details: {
+              ...challenge.details,
+              verification_url:
+                'https://accounts.google.com.example.test/v3/signin/continue?test=1',
+            },
+          },
+        ],
+        [
+          file,
+          {
+            ...challenge,
+            details: {
+              ...challenge.details,
+              verification_url: 'https://accounts.google.com/other?test=1',
+            },
+          },
+        ],
+        [{ ...file, quotaPluginId: 'other-plugin' }, challenge],
+      ] as const) {
+        post.mockRejectedValue(original);
+        expect(await fetchPluginQuota(candidate, i18n.t).catch((cause: unknown) => cause)).toBe(
+          original
+        );
+      }
+    } finally {
+      post.mockRestore();
+    }
   });
 
   test('keeps built-in quota cards when a plugin also advertises quota', () => {

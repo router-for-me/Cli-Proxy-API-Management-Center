@@ -7,11 +7,17 @@ import type {
   PluginQuotaMetric,
   PluginQuotaState,
 } from '@/types';
+import {
+  AntigravityValidationError,
+  googleAccountsUrl,
+} from '@/services/api/antigravityValidation';
 import { apiClient } from '@/services/api/client';
 import { pluginsApi } from '@/services/api/plugins';
 import { normalizeAuthIndex } from '@/utils/authIndex';
+import { isRecord } from '@/utils/helpers';
 import {
   buildAntigravityQuotaGroups,
+  getStatusFromError,
   isDisabledAuthFile,
   isPluginQuotaFile,
   selectedQuotaPluginId,
@@ -137,10 +143,28 @@ export const fetchPluginQuota = async (
   }
   if (!pluginId) throw new Error(t('plugin_quota.plugin_not_found', { provider }));
 
-  const payload = await apiClient.post<PluginQuotaPayload>(
-    `/plugins/${encodeURIComponent(pluginId)}/quota`,
-    { auth_index: authIndex }
-  );
+  const payload = await apiClient
+    .post<PluginQuotaPayload>(`/plugins/${encodeURIComponent(pluginId)}/quota`, {
+      auth_index: authIndex,
+    })
+    .catch((error: unknown) => {
+      if (
+        pluginId === 'cliproxy-antigravity' &&
+        getStatusFromError(error) === 403 &&
+        isRecord(error) &&
+        isRecord(error.details) &&
+        error.details.code === 'agy_validation_required'
+      ) {
+        const link = googleAccountsUrl(error.details.verification_url);
+        if (link) {
+          const url = new URL(link);
+          if (url.pathname === '/v3/signin/continue' && url.search && !url.hash) {
+            throw new AntigravityValidationError(t('antigravity_quota.verify_account'), link);
+          }
+        }
+      }
+      throw error;
+    });
   return {
     groups: buildAntigravityQuotaGroups(payload),
     subscription: normalizeSubscription(payload.subscription),
@@ -157,12 +181,13 @@ export const PLUGIN_CONFIG: QuotaProviderData<PluginQuotaState, PluginQuotaData>
   storeSetter: 'setPluginQuota',
   buildLoadingState: () => ({ status: 'loading', groups: [], subscription: null, summary: [] }),
   buildSuccessState: (data) => ({ status: 'success', ...data }),
-  buildErrorState: (error, errorStatus) => ({
+  buildErrorState: (error, errorStatus, cause) => ({
     status: 'error',
     groups: [],
     subscription: null,
     summary: [],
     error,
     errorStatus,
+    ...(cause instanceof AntigravityValidationError && { validation: { url: cause.url } }),
   }),
 };
