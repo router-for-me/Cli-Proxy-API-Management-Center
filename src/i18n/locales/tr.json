@@ -570,6 +570,7 @@
     "reset_credits_invalid_payload": "Geçersiz Elle Sıfırlama Bitiş Yanıtı",
     "reset_button": "Kotayı Sıfırla",
     "reset_confirm_title": "Codex Kotasını Sıfırla",
+    "reset_confirm_message": "“{{name}}” için Codex Kotasını Sıfırlamak üzere 1 Elle Sıfırlama Tüketilir. Devam Edilsin Mi?",
     "reset_confirm_button": "Kotayı Sıfırla",
     "reset_not_confirmed": "Kota Sıfırlaması Onaylanmadı. Yeniden Denemeden Önce Kotayı Yenile.",
     "reset_refresh_failed": "Kota sıfırlandı ancak güncel bakiye okunamadı. Kotayı yenileyin; bir sıfırlama hakkı daha kullanmayın.",

@@ -570,6 +570,7 @@
     "reset_credits_invalid_payload": "수동 초기화 만료 시간 응답이 올바르지 않습니다.",
     "reset_button": "할당량 초기화",
     "reset_confirm_title": "Codex 할당량 초기화",
+    "reset_confirm_message": "수동 초기화 1회를 소모하여 \"{{name}}\"의 Codex 할당량을 초기화합니다. 계속하시겠습니까?",
     "reset_confirm_button": "할당량 초기화",
     "reset_not_confirmed": "할당량 초기화가 확인되지 않았습니다. 할당량을 새로 고친 후 다시 시도하세요.",
     "reset_refresh_failed": "할당량은 초기화되었지만 최신 잔액을 읽지 못했습니다. 다시 초기화하지 말고 할당량을 새로 고치세요.",
