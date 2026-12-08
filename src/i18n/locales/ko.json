@@ -1768,7 +1768,7 @@
     "exhausted": "모두 사용 불가",
     "exhausted_retry": "재시도 {{count}}회 후 오류 반환",
     "exhausted_no_retry": "바로 오류 반환",
-    "footnote": "미리보기는 세션 고정, API 키의 실시간 쿨다운, WebSocket 우선을 반영하지 않습니다. API 키의 모델은 설정에서 추론하며, 플러그인이 등록한 모델은 알 수 없음으로 표시됩니다.",
+    "footnote": "미리보기는 세션 고정, 실시간 한도 초기화 순서, API 키 대기 시간 및 WebSocket 우선 설정을 반영하지 않습니다. API 키 모델은 설정에서 추론하며 플러그인 등록 모델은 알 수 없음으로 표시됩니다.",
     "kind_api_key": "API 키",
     "kind_oauth": "OAuth",
     "kind_compat_keys": "키 {{count}}개",

@@ -1761,7 +1761,7 @@
     "exhausted": "全部不可用",
     "exhausted_retry": "再重试 {{count}} 轮后返回错误",
     "exhausted_no_retry": "直接返回错误",
-    "footnote": "预览不含会话亲和性、API Key 的实时冷却和 WebSocket 优先；API Key 的可用模型按配置推算，插件注册的模型显示为未知。",
+    "footnote": "预览不考虑会话亲和性、实时配额重置顺序、API 密钥冷却和 WebSocket 偏好。API 密钥模型根据配置推断；插件注册的模型显示为未知。",
     "kind_api_key": "API Key",
     "kind_oauth": "OAuth",
     "kind_compat_keys": "{{count}} 个密钥",

@@ -1713,7 +1713,7 @@
     "exhausted": "Tất cả không khả dụng",
     "exhausted_retry": "Trả lỗi sau {{count}} vòng thử lại nữa",
     "exhausted_no_retry": "Trả lỗi ngay",
-    "footnote": "Bản xem trước không tính gắn phiên, trạng thái hạ nhiệt hiện tại của API key và ưu tiên WebSocket. Mô hình của API key được suy ra từ cấu hình; mô hình do plugin đăng ký hiển thị là chưa rõ.",
+    "footnote": "Bản xem trước bỏ qua liên kết phiên, thứ tự đặt lại hạn mức trực tiếp, thời gian chờ khóa API và ưu tiên WebSocket. Mô hình khóa API được suy ra từ cấu hình; mô hình do plugin đăng ký hiển thị là chưa rõ.",
     "kind_api_key": "API Key",
     "kind_oauth": "OAuth",
     "kind_compat_keys": "Số key: {{count}}",

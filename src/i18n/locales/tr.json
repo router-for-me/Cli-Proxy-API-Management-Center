@@ -1768,7 +1768,7 @@
     "exhausted": "Hepsi kullanılamıyor",
     "exhausted_retry": "{{count}} yeniden deneme turundan sonra hata döner",
     "exhausted_no_retry": "Doğrudan hata döner",
-    "footnote": "Önizleme oturum bağlılığını, API anahtarlarının anlık soğumasını ve WebSocket önceliğini hesaba katmaz. API anahtarı modelleri yapılandırmadan çıkarılır; eklentilerin kaydettiği modeller bilinmiyor olarak görünür.",
+    "footnote": "Önizleme oturum bağlılığını, canlı kota sıfırlama sırasını, API anahtarı bekleme sürelerini ve WebSocket tercihini dikkate almaz. API anahtarı modelleri yapılandırmadan çıkarılır; eklenti modelleri bilinmiyor olarak gösterilir.",
     "kind_api_key": "API Anahtarı",
     "kind_oauth": "OAuth",
     "kind_compat_keys": "Anahtar: {{count}}",
