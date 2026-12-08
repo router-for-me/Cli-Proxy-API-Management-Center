@@ -652,9 +652,13 @@
     "remaining": "剩餘 {{percent}}%"
   },
   "plugin_quota": {
+    "reset_select": "選擇重設週期",
+    "reset_five_hour": "5 小時",
+    "reset_weekly": "每週",
+    "reset_available": "可用 {{count}}",
     "reset_button": "使用重設卡",
     "reset_confirm_title": "使用重設卡？",
-    "reset_confirm_message": "為 {{name}} 使用一張可用重設卡？ZCode 會選擇已用盡的額度，兩者都耗盡時優先重設每週額度。",
+    "reset_confirm_message": "為 {{name}} 選擇要重設的額度，將使用一張對應類型的重設卡。",
     "reset_success": "已重設 {{name}} 的額度。",
     "reset_failed": "無法重設 {{name}} 的額度：{{message}}",
     "reset_credit_unavailable": "額度已變更，請重新整理後重試。",

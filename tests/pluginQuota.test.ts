@@ -22,6 +22,7 @@ import { QUOTA_TAB_ORDER } from '@/features/quota/constants';
 import {
   fetchPluginQuota,
   resetPluginQuota,
+  resetWindowOptions,
   normalizePluginQuotaSummary,
   resetPluginQuotaRouteCache,
   resolveQuotaPluginId,
@@ -107,8 +108,8 @@ describe('generic plugin quota', () => {
     }
   });
 
-  test('manual plugin reset targets v8 plugin quota and refreshes the result', async () => {
-    const remove = spyOn(apiClient, 'delete').mockResolvedValue({ status: 'ok' });
+  test('manual plugin reset forwards the chosen window and refreshes the result', async () => {
+    const remove = spyOn(apiClient, 'postPluginManagement').mockResolvedValue({ success: true });
     const post = spyOn(apiClient, 'post').mockResolvedValue({
       summary: [{ key: 'weekly_resets', label: 'Weekly resets', value: 1 }],
     });
@@ -120,12 +121,14 @@ describe('generic plugin quota', () => {
         quotaPluginId: 'omc-zcode-oauth',
         quotaProvider: 'zcode',
       };
-      const result = await resetPluginQuota(file, i18n.t);
-      expect(remove.mock.calls).toEqual([['/plugins/omc-zcode-oauth/quota?auth_index=7']]);
+      const result = await resetPluginQuota(file, i18n.t, 'WEEK');
+      expect(remove.mock.calls).toEqual([
+        ['/v0/management/zcode/reset', { auth_index: '7', reset_type: 'WEEK' }],
+      ]);
       expect(result.status).toBe('success');
       expect(result.summary[0]?.value).toBe(1);
       post.mockRejectedValue(new Error('offline'));
-      const stale = await resetPluginQuota(file, i18n.t);
+      const stale = await resetPluginQuota(file, i18n.t, 'WEEK');
       expect(stale.status).toBe('error');
       expect(stale.error).toBe(i18n.t('plugin_quota.reset_refresh_failed'));
     } finally {
@@ -133,6 +136,32 @@ describe('generic plugin quota', () => {
       post.mockRestore();
       get.mockRestore();
     }
+  });
+
+  test('reset window picker shows both counts and disables unavailable cards', async () => {
+    const { ResetWindowPicker } =
+      await import('@/features/quota/providers/plugin/ResetWindowPicker');
+    const options = resetWindowOptions({
+      status: 'success',
+      groups: [],
+      summary: [
+        { key: 'five_hour_resets', label: '5h resets', value: 0 },
+        { key: 'weekly_resets', label: 'Weekly resets', value: 2 },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      createElement(ResetWindowPicker, {
+        fileName: 'synthetic.json',
+        options,
+        defaultId: 'WEEK',
+        onSelect: () => {},
+        t: i18n.t,
+      })
+    );
+    expect(html.match(/<input[^>]*value="FIVE_HOUR"[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(html.match(/<input[^>]*value="WEEK"[^>]*>/)?.[0]).toContain('checked=""');
+    expect(html).toContain(i18n.t('plugin_quota.reset_five_hour'));
+    expect(html).toContain(i18n.t('plugin_quota.reset_weekly'));
   });
 
   test('keeps built-in quota cards when a plugin also advertises quota', () => {

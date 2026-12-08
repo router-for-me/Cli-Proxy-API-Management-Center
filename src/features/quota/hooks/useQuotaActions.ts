@@ -13,6 +13,10 @@ import {
 } from '@/stores';
 import { apiClient } from '@/services/api/client';
 import { confirmResetCredit } from '../providers/codex/confirmResetCredit';
+import { ResetWindowPicker } from '../providers/plugin/ResetWindowPicker';
+import { resetWindowOptions } from '../providers/plugin/data';
+import { createElement } from 'react';
+import type { PluginQuotaState } from '@/types';
 import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -112,14 +116,28 @@ export function useQuotaActions(disableControls: boolean) {
         }
       };
       if (adapter.type === 'plugin') {
+        const options = resetWindowOptions(quota as PluginQuotaState);
+        let selected = options.find((option) => option.count > 0)?.id;
+        if (!selected) {
+          showNotification(t('plugin_quota.reset_credit_unavailable'), 'warning');
+          return;
+        }
         const revision = apiClient.getConnectionRevision();
         useNotificationStore.getState().showConfirmation({
           title: t('plugin_quota.reset_confirm_title'),
-          message: t('plugin_quota.reset_confirm_message', { name: file.name }),
+          message: createElement(ResetWindowPicker, {
+            fileName: file.name,
+            options,
+            defaultId: selected,
+            onSelect: (id: string) => {
+              selected = id;
+            },
+            t,
+          }),
           confirmText: t('plugin_quota.reset_button'),
           variant: 'primary',
           onConfirm: async () => {
-            if (revision === apiClient.getConnectionRevision()) await redeem('');
+            if (revision === apiClient.getConnectionRevision() && selected) await redeem(selected);
           },
         });
       } else {

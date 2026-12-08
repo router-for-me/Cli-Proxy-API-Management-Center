@@ -481,9 +481,13 @@
     "fetch_all": "Fetch All"
   },
   "plugin_quota": {
+    "reset_select": "Reset window",
+    "reset_five_hour": "5 hours",
+    "reset_weekly": "Weekly",
+    "reset_available": "Available {{count}}",
     "reset_button": "Use reset card",
     "reset_confirm_title": "Activate reset card?",
-    "reset_confirm_message": "Use one available reset card for {{name}}? ZCode chooses the exhausted window and prioritizes the weekly reset when both are exhausted.",
+    "reset_confirm_message": "Choose the reset window for {{name}}. One card of the selected type will be used.",
     "reset_success": "Quota reset for {{name}}.",
     "reset_failed": "Could not reset quota for {{name}}: {{message}}",
     "reset_credit_unavailable": "Quota changed. Refresh and try again.",

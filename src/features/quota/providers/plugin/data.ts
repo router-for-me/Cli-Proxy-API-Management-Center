@@ -8,6 +8,7 @@ import type {
   PluginQuotaState,
 } from '@/types';
 import { apiClient } from '@/services/api/client';
+import { authFilesApi } from '@/services/api/authFiles';
 import { pluginsApi } from '@/services/api/plugins';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import {
@@ -167,7 +168,8 @@ export const fetchPluginQuota = async (
 
 export const resetPluginQuota = async (
   file: AuthFileItem,
-  t: TFunction
+  t: TFunction,
+  resetType: string
 ): Promise<PluginQuotaState> => {
   const authIndex = normalizeAuthIndex(file.authIndex ?? file['auth_index']);
   if (!authIndex) throw new Error(t('plugin_quota.missing_auth_index'));
@@ -175,10 +177,17 @@ export const resetPluginQuota = async (
   const pluginId =
     selectedQuotaPluginId(file) ?? resolveQuotaPluginId(await loadQuotaPlugins(), provider);
   if (!pluginId) throw new Error(t('plugin_quota.plugin_not_found', { provider }));
-  await apiClient.delete(
-    `/plugins/${encodeURIComponent(pluginId)}/quota?auth_index=${encodeURIComponent(authIndex)}`
-  );
+  if (pluginId !== 'omc-zcode-oauth' || !['FIVE_HOUR', 'WEEK'].includes(resetType)) {
+    throw new Error(t('plugin_quota.reset_credit_unavailable'));
+  }
+  // Authenticated extension declared by the ZCode plugin. The generic quota
+  // DELETE endpoint carries no reset-window selection.
+  await apiClient.postPluginManagement('/v0/management/zcode/reset', {
+    auth_index: authIndex,
+    reset_type: resetType,
+  });
   try {
+    await authFilesApi.resetCooldown(authIndex);
     return { status: 'success', ...(await fetchPluginQuota(file, t)) };
   } catch {
     // Redemption succeeded. Preserve that result and let the user refresh again.
@@ -191,6 +200,19 @@ export const resetPluginQuota = async (
     };
   }
 };
+
+export const resetWindowOptions = (quota: PluginQuotaState) => [
+  {
+    id: 'FIVE_HOUR',
+    labelKey: 'plugin_quota.reset_five_hour',
+    count: quota.summary.find((metric) => metric.key === 'five_hour_resets')?.value ?? 0,
+  },
+  {
+    id: 'WEEK',
+    labelKey: 'plugin_quota.reset_weekly',
+    count: quota.summary.find((metric) => metric.key === 'weekly_resets')?.value ?? 0,
+  },
+];
 
 export const PLUGIN_CONFIG: QuotaProviderData<PluginQuotaState, PluginQuotaData> = {
   type: 'plugin',

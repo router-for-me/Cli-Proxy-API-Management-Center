@@ -658,9 +658,13 @@
     "remaining": "Осталось {{percent}}%"
   },
   "plugin_quota": {
+    "reset_select": "Какой лимит сбросить",
+    "reset_five_hour": "5 часов",
+    "reset_weekly": "Неделя",
+    "reset_available": "Доступно {{count}}",
     "reset_button": "Использовать ресет",
     "reset_confirm_title": "Активировать ресет?",
-    "reset_confirm_message": "Использовать одну доступную reset-карту для {{name}}? ZCode выберет исчерпанный лимит. Если исчерпаны оба, будет использован недельный ресет.",
+    "reset_confirm_message": "Выберите лимит для {{name}}. Будет использована одна карта выбранного типа.",
     "reset_success": "Квота {{name}} сброшена.",
     "reset_failed": "Не удалось сбросить квоту {{name}}. {{message}}",
     "reset_credit_unavailable": "Квота изменилась. Обновите её и повторите.",

@@ -652,9 +652,13 @@
     "remaining": "剩余 {{percent}}%"
   },
   "plugin_quota": {
+    "reset_select": "选择重置周期",
+    "reset_five_hour": "5 小时",
+    "reset_weekly": "每周",
+    "reset_available": "可用 {{count}}",
     "reset_button": "使用重置卡",
     "reset_confirm_title": "使用重置卡？",
-    "reset_confirm_message": "为 {{name}} 使用一张可用重置卡？ZCode 会选择已用尽的额度，两者都耗尽时优先重置每周额度。",
+    "reset_confirm_message": "为 {{name}} 选择要重置的额度，将使用一张对应类型的重置卡。",
     "reset_success": "已重置 {{name}} 的额度。",
     "reset_failed": "无法重置 {{name}} 的额度：{{message}}",
     "reset_credit_unavailable": "额度已变化，请刷新后重试。",

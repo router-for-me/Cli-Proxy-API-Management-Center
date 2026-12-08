@@ -481,9 +481,13 @@
     "fetch_all": "Tümünü Getir"
   },
   "plugin_quota": {
+    "reset_select": "Sıfırlanacak kota",
+    "reset_five_hour": "5 saat",
+    "reset_weekly": "Haftalık",
+    "reset_available": "Kullanılabilir {{count}}",
     "reset_button": "Sıfırlama kartını kullan",
     "reset_confirm_title": "Sıfırlama kartı kullanılsın mı?",
-    "reset_confirm_message": "{{name}} için bir kart kullanılsın mı? ZCode tükenen kotayı seçer. İkisi de tükenmişse haftalık kotayı önceliklendirir.",
+    "reset_confirm_message": "{{name}} için sıfırlanacak kotayı seçin. Seçilen türden bir kart kullanılacak.",
     "reset_success": "{{name}} kotası sıfırlandı.",
     "reset_failed": "{{name}} kotası sıfırlanamadı: {{message}}",
     "reset_credit_unavailable": "Kota değişti. Yenileyip tekrar deneyin.",

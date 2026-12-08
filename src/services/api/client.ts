@@ -245,6 +245,15 @@ class ApiClient {
   /**
    * PUT request
    */
+  /** Send a request to an authenticated route declared by a plugin. */
+  async postPluginManagement<T = unknown>(path: string, data?: unknown): Promise<T> {
+    if (!this.apiBase || !/^\/v0\/management\/[a-zA-Z0-9/_-]+$/.test(path)) {
+      throw new Error('Invalid plugin management route');
+    }
+    const root = this.apiBase.replace(/\/v8\/management$/, '');
+    return this.post<T>(`${root}${path}`, data);
+  }
+
   async put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<T> {
     const response = await this.instance.put<T>(url, data, config);
     return response.data;

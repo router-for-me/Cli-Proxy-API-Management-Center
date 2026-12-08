@@ -481,9 +481,13 @@
     "fetch_all": "Lấy tất cả"
   },
   "plugin_quota": {
+    "reset_select": "Chọn hạn mức đặt lại",
+    "reset_five_hour": "5 giờ",
+    "reset_weekly": "Hàng tuần",
+    "reset_available": "Có {{count}}",
     "reset_button": "Dùng thẻ đặt lại",
     "reset_confirm_title": "Kích hoạt thẻ đặt lại?",
-    "reset_confirm_message": "Dùng một thẻ đặt lại cho {{name}}? ZCode chọn hạn mức đã hết và ưu tiên hạn mức tuần khi cả hai đã hết.",
+    "reset_confirm_message": "Chọn hạn mức đặt lại cho {{name}}. Sẽ dùng một thẻ thuộc loại đã chọn.",
     "reset_success": "Đã đặt lại hạn mức cho {{name}}.",
     "reset_failed": "Không thể đặt lại hạn mức cho {{name}}: {{message}}",
     "reset_credit_unavailable": "Hạn mức đã thay đổi. Hãy làm mới rồi thử lại.",
