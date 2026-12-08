@@ -23,7 +23,7 @@ import type { PoolSummary } from '../forecast/pools';
 import type { QuotaCardState } from '../providers';
 import { AccountRow } from './AccountRow';
 import {
-  credentialStatus,
+  effectiveCredentialStatus,
   historyWindowCells,
   liveWindowCells,
   priorityKeys,
@@ -158,7 +158,8 @@ export function AccountsTable(props: AccountsTableProps) {
             rows.map((row) => ({
               key: getQuotaCacheKey(row.entry.file),
               deadlineMs: row.placement.deadlineMs,
-              status: credentialStatus(row.entry.file, now).status,
+              status: effectiveCredentialStatus(row.entry.file, row.entry.type, row.cells, now)
+                .status,
               sessionLimited: row.placement.sessionLimited,
             }))
           )
