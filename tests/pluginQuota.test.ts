@@ -475,6 +475,26 @@ describe('generic plugin quota', () => {
     ]);
   });
 
+  test('renders paid-through calendar dates without shifting them to another day', async () => {
+    await i18n.changeLanguage('ru');
+    const value = Date.UTC(2026, 11, 12) / 1000;
+    const summary = normalizePluginQuotaSummary([
+      { key: 'subscription_period_end', label: 'Paid through', value, format: 'date' },
+      { key: 'bad-date', label: 'Bad date', value: 1e30, format: 'date' },
+    ]);
+    expect(summary).toHaveLength(1);
+    expect(summary[0].format).toBe('date');
+    const html = renderQuota({ status: 'success', groups: [], subscription: null, summary });
+    expect(html).toContain('Оплачено до');
+    expect(html).toContain(
+      new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+        new Date(value * 1000)
+      )
+    );
+    expect(html).not.toContain('Bad date');
+    await i18n.changeLanguage('en');
+  });
+
   test('keeps buckets with the same window distinct when plugins omit bucket IDs', () => {
     const groups = buildAntigravityQuotaGroups({
       groups: [

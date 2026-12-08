@@ -41,7 +41,14 @@ export const normalizePluginQuotaSummary = (
     if (!key || !label || typeof metric.value !== 'number' || !Number.isFinite(metric.value))
       return [];
     const format =
-      metric.format === 'currency' || metric.format === 'number' ? metric.format : undefined;
+      metric.format === 'currency' || metric.format === 'number' || metric.format === 'date'
+        ? metric.format
+        : undefined;
+    if (
+      format === 'date' &&
+      (metric.value <= 0 || !Number.isFinite(new Date(metric.value * 1000).getTime()))
+    )
+      return [];
     const unit =
       typeof metric.unit === 'string' && metric.unit.trim() ? metric.unit.trim() : undefined;
     const currency =

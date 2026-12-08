@@ -653,6 +653,7 @@
     "remaining": "剩餘 {{percent}}%"
   },
   "plugin_quota": {
+    "subscription_period_end": "已付費至",
     "reset_select": "選擇重設週期",
     "reset_five_hour": "5 小時",
     "reset_weekly": "每週",
@@ -1796,7 +1797,7 @@
     "strategy_round_robin_desc": "同層每個憑證輪流接收請求。",
     "strategy_weighted_round_robin_desc": "同層依權重比例分配請求。",
     "strategy_fill_first_desc": "同層先用滿一個憑證，不可用時再換下一個。",
-    "strategy_earliest_reset_desc": "在目前優先級中優先使用每週配額最早重設的 Codex 帳戶。每 15 分鐘更新配額；重設時間未知時輪詢選擇，仍遵循工作階段親和性。",
+    "strategy_earliest_reset_desc": "在目前優先級中選擇配額最早重設的帳戶。優先比較每週視窗，否則使用最近的已知重設時間。支援內建及外掛配額，包括 ZCode。每 15 分鐘背景查詢；重設時間未知時輪詢選擇，仍遵循工作階段親和性。",
     "affinity_label": "啟用會話親和性",
     "affinity_desc": "同一會話的請求固定送往同一憑證。失敗時是否把會話轉到其他憑證，取決於設定面板中的重新綁定條件。",
     "retry_label": "故障轉移",
