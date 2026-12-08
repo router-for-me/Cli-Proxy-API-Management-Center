@@ -1803,7 +1803,7 @@
     "strategy_round_robin_desc": "Each credential in the tier takes requests in turn.",
     "strategy_weighted_round_robin_desc": "Requests are split across the tier by weight.",
     "strategy_fill_first_desc": "One credential takes everything until it is unavailable, then the next.",
-    "strategy_earliest_reset_desc": "Spends the Codex account with the soonest weekly reset in the active tier. Quota is fetched every 5 minutes. Unknown resets use round-robin; session affinity still applies.",
+    "strategy_earliest_reset_desc": "Spends the Codex account with the soonest weekly reset in the active tier. Quota is fetched every 15 minutes. Unknown resets use round-robin; session affinity still applies.",
     "affinity_label": "Session affinity",
     "affinity_desc": "Requests of one session stick to one credential. Whether a failure moves the session to another credential follows the rebind setting in the Config Panel.",
     "retry_label": "Failover",

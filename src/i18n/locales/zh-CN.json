@@ -1796,7 +1796,7 @@
     "strategy_round_robin_desc": "同层每个凭证轮流接收请求。",
     "strategy_weighted_round_robin_desc": "同层按权重比例分配请求。",
     "strategy_fill_first_desc": "同层先用满一个凭证，不可用时再换下一个。",
-    "strategy_earliest_reset_desc": "在当前优先级中优先使用每周配额最早重置的 Codex 账户。每 5 分钟更新配额；重置时间未知时轮询选择，仍遵循会话亲和性。",
+    "strategy_earliest_reset_desc": "在当前优先级中优先使用每周配额最早重置的 Codex 账户。每 15 分钟更新配额；重置时间未知时轮询选择，仍遵循会话亲和性。",
     "affinity_label": "启用会话亲和性",
     "affinity_desc": "同一会话的请求固定发往同一凭证。失败时是否把会话转到其他凭证，取决于配置面板中的重新绑定条件。",
     "retry_label": "故障转移",

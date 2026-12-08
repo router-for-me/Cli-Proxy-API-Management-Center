@@ -1803,7 +1803,7 @@
     "strategy_round_robin_desc": "Katmandaki her kimlik sırayla istek alır.",
     "strategy_weighted_round_robin_desc": "İstekler katman içinde ağırlığa göre bölünür.",
     "strategy_fill_first_desc": "Bir kimlik kullanılamaz olana kadar her şeyi alır, sonra sıradakine geçilir.",
-    "strategy_earliest_reset_desc": "Etkin öncelikte haftalık kotası en erken sıfırlanacak Codex hesabını kullanır. Kotalar 5 dakikada bir güncellenir. Sıfırlama bilinmiyorsa sırayla seçilir; oturum bağlılığı korunur.",
+    "strategy_earliest_reset_desc": "Etkin öncelikte haftalık kotası en erken sıfırlanacak Codex hesabını kullanır. Kotalar 15 dakikada bir güncellenir. Sıfırlama bilinmiyorsa sırayla seçilir; oturum bağlılığı korunur.",
     "affinity_label": "Oturum bağlılığı",
     "affinity_desc": "Bir oturumun istekleri aynı kimliğe gider. Bir hatada oturumun başka kimliğe taşınıp taşınmayacağı Yapılandırma Paneli'ndeki yeniden bağlama ayarına bağlıdır.",
     "retry_label": "Yük devretme",

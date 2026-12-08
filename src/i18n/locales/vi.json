@@ -1748,7 +1748,7 @@
     "strategy_round_robin_desc": "Mỗi thông tin xác thực trong tầng lần lượt nhận yêu cầu.",
     "strategy_weighted_round_robin_desc": "Yêu cầu được chia trong tầng theo trọng số.",
     "strategy_fill_first_desc": "Một thông tin xác thực nhận hết cho đến khi không khả dụng, rồi đến cái tiếp theo.",
-    "strategy_earliest_reset_desc": "Ưu tiên tài khoản Codex có lần đặt lại hạn mức tuần gần nhất trong mức ưu tiên hiện tại. Cập nhật hạn mức mỗi 5 phút. Khi không rõ thời điểm, dùng luân phiên; vẫn giữ liên kết phiên.",
+    "strategy_earliest_reset_desc": "Ưu tiên tài khoản Codex có lần đặt lại hạn mức tuần gần nhất trong mức ưu tiên hiện tại. Cập nhật hạn mức mỗi 15 phút. Khi không rõ thời điểm, dùng luân phiên; vẫn giữ liên kết phiên.",
     "affinity_label": "Gắn phiên",
     "affinity_desc": "Yêu cầu của cùng một phiên đi tới cùng một thông tin xác thực. Việc chuyển phiên sang thông tin xác thực khác khi lỗi tùy theo thiết lập gắn lại trong Bảng cấu hình.",
     "retry_label": "Chuyển đổi dự phòng",
