@@ -307,6 +307,7 @@ routing:
       ['wrr', 'weighted-round-robin'],
       ['fillfirst', 'fill-first'],
       ['ff', 'fill-first'],
+      ['earliest-reset', 'earliest-reset'],
       [undefined, 'round-robin'],
     ] as const) {
       expect(parseRoutingStrategy(input)).toBe(expected);

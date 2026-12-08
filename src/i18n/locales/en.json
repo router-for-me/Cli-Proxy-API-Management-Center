@@ -216,7 +216,8 @@
     "ws_auth_enable": "Require auth for /ws/*",
     "routing_strategy_round_robin": "round-robin (cycle)",
     "routing_strategy_weighted_round_robin": "weighted-round-robin (weighted cycle)",
-    "routing_strategy_fill_first": "fill-first (prioritize)"
+    "routing_strategy_fill_first": "fill-first (prioritize)",
+    "routing_strategy_earliest_reset": "Earliest reset"
   },
   "auth_files": {
     "sync_catalog_button": "Sync model catalog",
@@ -1519,6 +1520,7 @@
           "strategy_round_robin": "Round Robin",
           "strategy_weighted_round_robin": "Weighted Round Robin",
           "strategy_fill_first": "Fill First",
+          "strategy_earliest_reset": "Earliest reset",
           "session_affinity_ttl": "Session Affinity TTL",
           "force_model_prefix": "Force Model Prefix",
           "force_model_prefix_desc": "Unprefixed model requests only use credentials without prefix",
@@ -1797,9 +1799,11 @@
     "strategy_round_robin": "Round-robin",
     "strategy_weighted_round_robin": "Weighted round-robin",
     "strategy_fill_first": "Fill first",
+    "strategy_earliest_reset": "Earliest reset",
     "strategy_round_robin_desc": "Each credential in the tier takes requests in turn.",
     "strategy_weighted_round_robin_desc": "Requests are split across the tier by weight.",
     "strategy_fill_first_desc": "One credential takes everything until it is unavailable, then the next.",
+    "strategy_earliest_reset_desc": "Spends the Codex account with the soonest weekly reset in the active tier. Quota is fetched every 5 minutes. Unknown resets use round-robin; session affinity still applies.",
     "affinity_label": "Session affinity",
     "affinity_desc": "Requests of one session stick to one credential. Whether a failure moves the session to another credential follows the rebind setting in the Config Panel.",
     "retry_label": "Failover",

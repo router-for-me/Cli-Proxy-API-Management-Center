@@ -47,6 +47,10 @@ export function SectionNetwork({
       label: t('config_management.visual.sections.network.strategy_weighted_round_robin'),
     },
     {
+      value: 'earliest-reset',
+      label: t('config_management.visual.sections.network.strategy_earliest_reset'),
+    },
+    {
       value: 'fill-first',
       label: t('config_management.visual.sections.network.strategy_fill_first'),
     },

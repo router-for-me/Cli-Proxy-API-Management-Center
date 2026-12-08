@@ -144,6 +144,8 @@ describe('routing board rendering', () => {
     expect(html).toContain('role="radiogroup"');
     expect(html).toMatch(/role="radio" aria-checked="true" tabindex="0"[^>]*>.*Weighted/);
     expect(html).toContain('Requests are split across the tier by weight.');
+    expect(html).toContain('Earliest reset');
+    expect(html).toContain('soonest weekly reset');
   });
 
   test('policy explanations sit in InfoTips after their labels, controls stay described', async () => {

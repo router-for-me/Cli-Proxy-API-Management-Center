@@ -98,6 +98,7 @@ export function normalizeRoutingStrategy(value: unknown): RoutingStrategy {
   if (['weighted-round-robin', 'weightedroundrobin', 'wrr'].includes(text)) {
     return 'weighted-round-robin';
   }
+  if (text === 'earliest-reset') return 'earliest-reset';
   if (['fill-first', 'fillfirst', 'ff'].includes(text)) return 'fill-first';
   // CPA runs an unrecognised strategy as round-robin.
   return 'round-robin';
