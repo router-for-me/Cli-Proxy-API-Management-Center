@@ -304,4 +304,73 @@ describe('account rows', () => {
     });
     expect(byName['down@example.com'].status).toBe('unavailable');
   });
+
+  test('marks an exhausted account cooling and keeps priority on the remaining one', () => {
+    const history: QuotaHistory = {
+      enabled: true,
+      now: NOW,
+      pollIntervalSeconds: 600,
+      accounts: [
+        {
+          authId: 'ag-empty',
+          authIndex: 'ag-empty',
+          fileName: 'ag-empty',
+          provider: 'antigravity',
+          label: '',
+          email: '',
+          plan: '',
+          windows: [
+            {
+              id: 'five_hour',
+              periodSeconds: 5 * 3600,
+              points: [{ t: NOW - 5 * 60 * 1000, used: 0, resetAt: NOW + 2 * H }],
+              droppedAt: null,
+            },
+            {
+              id: 'seven_day',
+              periodSeconds: 7 * 24 * 3600,
+              points: [{ t: NOW - 5 * 60 * 1000, used: 100, resetAt: NOW + 110 * H }],
+              droppedAt: null,
+            },
+          ],
+        },
+        {
+          authId: 'ag-ready',
+          authIndex: 'ag-ready',
+          fileName: 'ag-ready',
+          provider: 'antigravity',
+          label: '',
+          email: '',
+          plan: '',
+          windows: [
+            {
+              id: 'five_hour',
+              periodSeconds: 5 * 3600,
+              points: [{ t: NOW - 5 * 60 * 1000, used: 0, resetAt: NOW + 5 * H }],
+              droppedAt: null,
+            },
+            {
+              id: 'seven_day',
+              periodSeconds: 7 * 24 * 3600,
+              points: [{ t: NOW - 5 * 60 * 1000, used: 1, resetAt: NOW + 157 * H }],
+              droppedAt: null,
+            },
+          ],
+        },
+      ],
+    };
+    const rows = buildAccountRows(
+      [
+        file('ag-empty', { type: 'antigravity', authIndex: 'ag-empty' }),
+        file('ag-ready', { type: 'antigravity', authIndex: 'ag-ready' }),
+      ],
+      history,
+      'weekly-reset-weighted-round-robin',
+      NOW
+    );
+    expect(rows.map((row) => [row.name, row.status, row.statusUntil, row.priority])).toEqual([
+      ['ag-empty@example.com', 'cooling', NOW + 110 * H, false],
+      ['ag-ready@example.com', 'serving', null, true],
+    ]);
+  });
 });

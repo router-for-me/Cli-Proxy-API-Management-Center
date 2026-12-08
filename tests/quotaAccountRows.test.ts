@@ -2,6 +2,8 @@ import { describe, expect, test } from 'bun:test';
 import type { TFunction } from 'i18next';
 import {
   credentialStatus,
+  effectiveCredentialStatus,
+  exhaustedResetMs,
   historyWindowCells,
   isPriorityEligible,
   priorityKeys,
@@ -341,6 +343,81 @@ describe('routing hints', () => {
     });
     // No recovery time at all: unavailable for good.
     expect(credentialStatus(base, NOW)).toEqual({ status: 'unavailable', until: null });
+  });
+
+  test('read an account with a spent routed window as cooling until its reset', () => {
+    const idleAntigravity: AuthFileItem = { name: 'antigravity-memo.json', type: 'antigravity' };
+    const agCells = [
+      {
+        id: 'gemini-models:five_hour',
+        label: '5-hour limit',
+        remaining: 100,
+        resetAtMs: NOW + 2 * H,
+        periodHours: 5,
+      },
+      {
+        id: 'gemini-models:seven_day',
+        label: 'Weekly limit',
+        remaining: 0,
+        resetAtMs: NOW + 110 * H,
+        periodHours: 168,
+      },
+    ];
+    expect(effectiveCredentialStatus(idleAntigravity, 'antigravity', agCells, NOW)).toEqual({
+      status: 'cooling',
+      until: NOW + 110 * H,
+    });
+    // Exhausted account with an earlier reset cannot steal Priority from a serving one.
+    expect([
+      ...priorityKeys([
+        {
+          key: 'memo',
+          deadlineMs: NOW + 110 * H,
+          status: effectiveCredentialStatus(idleAntigravity, 'antigravity', agCells, NOW).status,
+          sessionLimited: true,
+        },
+        {
+          key: 'active',
+          deadlineMs: NOW + 157 * H,
+          status: 'serving',
+          sessionLimited: true,
+        },
+      ]),
+    ]).toEqual(['active']);
+
+    // Multiple spent windows take the latest future reset.
+    const bothSpent = [
+      { id: 'five-hour', label: '5-hour', remaining: 0, resetAtMs: NOW + 2 * H },
+      { id: 'seven-day', label: 'Weekly', remaining: 0, resetAtMs: NOW + 40 * H },
+    ];
+    expect(exhaustedResetMs('claude', bothSpent, NOW)).toBe(NOW + 40 * H);
+
+    // Model-only windows (Claude Fable) do not cool the whole account.
+    const fableOnlySpent = [
+      { id: 'seven-day', label: 'Weekly', remaining: 55, resetAtMs: NOW + 17 * H },
+      { id: 'seven-day-fable', label: 'Fable', remaining: 0, resetAtMs: NOW + 17 * H },
+    ];
+    expect(
+      effectiveCredentialStatus({ name: 'c.json', type: 'claude' }, 'claude', fableOnlySpent, NOW)
+    ).toEqual({ status: 'serving', until: null });
+
+    // Real backend unavailable/disabled/cooling states are never overridden.
+    expect(
+      effectiveCredentialStatus(
+        { name: 'broken.json', type: 'antigravity', unavailable: true },
+        'antigravity',
+        agCells,
+        NOW
+      )
+    ).toEqual({ status: 'unavailable', until: null });
+    expect(
+      effectiveCredentialStatus(
+        { name: 'off.json', type: 'antigravity', disabled: true },
+        'antigravity',
+        agCells,
+        NOW
+      )
+    ).toEqual({ status: 'disabled', until: null });
   });
 
   test('send new requests to the earliest deadline, ties sharing', () => {

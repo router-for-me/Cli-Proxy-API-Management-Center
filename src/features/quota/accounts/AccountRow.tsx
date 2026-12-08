@@ -22,7 +22,7 @@ import { useCodexCreditOverage } from '../providers/codex/useCodexCreditOverage'
 import bodyStyles from '../components/QuotaBody.module.scss';
 import { ResetsCell, type ResetLine } from './ResetsCell';
 import {
-  credentialStatus,
+  effectiveCredentialStatus,
   fableUsedUp,
   meterTone,
   timeLeftParts,
@@ -93,7 +93,7 @@ export function AccountRow(props: AccountRowProps) {
   );
 
   const weeklyReset = weeklyResetMs(entry.type, cells);
-  const routing = credentialStatus(file, now);
+  const routing = effectiveCredentialStatus(file, entry.type, cells, now);
   const weight = typeof file.weight === 'number' && file.weight !== 1 ? file.weight : null;
   const renewsAtMs = codex ? resolveResetMs([codex.subscriptionActiveUntil ?? null]) : null;
 

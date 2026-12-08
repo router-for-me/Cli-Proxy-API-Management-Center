@@ -7,6 +7,7 @@
 
 import {
   credentialStatus,
+  latestExhaustedResetMs,
   priorityKeys,
   routingPlacement,
   type CredentialStatus,
@@ -294,7 +295,19 @@ export function buildAccountRows(
       nowMs,
       WEEK_MS
     );
-    const { status, until } = credentialStatus(file, nowMs);
+    const baseStatus = credentialStatus(file, nowMs);
+    const exhaustedReset =
+      baseStatus.status === 'serving'
+        ? latestExhaustedResetMs(
+            [fiveHour, weekly].map((window) => ({
+              remaining: window ? 100 - window.used : null,
+              resetAtMs: window?.resetAt ?? null,
+            })),
+            nowMs
+          )
+        : null;
+    const { status, until } =
+      exhaustedReset !== null ? { status: 'cooling' as const, until: exhaustedReset } : baseStatus;
     const key = `${file.name}|${file.authIndex ?? ''}`;
     placements.set(
       key,

@@ -315,6 +315,66 @@ export const credentialStatus = (
   return { status: 'serving', until: null };
 };
 
+const ACCOUNT_WINDOW_IDS: Partial<Record<QuotaProviderType, readonly string[]>> = {
+  claude: [SESSION_WINDOW_ID, 'seven-day'],
+  codex: [SESSION_WINDOW_ID, 'weekly', 'monthly'],
+};
+
+const isAccountExhaustingWindow = (type: QuotaProviderType, cell: AccountWindowCell): boolean => {
+  if (type === 'antigravity') return isGeminiGroup(cell.id);
+  return ACCOUNT_WINDOW_IDS[type]?.includes(cell.id) ?? false;
+};
+
+/**
+ * Latest future reset among spent windows (`0%` remaining), or null when none
+ * are exhausted.
+ */
+export const latestExhaustedResetMs = (
+  windows: readonly { remaining: number | null; resetAtMs: number | null }[],
+  nowMs: number
+): number | null => {
+  let latest: number | null = null;
+  windows.forEach((window) => {
+    if (meterTone(window.remaining) !== 'empty') return;
+    if (window.resetAtMs === null || window.resetAtMs <= nowMs) return;
+    latest = latest === null ? window.resetAtMs : Math.max(latest, window.resetAtMs);
+  });
+  return latest;
+};
+
+/**
+ * Latest future reset among spent account-wide windows, or null when the
+ * account still has room. Excludes model-only windows (e.g. Claude Fable) that
+ * do not block other models on the credential.
+ */
+export const exhaustedResetMs = (
+  type: QuotaProviderType,
+  cells: AccountWindowCell[],
+  nowMs: number
+): number | null =>
+  latestExhaustedResetMs(
+    cells.filter((cell) => isAccountExhaustingWindow(type, cell)),
+    nowMs
+  );
+
+/**
+ * Credential status adjusted for spent account-wide quota windows: when the
+ * backend reports no active cooldown (e.g. after an in-memory restart) but a
+ * routed window is at 0% with a future reset, treat the account as cooling
+ * until that reset so it reads consistently and cannot steal Priority.
+ */
+export const effectiveCredentialStatus = (
+  file: AuthFileItem,
+  type: QuotaProviderType,
+  cells: AccountWindowCell[],
+  nowMs: number
+): { status: CredentialStatus; until: number | null } => {
+  const base = credentialStatus(file, nowMs);
+  if (base.status !== 'serving') return base;
+  const resetAt = exhaustedResetMs(type, cells, nowMs);
+  return resetAt !== null ? { status: 'cooling', until: resetAt } : base;
+};
+
 /**
  * Credentials whose deadlines lie within this of the earliest one count as tied, and
  * then the session-limited ones go first (backend `WeeklyResetTieBand`).
