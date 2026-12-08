@@ -652,6 +652,13 @@
     "remaining": "剩餘 {{percent}}%"
   },
   "plugin_quota": {
+    "reset_button": "使用重設卡",
+    "reset_confirm_title": "使用重設卡？",
+    "reset_confirm_message": "為 {{name}} 使用一張可用重設卡？ZCode 會選擇已用盡的額度，兩者都耗盡時優先重設每週額度。",
+    "reset_success": "已重設 {{name}} 的額度。",
+    "reset_failed": "無法重設 {{name}} 的額度：{{message}}",
+    "reset_credit_unavailable": "額度已變更，請重新整理後重試。",
+    "reset_refresh_failed": "重設成功，但更新額度失敗。請再次更新。",
     "empty_title": "暫無插件憑證",
     "empty_desc": "連接插件帳戶後即可查看剩餘配額。",
     "idle": "查詢配額",

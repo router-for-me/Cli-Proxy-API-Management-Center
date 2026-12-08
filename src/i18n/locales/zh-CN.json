@@ -652,6 +652,13 @@
     "remaining": "剩余 {{percent}}%"
   },
   "plugin_quota": {
+    "reset_button": "使用重置卡",
+    "reset_confirm_title": "使用重置卡？",
+    "reset_confirm_message": "为 {{name}} 使用一张可用重置卡？ZCode 会选择已用尽的额度，两者都耗尽时优先重置每周额度。",
+    "reset_success": "已重置 {{name}} 的额度。",
+    "reset_failed": "无法重置 {{name}} 的额度：{{message}}",
+    "reset_credit_unavailable": "额度已变化，请刷新后重试。",
+    "reset_refresh_failed": "重置成功，但刷新额度失败。请再次刷新。",
     "empty_title": "暂无插件凭证",
     "empty_desc": "连接插件账户后查看剩余额度。",
     "idle": "查询额度",

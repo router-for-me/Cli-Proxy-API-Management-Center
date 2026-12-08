@@ -481,6 +481,13 @@
     "fetch_all": "Tümünü Getir"
   },
   "plugin_quota": {
+    "reset_button": "Sıfırlama kartını kullan",
+    "reset_confirm_title": "Sıfırlama kartı kullanılsın mı?",
+    "reset_confirm_message": "{{name}} için bir kart kullanılsın mı? ZCode tükenen kotayı seçer. İkisi de tükenmişse haftalık kotayı önceliklendirir.",
+    "reset_success": "{{name}} kotası sıfırlandı.",
+    "reset_failed": "{{name}} kotası sıfırlanamadı: {{message}}",
+    "reset_credit_unavailable": "Kota değişti. Yenileyip tekrar deneyin.",
+    "reset_refresh_failed": "Sıfırlama başarılı, ancak kota yenilenemedi. Tekrar yenileyin.",
     "empty_title": "Eklenti Kimlik Dosyası Yok",
     "empty_desc": "Kalan Kotayı Görmek için Bir Eklenti Hesabı Bağla.",
     "idle": "Kotayı Sorgula",

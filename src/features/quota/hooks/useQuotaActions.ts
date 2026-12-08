@@ -11,6 +11,7 @@ import {
   commitIfQuotaCacheCurrent,
   useNotificationStore,
 } from '@/stores';
+import { apiClient } from '@/services/api/client';
 import { confirmResetCredit } from '../providers/codex/confirmResetCredit';
 import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
@@ -78,10 +79,11 @@ export function useQuotaActions(disableControls: boolean) {
       const quota = getQuotaState(adapter, file);
       if (quota?.status === 'loading' || resettingQuotaName === cacheKey) return;
 
-      confirmResetCredit(file, quota, t, async (creditId) => {
+      const prefix = adapter.type === 'plugin' ? 'plugin_quota' : 'codex_quota';
+      const redeem = async (creditId: string) => {
         // A refresh or credential invalidation can replace the list while the picker is open.
         if (getQuotaState(adapter, file) !== quota) {
-          showNotification(t('codex_quota.reset_credit_unavailable'), 'warning');
+          showNotification(t(`${prefix}.reset_credit_unavailable`), 'warning');
           return;
         }
         const cacheGeneration = captureQuotaCacheGeneration(file.name);
@@ -97,18 +99,32 @@ export function useQuotaActions(disableControls: boolean) {
             if (state.status === 'error') {
               showNotification(state.error ?? t('common.unknown_error'), 'warning');
             } else {
-              showNotification(t('codex_quota.reset_success', { name: file.name }), 'success');
+              showNotification(t(`${prefix}.reset_success`, { name: file.name }), 'success');
             }
           });
         } catch (err: unknown) {
           const message = err instanceof Error ? err.message : t('common.unknown_error');
           commitIfQuotaCacheCurrent(cacheGeneration, () => {
-            showNotification(t('codex_quota.reset_failed', { name: file.name, message }), 'error');
+            showNotification(t(`${prefix}.reset_failed`, { name: file.name, message }), 'error');
           });
         } finally {
           setResettingQuotaName((current) => (current === cacheKey ? null : current));
         }
-      });
+      };
+      if (adapter.type === 'plugin') {
+        const revision = apiClient.getConnectionRevision();
+        useNotificationStore.getState().showConfirmation({
+          title: t('plugin_quota.reset_confirm_title'),
+          message: t('plugin_quota.reset_confirm_message', { name: file.name }),
+          confirmText: t('plugin_quota.reset_button'),
+          variant: 'primary',
+          onConfirm: async () => {
+            if (revision === apiClient.getConnectionRevision()) await redeem('');
+          },
+        });
+      } else {
+        confirmResetCredit(file, quota, t, redeem);
+      }
     },
     [disableControls, resettingQuotaName, showNotification, t]
   );

@@ -27,6 +27,7 @@ type PluginQuotaData = {
   groups: PluginQuotaState['groups'];
   subscription: AntigravityQuotaSubscription | null;
   summary: PluginQuotaMetric[];
+  supportsReset: boolean;
 };
 
 export const normalizePluginQuotaSummary = (
@@ -141,11 +142,54 @@ export const fetchPluginQuota = async (
     `/plugins/${encodeURIComponent(pluginId)}/quota`,
     { auth_index: authIndex }
   );
+  // The v8 plugin list exposes version and quota support, without reset
+  // capabilities. ZCode's manual reset contract starts with version 0.2.6.
+  const plugin =
+    pluginId === 'omc-zcode-oauth'
+      ? (await loadQuotaPlugins().catch(() => [])).find((entry) => entry.id === pluginId)
+      : undefined;
+  const version = plugin?.metadata?.version?.match(/^(\d+)\.(\d+)\.(\d+)(?:$|-)/);
+  const supportsReset =
+    pluginId === 'omc-zcode-oauth' &&
+    Boolean(
+      version &&
+      (Number(version[1]) > 0 ||
+        Number(version[2]) > 2 ||
+        (Number(version[2]) === 2 && Number(version[3]) >= 6))
+    );
   return {
+    supportsReset,
     groups: buildAntigravityQuotaGroups(payload),
     subscription: normalizeSubscription(payload.subscription),
     summary: normalizePluginQuotaSummary(payload.summary),
   };
+};
+
+export const resetPluginQuota = async (
+  file: AuthFileItem,
+  t: TFunction
+): Promise<PluginQuotaState> => {
+  const authIndex = normalizeAuthIndex(file.authIndex ?? file['auth_index']);
+  if (!authIndex) throw new Error(t('plugin_quota.missing_auth_index'));
+  const provider = String(file.quotaProvider ?? file['quota_provider'] ?? '').trim();
+  const pluginId =
+    selectedQuotaPluginId(file) ?? resolveQuotaPluginId(await loadQuotaPlugins(), provider);
+  if (!pluginId) throw new Error(t('plugin_quota.plugin_not_found', { provider }));
+  await apiClient.delete(
+    `/plugins/${encodeURIComponent(pluginId)}/quota?auth_index=${encodeURIComponent(authIndex)}`
+  );
+  try {
+    return { status: 'success', ...(await fetchPluginQuota(file, t)) };
+  } catch {
+    // Redemption succeeded. Preserve that result and let the user refresh again.
+    return {
+      status: 'error',
+      groups: [],
+      subscription: null,
+      summary: [],
+      error: t('plugin_quota.reset_refresh_failed'),
+    };
+  }
 };
 
 export const PLUGIN_CONFIG: QuotaProviderData<PluginQuotaState, PluginQuotaData> = {
@@ -153,6 +197,8 @@ export const PLUGIN_CONFIG: QuotaProviderData<PluginQuotaState, PluginQuotaData>
   i18nPrefix: 'plugin_quota',
   filterFn: (file) => isPluginQuotaFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchPluginQuota,
+  resetQuota: resetPluginQuota,
+  canResetQuota: (quota) => quota.supportsReset === true,
   storeSelector: (state) => state.pluginQuota,
   storeSetter: 'setPluginQuota',
   buildLoadingState: () => ({ status: 'loading', groups: [], subscription: null, summary: [] }),

@@ -280,6 +280,7 @@ export interface PluginQuotaMetric {
 }
 
 export interface PluginQuotaState extends AntigravityQuotaState {
+  supportsReset?: boolean;
   summary: PluginQuotaMetric[];
 }
 

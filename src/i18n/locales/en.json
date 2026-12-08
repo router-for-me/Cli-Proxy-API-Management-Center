@@ -481,6 +481,13 @@
     "fetch_all": "Fetch All"
   },
   "plugin_quota": {
+    "reset_button": "Use reset card",
+    "reset_confirm_title": "Activate reset card?",
+    "reset_confirm_message": "Use one available reset card for {{name}}? ZCode chooses the exhausted window and prioritizes the weekly reset when both are exhausted.",
+    "reset_success": "Quota reset for {{name}}.",
+    "reset_failed": "Could not reset quota for {{name}}: {{message}}",
+    "reset_credit_unavailable": "Quota changed. Refresh and try again.",
+    "reset_refresh_failed": "The reset succeeded, but refreshing quota failed. Refresh quota again.",
     "empty_title": "No Plugin Auth Files",
     "empty_desc": "Connect a plugin account to view its remaining quota.",
     "idle": "Check quota",

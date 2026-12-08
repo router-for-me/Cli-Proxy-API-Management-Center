@@ -21,6 +21,7 @@ import {
 import { QUOTA_TAB_ORDER } from '@/features/quota/constants';
 import {
   fetchPluginQuota,
+  resetPluginQuota,
   normalizePluginQuotaSummary,
   resetPluginQuotaRouteCache,
   resolveQuotaPluginId,
@@ -65,6 +66,73 @@ describe('generic plugin quota', () => {
   afterEach(() => {
     list.mockRestore();
     resetPluginQuotaRouteCache();
+  });
+
+  test('exposes reset for the ZCode build with the manual reset contract', async () => {
+    const post = spyOn(apiClient, 'post').mockResolvedValue({});
+    const file = {
+      name: 'zcode.json',
+      authIndex: '7',
+      quotaPluginId: 'omc-zcode-oauth',
+      quotaProvider: 'zcode',
+    };
+    try {
+      for (const [version, supported] of [
+        ['0.2.5', false],
+        ['0.2.6', true],
+      ] as const) {
+        resetPluginQuotaRouteCache();
+        list.mockResolvedValue(
+          pluginList([
+            quotaPlugin({
+              id: 'omc-zcode-oauth',
+              metadata: {
+                name: 'ZCode',
+                version,
+                author: '',
+                githubRepository: '',
+                logo: '',
+                configFields: [],
+              },
+            }),
+          ])
+        );
+        const data = await fetchPluginQuota(file, i18n.t);
+        expect(QUOTA_ADAPTERS.plugin.canResetQuota?.({ status: 'success', ...data })).toBe(
+          supported
+        );
+      }
+    } finally {
+      post.mockRestore();
+    }
+  });
+
+  test('manual plugin reset targets v8 plugin quota and refreshes the result', async () => {
+    const remove = spyOn(apiClient, 'delete').mockResolvedValue({ status: 'ok' });
+    const post = spyOn(apiClient, 'post').mockResolvedValue({
+      summary: [{ key: 'weekly_resets', label: 'Weekly resets', value: 1 }],
+    });
+    const get = spyOn(apiClient, 'get').mockResolvedValue({ providers: [] });
+    try {
+      const file = {
+        name: 'zcode.json',
+        authIndex: '7',
+        quotaPluginId: 'omc-zcode-oauth',
+        quotaProvider: 'zcode',
+      };
+      const result = await resetPluginQuota(file, i18n.t);
+      expect(remove.mock.calls).toEqual([['/plugins/omc-zcode-oauth/quota?auth_index=7']]);
+      expect(result.status).toBe('success');
+      expect(result.summary[0]?.value).toBe(1);
+      post.mockRejectedValue(new Error('offline'));
+      const stale = await resetPluginQuota(file, i18n.t);
+      expect(stale.status).toBe('error');
+      expect(stale.error).toBe(i18n.t('plugin_quota.reset_refresh_failed'));
+    } finally {
+      remove.mockRestore();
+      post.mockRestore();
+      get.mockRestore();
+    }
   });
 
   test('keeps built-in quota cards when a plugin also advertises quota', () => {
