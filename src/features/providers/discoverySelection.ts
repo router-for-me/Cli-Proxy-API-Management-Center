@@ -1,4 +1,5 @@
 import type { ModelInfo } from '@/utils/models';
+import { buildThinkingFromLevels, THINKING_LEVELS, type ThinkingLevel } from './thinkingLevels';
 import type { ModelEntryInput } from './types';
 
 /** Discovery selection is per upstream name, not per alias row. */
@@ -81,7 +82,25 @@ export function syncDiscoveredModels(
         next.splice(index, 1);
     }
     next.push(
-      ...additions.map((model) => ({ name: model.name, alias: model.alias?.trim() ?? '' }))
+      ...additions.map((model) => {
+        // Persist endpoint-advertised reasoning efforts (e.g. OpenRouter) as
+        // the new row's thinking capability; existing rows keep their config.
+        const levels = (model.reasoningLevels ?? []).filter((level): level is ThinkingLevel =>
+          (THINKING_LEVELS as readonly string[]).includes(level)
+        );
+        const thinking = buildThinkingFromLevels(levels.length ? levels : undefined);
+        return {
+          name: model.name,
+          alias: model.alias?.trim() ?? '',
+          ...(thinking
+            ? {
+                thinkingJson: JSON.stringify(thinking),
+                thinkingLevels: levels,
+                thinkingLevelsTouched: true,
+              }
+            : {}),
+        };
+      })
     );
   }
   return next.length ? next : [{ name: '', alias: '' }];
