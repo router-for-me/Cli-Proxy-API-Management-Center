@@ -20,6 +20,7 @@ import {
 } from '@/utils/quota';
 import { QUOTA_TAB_ORDER } from '@/features/quota/constants';
 import {
+  buildPluginQuotaGroups,
   fetchPluginQuota,
   resetPluginQuota,
   resetWindowOptions,
@@ -609,4 +610,25 @@ describe('generic plugin quota', () => {
       post.mockRestore();
     }
   });
+});
+
+test('plugin reset instants honor bounded server-clock offsets without changing paid dates', () => {
+  const reset = '2026-12-15T01:00:00Z';
+  for (const offset of [120000, -120000, 0, 8 * 24 * 3600 * 1000, NaN]) {
+    const payload = {
+      serverTimeOffsetMs: offset,
+      groups: [{ buckets: [{ window: 'Weekly', remainingFraction: 0.25, resetTime: reset }] }],
+    };
+    const bucket = buildPluginQuotaGroups(payload)[0].buckets[0];
+    const effective =
+      Number.isSafeInteger(offset) && Math.abs(offset) <= 7 * 24 * 3600 * 1000 ? offset : 0;
+    expect(bucket.resetAtMs).toBe(Date.parse(reset) - effective);
+    expect(Date.parse(bucket.resetTime!)).toBe(bucket.resetAtMs);
+    expect(payload.groups[0].buckets[0].resetTime).toBe(reset);
+  }
+  expect(
+    normalizePluginQuotaSummary([
+      { key: 'subscription_period_end', label: 'Paid through', value: 1797033600, format: 'date' },
+    ])[0].value
+  ).toBe(1797033600);
 });

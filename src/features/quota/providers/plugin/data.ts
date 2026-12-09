@@ -20,6 +20,8 @@ import {
 import type { QuotaProviderData } from '../types';
 
 type PluginQuotaPayload = AntigravityQuotaSummaryPayload & {
+  serverTimeOffsetMs?: number;
+  server_time_offset_ms?: number;
   subscription?: Partial<AntigravityQuotaSubscription> | null;
   summary?: Array<Partial<PluginQuotaMetric>>;
 };
@@ -29,6 +31,23 @@ type PluginQuotaData = {
   subscription: AntigravityQuotaSubscription | null;
   summary: PluginQuotaMetric[];
   supportsReset: boolean;
+};
+
+// Match routing's effective reset instants when the vendor clock differs from ours.
+export const buildPluginQuotaGroups = (payload: PluginQuotaPayload): PluginQuotaState['groups'] => {
+  const groups = buildAntigravityQuotaGroups(payload);
+  const offset = payload.serverTimeOffsetMs ?? payload.server_time_offset_ms ?? 0;
+  if (!Number.isSafeInteger(offset) || Math.abs(offset) > 7 * 24 * 3600 * 1000 || offset === 0)
+    return groups;
+  return groups.map((group) => ({
+    ...group,
+    buckets: group.buckets.map((bucket) => {
+      if (bucket.resetAtMs == null) return bucket;
+      const resetAtMs = bucket.resetAtMs - offset;
+      if (!Number.isFinite(new Date(resetAtMs).getTime())) return bucket;
+      return { ...bucket, resetAtMs, resetTime: new Date(resetAtMs).toISOString() };
+    }),
+  }));
 };
 
 export const normalizePluginQuotaSummary = (
@@ -167,7 +186,7 @@ export const fetchPluginQuota = async (
     );
   return {
     supportsReset,
-    groups: buildAntigravityQuotaGroups(payload),
+    groups: buildPluginQuotaGroups(payload),
     subscription: normalizeSubscription(payload.subscription),
     summary: normalizePluginQuotaSummary(payload.summary),
   };
