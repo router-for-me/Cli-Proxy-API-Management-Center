@@ -17,6 +17,7 @@ import { IconRefreshCw } from '@/components/ui/icons';
 import { bindQuotaClasses } from '@/features/quota/types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '@/features/quota/providers';
 import { hasClaudeUsageData } from '@/features/quota/providers/claude/data';
+import { AuthFileClaudeQuotaBody } from './AuthFileClaudeQuotaBody';
 import styles from './AuthFileQuota.module.scss';
 
 /** Bind the auth-file host's compact styles to the quota rendering contract. */
@@ -115,6 +116,18 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
 
   const quotaStatus = quota?.status ?? 'idle';
   const canRefreshQuota = !disableControls && !file.disabled && !resettingQuota;
+  const renderBody = (state: QuotaCardState) =>
+    quotaType === 'claude' ? (
+      <AuthFileClaudeQuotaBody
+        file={file}
+        quota={state}
+        classes={compactQuotaClasses}
+        disabled={!canRefreshQuota || quotaStatus === 'loading'}
+        onRefresh={() => void refreshQuotaForFile()}
+      />
+    ) : (
+      <adapter.Body quota={state} classes={compactQuotaClasses} />
+    );
   const canUseResetQuota = canRefreshQuota && quotaStatus !== 'loading';
   // Idle state already renders a clickable "click to refresh" prompt; only offer the
   // explicit refresh button once quota has been requested so it can be refreshed again.
@@ -158,11 +171,11 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
           <QuotaErrorMessage quota={quota} i18nPrefix={adapter.i18nPrefix} />
         </div>
       ) : quota && !retainedClaudeUsage ? (
-        <adapter.Body quota={quota} classes={compactQuotaClasses} />
+        renderBody(quota)
       ) : !retainedClaudeUsage ? (
         <div className={styles.quotaMessage}>{t(`${adapter.i18nPrefix}.idle`)}</div>
       ) : null}
-      {retainedClaudeUsage && quota && <adapter.Body quota={quota} classes={compactQuotaClasses} />}
+      {retainedClaudeUsage && quota && renderBody(quota)}
       {(showRefreshQuotaAction || resetQuotaAction) && (
         <div className={styles.quotaCardActions}>
           {resetQuotaAction}
