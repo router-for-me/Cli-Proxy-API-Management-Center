@@ -3,14 +3,22 @@ import type { VisualConfigValues } from '@/types/visualConfig';
 import { CONFIG_TAB_ICONS, SECTION_INDEX_LABELS } from '../../constants';
 import type { ConfigSectionProps } from '../../types';
 import { SectionCard } from '../SectionCard';
-import { SelectSetting, SettingList, TextSetting, ToggleSetting } from '../fields/FieldPrimitives';
+import {
+  BlockSetting,
+  SelectSetting,
+  SettingList,
+  TextSetting,
+  ToggleSetting,
+} from '../fields/FieldPrimitives';
 import { ProxyUrlField } from '../fields/sharedFields';
 import { getValidationMessage } from '../blocks/shared';
+import { StringListEditor } from '../blocks/StringListEditor';
 
 const Icon = CONFIG_TAB_ICONS.network;
 
 type RoutingStrategy = VisualConfigValues['routingStrategy'];
 type DisableImageGeneration = VisualConfigValues['disableImageGeneration'];
+type RebindOn = VisualConfigValues['routingSessionAffinityRebindOn'];
 
 /** 02 网络配置：代理、重试、路由策略、图像生成开关与网络行为开关。 */
 export function SectionNetwork({
@@ -21,6 +29,13 @@ export function SectionNetwork({
   onChange,
 }: ConfigSectionProps) {
   const { t } = useTranslation();
+  const tlsHandshakeTimeoutError = getValidationMessage(
+    t,
+    validationErrors?.tlsHandshakeTimeoutSeconds
+  );
+  // 空 / <=0 即不限制（后端语义）：输入框内标「已禁用」，校验出错时让位给错误信息。
+  const isTlsHandshakeTimeoutOff =
+    !tlsHandshakeTimeoutError && Number(values.tlsHandshakeTimeoutSeconds) <= 0;
 
   const routingStrategyOptions: Array<{ value: RoutingStrategy; label: string }> = [
     {
@@ -34,6 +49,21 @@ export function SectionNetwork({
     {
       value: 'fill-first',
       label: t('config_management.visual.sections.network.strategy_fill_first'),
+    },
+  ];
+
+  const rebindOnOptions: Array<{ value: RebindOn; label: string }> = [
+    {
+      value: 'any',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.any'),
+    },
+    {
+      value: 'quota',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.quota'),
+    },
+    {
+      value: 'never',
+      label: t('config_management.visual.additions.routingSessionAffinityRebindOn.never'),
     },
   ];
 
@@ -61,7 +91,6 @@ export function SectionNetwork({
       indexLabel={SECTION_INDEX_LABELS.network}
       icon={<Icon size={16} />}
       title={t('config_management.visual.sections.network.title')}
-      description={t('config_management.visual.sections.network.description')}
       animateIn={animateIn}
     >
       <SettingList>
@@ -102,6 +131,23 @@ export function SectionNetwork({
           error={getValidationMessage(t, validationErrors?.maxRetryInterval)}
         />
         <TextSetting
+          fieldId="tlsHandshakeTimeoutSeconds"
+          size="sm"
+          label={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.label')}
+          description={t('config_management.visual.additions.tlsHandshakeTimeoutSeconds.hint')}
+          type="number"
+          placeholder="0"
+          value={values.tlsHandshakeTimeoutSeconds}
+          onChange={(tlsHandshakeTimeoutSeconds) => onChange({ tlsHandshakeTimeoutSeconds })}
+          disabled={disabled}
+          error={tlsHandshakeTimeoutError}
+          adornment={
+            isTlsHandshakeTimeoutOff
+              ? t('config_management.visual.sections.streaming.disabled')
+              : undefined
+          }
+        />
+        <TextSetting
           fieldId="authAutoRefreshWorkers"
           size="sm"
           label={t('config_management.visual.sections.network.auth_auto_refresh_workers')}
@@ -118,7 +164,6 @@ export function SectionNetwork({
         <SelectSetting
           fieldId="routingStrategy"
           label={t('config_management.visual.sections.network.routing_strategy')}
-          description={t('config_management.visual.sections.network.routing_strategy_hint')}
           value={values.routingStrategy}
           options={routingStrategyOptions}
           disabled={disabled}
@@ -127,7 +172,6 @@ export function SectionNetwork({
         <SelectSetting
           fieldId="disableImageGeneration"
           label={t('config_management.visual.sections.network.disable_image_generation')}
-          description={t('config_management.visual.sections.network.disable_image_generation_hint')}
           value={values.disableImageGeneration}
           options={disableImageGenerationOptions}
           disabled={disabled}
@@ -151,6 +195,36 @@ export function SectionNetwork({
           onChange={(routingSessionAffinityTTL) => onChange({ routingSessionAffinityTTL })}
           disabled={disabled}
         />
+        <SelectSetting
+          fieldId="routingSessionAffinityRebindOn"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOn.label')}
+          description={t('config_management.visual.additions.routingSessionAffinityRebindOn.hint')}
+          value={values.routingSessionAffinityRebindOn}
+          options={rebindOnOptions}
+          disabled={disabled}
+          onChange={(routingSessionAffinityRebindOn) =>
+            onChange({ routingSessionAffinityRebindOn })
+          }
+        />
+        <BlockSetting
+          fieldId="routingSessionAffinityRebindOnModels"
+          label={t('config_management.visual.additions.routingSessionAffinityRebindOnModels.label')}
+          description={t(
+            'config_management.visual.additions.routingSessionAffinityRebindOnModels.hint'
+          )}
+        >
+          <StringListEditor
+            value={values.routingSessionAffinityRebindOnModels}
+            disabled={disabled}
+            placeholder="claude-opus-4-1"
+            inputAriaLabel={t(
+              'config_management.visual.additions.routingSessionAffinityRebindOnModels.label'
+            )}
+            onChange={(routingSessionAffinityRebindOnModels) =>
+              onChange({ routingSessionAffinityRebindOnModels })
+            }
+          />
+        </BlockSetting>
       </SettingList>
 
       <SettingList>
@@ -204,7 +278,6 @@ export function SectionNetwork({
         <ToggleSetting
           fieldId="passthroughHeaders"
           label={t('config_management.visual.sections.network.passthrough_headers')}
-          description={t('config_management.visual.sections.network.passthrough_headers_desc')}
           checked={values.passthroughHeaders}
           disabled={disabled}
           onChange={(passthroughHeaders) => onChange({ passthroughHeaders })}

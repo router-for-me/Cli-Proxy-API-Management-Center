@@ -6,6 +6,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useRevealGroup } from '@/hooks/motion';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { useVisualConfig } from '@/hooks/useVisualConfig';
+import { configDraftErrorMessage } from './configDraftError';
 import { useAuthStore, useNotificationStore, useThemeStore } from '@/stores';
 import {
   CONFIG_MODE_STORAGE_KEY,
@@ -27,7 +28,11 @@ import {
   resolveStatus,
 } from './uiState';
 import { findConfigFieldById } from './searchIndex';
-import { shouldReloadVisualDraft, useConfigDocument } from './hooks/useConfigDocument';
+import {
+  blockingVisualParseError,
+  shouldReloadVisualDraft,
+  useConfigDocument,
+} from './hooks/useConfigDocument';
 import { useFieldJump } from './hooks/useFieldJump';
 import { useSourceSearch } from './hooks/useSourceSearch';
 import { ConfigHeader } from './components/ConfigHeader';
@@ -110,7 +115,7 @@ export function ConfigPage() {
   const sourceSearch = useSourceSearch();
 
   const disableControls = connectionStatus !== 'connected';
-  const hasVisualModeError = !!visualParseError;
+  const blockingParseError = blockingVisualParseError(mode, doc.sourceDirty, visualParseError);
   const hasVisualValidationErrors =
     mode === 'visual' &&
     (Object.values(visualValidationErrors).some(Boolean) || visualHasPayloadValidationErrors);
@@ -157,9 +162,12 @@ export function ConfigPage() {
       if (nextMode === 'source') {
         if (visualDirty) {
           // content may be an earlier local source preview, not a server readback.
-          const nextContent = applyVisualChangesToYaml(doc.content, 'draft');
-          if (nextContent !== doc.content) {
-            doc.syncContentFromVisual(nextContent);
+          try {
+            const nextContent = applyVisualChangesToYaml(doc.content, 'draft');
+            if (nextContent !== doc.content) doc.syncContentFromVisual(nextContent);
+          } catch (error) {
+            showNotification(configDraftErrorMessage(t, error), 'error');
+            return;
           }
         }
       } else if (shouldReloadVisualDraft(doc.sourceDirty, visualParseError)) {
@@ -241,7 +249,7 @@ export function ConfigPage() {
     disconnected: disableControls,
     loading: doc.loading,
     loadFailed: Boolean(doc.error),
-    yamlError: hasVisualModeError,
+    yamlError: Boolean(blockingParseError),
     validationBlocked: hasVisualValidationErrors,
     saving: doc.saving,
     dirty: doc.isDirty,
@@ -260,7 +268,7 @@ export function ConfigPage() {
     doc.saving ||
     !doc.isDirty ||
     doc.diffModalOpen ||
-    hasVisualModeError ||
+    Boolean(blockingParseError) ||
     hasVisualValidationErrors;
 
   const sectionProps = {
@@ -287,12 +295,7 @@ export function ConfigPage() {
       case 'advanced':
         return <SectionAdvanced {...sectionProps} />;
       case 'payload':
-        return (
-          <SectionPayload
-            {...sectionProps}
-            hasPayloadValidationErrors={visualHasPayloadValidationErrors}
-          />
-        );
+        return <SectionPayload {...sectionProps} />;
     }
   };
 
@@ -310,9 +313,9 @@ export function ConfigPage() {
           {doc.error}
         </div>
       )}
-      {!doc.error && visualParseError && (
+      {!doc.error && blockingParseError && (
         <div className="error-box" role="alert">
-          {t('config_management.visual_mode_unavailable_detail', { message: visualParseError })}
+          {t('config_management.visual_mode_unavailable_detail', { message: blockingParseError })}
         </div>
       )}
 

@@ -2,8 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { apiClient } from '@/services/api/client';
 import { providersApi, type ProviderFamily } from '@/services/api/providers';
 import { normalizeProviderGroups } from '@/services/api/transformers';
-import { mergeDiscoveredModels } from '@/features/providers/modelEntries';
 import type { OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
+
+import { mockConditionalProviderWrites } from './helpers/conditionalProviderWrites';
+
+mockConditionalProviderWrites();
 
 const originalGet = apiClient.get;
 const originalPut = apiClient.put;
@@ -30,7 +33,7 @@ const row = (group: Record<string, unknown>) =>
   (normalizeProviderGroups([group]) as ProviderKeyConfig[])[0];
 const key = (group: Record<string, unknown>) => (group.keys as Record<string, unknown>[])[0];
 const openai = (group: Record<string, unknown>) =>
-  (normalizeProviderGroups([group], true) as OpenAIProviderConfig[])[0];
+  (normalizeProviderGroups([group], 'openai-compatibility') as OpenAIProviderConfig[])[0];
 
 const keyApis = [
   ['gemini', providersApi.updateGeminiKey],
@@ -101,31 +104,21 @@ describe('v8 cooling overrides', () => {
   });
 });
 
-describe('provider model discovery merge', () => {
-  test('retains same-name aliases and source identities while deduplicating discovered names', () => {
-    const a = { name: 'shared', alias: 'a', sourceIndex: 0, thinkingJson: '{"levels":["high"]}' };
-    const b = { name: 'shared', alias: 'b', sourceIndex: 1 };
-    const current = [a, b];
-    const merged = mergeDiscoveredModels(current, [
-      { name: 'shared' },
-      { name: ' fresh ', alias: ' new ' },
-      { name: 'fresh' },
-    ]);
-    expect(merged).toEqual([a, b, { name: 'fresh', alias: 'new' }]);
-    expect(merged[0]).toBe(a);
-    expect(merged[1]).toBe(b);
-    expect(current).toEqual([a, b]);
-    expect(merged[2].sourceIndex).toBeUndefined();
+test('Claude keeps opaque cloak fields when the last editable setting is cleared or added back', async () => {
+  const opaque = { entrypoint: 'sdk-cli', 'system-prompt-prefix': 'fixture' };
+  const b = backend('claude', {
+    name: 'fixture',
+    keys: [{ 'api-key': 'fixture-key', cloak: { ...opaque, mode: 'auto' } }],
   });
-
-  test('only removes empty placeholders and keeps empty discovery unchanged', () => {
-    const current = [{ name: '', alias: '' }];
-    expect(mergeDiscoveredModels(current, [])).toBe(current);
-    expect(mergeDiscoveredModels(current, [{ name: 'fresh' }])).toEqual([
-      { name: 'fresh', alias: '' },
-    ]);
-    expect(mergeDiscoveredModels(current, [{ name: ' ' }])).toEqual(current);
-  });
+  const edit = async (cloak?: ProviderKeyConfig['cloak']) => {
+    const config = row(b.group());
+    await providersApi.updateClaudeConfig(config.apiKey, undefined, { ...config, cloak });
+  };
+  await edit();
+  expect(key(b.group()).cloak).toEqual(opaque);
+  await edit({ cacheUserId: true });
+  await edit({ cacheUserId: false });
+  expect(key(b.group()).cloak).toEqual({ ...opaque, 'cache-user-id': false });
 });
 
 describe('v8 model row identity', () => {

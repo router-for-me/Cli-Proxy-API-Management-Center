@@ -13,6 +13,7 @@ export type AuthFileType =
   | 'codex'
   | 'devin'
   | 'meta'
+  | 'copilot'
   | 'antigravity'
   | 'xai'
   | 'iflow'
@@ -101,11 +102,22 @@ export interface AuthFileQuotaObservation extends ObservedQuota {
   models?: Record<string, ObservedQuota & { observedAt?: string }>;
 }
 
+/** The backend's sign-in verdict for a credential; unknown fields stay undefined. */
+export interface CredentialRecovery {
+  requiresSignIn?: boolean;
+  /** `next_action`; `sign_in` accompanies requiresSignIn. */
+  action?: string;
+  /** `renewal_state`; only `expired_sign_in_required` changes the wording. */
+  renewal?: string;
+}
+
 export interface AuthFileItem {
+  recovery?: CredentialRecovery;
   name: string;
   siwcBindSupported?: boolean;
   useSiwc?: boolean;
   siwcBound?: boolean;
+  siwcStatus?: 'off' | 'valid' | 'invalid';
   siwcExpiresAt?: string;
   type?: AuthFileType | string;
   provider?: string;

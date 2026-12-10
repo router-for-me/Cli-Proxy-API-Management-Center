@@ -5,6 +5,11 @@ import { CONFIG_FIELD_SEARCH_INDEX } from '../src/features/config/searchIndex';
 import { FIELD_VALUE_KEYS } from '../src/features/config/constants';
 import { DEFAULT_VISUAL_VALUES, type VisualConfigValues } from '../src/types/visualConfig';
 import { readCommercialModeFromYaml } from '../src/features/config/hooks/useConfigDocument';
+import {
+  parseDisableImageGenerationMode,
+  parseRoutingStrategy,
+} from '../src/hooks/useVisualConfig';
+import { buildConfigPatch } from '../src/services/api/configPatch';
 import { runVisualConfig } from './helpers/visualConfig';
 
 const fixture = readFileSync(new URL('./fixtures/visualConfig-v8.yaml', import.meta.url), 'utf8');
@@ -44,6 +49,56 @@ describe('v8 visual config contract', () => {
       expect(output.access?.['api-keys']).toEqual(apiKeysText ? [apiKeysText] : undefined);
     }
     expect(runVisualConfig('api-keys:\n  codex: []\n').visualValues.apiKeysText).toBe('');
+  });
+
+  test('client key edits keep unchanged YAML lines and comments even when indices shift', () => {
+    const before = [
+      'access:',
+      '  api-keys:',
+      '    # client list',
+      '    - "fixture-a" # first',
+      "    - 'fixture-b' # second",
+      '    - "fixture-c" # third',
+      '',
+    ].join('\n');
+    const apply = (keys: string[]) =>
+      runVisualConfig(before, [{ apiKeysText: keys.join('\n') }]).applyVisualChangesToYaml(before);
+    expect(apply(['fixture-a', 'fixture-new', 'fixture-c'])).toBe(
+      before.replace('fixture-b', 'fixture-new')
+    );
+    expect(apply(['fixture-b', 'fixture-c', 'fixture-new'])).toBe(
+      before.replace('    - "fixture-a" # first\n', '') + '    - fixture-new\n'
+    );
+  });
+
+  test('replacing a tagged non-string client key writes a string and retains its comment', () => {
+    const before = 'access:\n  api-keys:\n    - !!int 42 # changed\n    - !!str keep # unchanged\n';
+    const output = runVisualConfig(before, [{ apiKeysText: '123\nkeep' }]).applyVisualChangesToYaml(
+      before
+    );
+    expect(parseYaml(output).access['api-keys']).toEqual(['123', 'keep']);
+    expect(output).toContain('# changed');
+    expect(output).toContain('!!str keep # unchanged');
+  });
+
+  test('reordering client keys with repeated anchors preserves external alias targets', () => {
+    const before = [
+      'access:',
+      '  api-keys:',
+      '    - &client fixture-a # first',
+      '    - *client',
+      '    - &client fixture-b # second',
+      'external: *client',
+      '',
+    ].join('\n');
+    const keys = ['fixture-b', 'fixture-a', 'fixture-a'];
+    const output = runVisualConfig(before, [
+      { apiKeysText: keys.join('\n') },
+    ]).applyVisualChangesToYaml(before);
+    expect(parseYaml(output)).toEqual({ access: { 'api-keys': keys }, external: 'fixture-b' });
+    expect(output).toContain('external: *client');
+    expect(output).toContain('# first');
+    expect(output).toContain('# second');
   });
 
   test('OAuth edits stay OAuth-only and preserve unmoved routing and plugin fields', () => {
@@ -104,6 +159,11 @@ describe('v8 visual config contract', () => {
     ['cooling', { disableCooling: true }, { cooldown: { 'disable-cooling': true } }],
     ['strategy', { routingStrategy: 'fill-first' }, { strategy: 'fill-first' }],
     ['session affinity', { routingSessionAffinity: true }, { 'session-affinity': true }],
+    [
+      'rebind policy',
+      { routingSessionAffinityRebindOn: 'never' },
+      { 'session-affinity-rebind-on': 'never' },
+    ],
     ['affinity TTL', { routingSessionAffinityTTL: '1h' }, { 'session-affinity-ttl': '1h' }],
   ];
 
@@ -158,6 +218,115 @@ routing:
     });
   });
 
+  test('server changes to untouched visual fields win over the loaded snapshot', () => {
+    const loaded =
+      'requests:\n  proxy-url: http://old.test\nobservability:\n  logs:\n    debug: false\n';
+    const config = runVisualConfig(loaded, [{ proxyUrl: 'http://localhost:8080' }]);
+    const latest = loaded.replace('debug: false', 'debug: true');
+    expect(parseYaml(config.applyVisualChangesToYaml(latest))).toEqual({
+      observability: { logs: { debug: true } },
+      requests: { 'proxy-url': 'http://localhost:8080' },
+    });
+  });
+
+  test('rebind model identifiers stay strings only at their typed patch path', () => {
+    const field = 'session-affinity-rebind-on-models';
+    const terms = ['001', '+400', '1e3', 'TRUE', 'model:*', '001'];
+    const list = '[001, +400, 1e3, TRUE, "model:*", 001]';
+    for (const source of [
+      `routing: {${field}: ${list}}`,
+      `id: &id 001\nrouting: {${field}: ${list.replace('001', '*id')}}`,
+      `ids: &ids ${list}\nrouting: {${field}: *ids}`,
+      `defaults: &defaults {${field}: ${list}, other: 42}\nrouting: *defaults`,
+    ]) {
+      const config = runVisualConfig(source, [
+        { routingSessionAffinityRebindOnModels: [...terms, '1'] },
+      ]);
+      expect(runVisualConfig(source).visualValues.routingSessionAffinityRebindOnModels).toEqual(
+        terms
+      );
+      expect(buildConfigPatch(source, config.applyVisualChangesToYaml(source))).toEqual({
+        patch: { routing: { [field]: [...terms, '1'] } },
+        deletions: [],
+      });
+      const unrelated = runVisualConfig(source, [{ host: 'localhost' }]);
+      expect(buildConfigPatch(source, unrelated.applyVisualChangesToYaml(source)).patch).toEqual({
+        server: { host: 'localhost' },
+      });
+    }
+    const anchored = `ids: &ids [001]\nrouting: {${field}: *ids}`;
+    expect(buildConfigPatch(anchored, anchored.replace('001', '002')).patch).toEqual({
+      ids: [2],
+      routing: { [field]: ['002'] },
+    });
+    expect(buildConfigPatch(anchored, anchored.replace('001', '1')).patch).toEqual({
+      routing: { [field]: ['1'] },
+    });
+  });
+
+  test('rebind edits refuse to rewrite anchor definitions or their consumers', () => {
+    const models = 'session-affinity-rebind-on-models';
+    for (const source of [
+      `routing: &shared {${models}: [001]}\nother: *shared`,
+      `routing: {${models}: &shared [001]}\nother: *shared`,
+      `routing: {${models}: [&shared 001]}\nother: *shared`,
+    ]) {
+      // A concurrent document can introduce sharing without changing the resolved list.
+      for (const baseline of [source, `routing: {${models}: [001]}`]) {
+        const config = runVisualConfig(baseline, [{ routingSessionAffinityRebindOnModels: [] }]);
+        expect(() => config.applyVisualChangesToYaml(source)).toThrow(
+          expect.objectContaining({ reason: 'unsafe_yaml_structure' })
+        );
+      }
+    }
+    const source = 'routing: {session-affinity-rebind-on: &shared quota}\nother: *shared';
+    const config = runVisualConfig(source, [{ routingSessionAffinityRebindOn: 'never' }]);
+    expect(() => config.applyVisualChangesToYaml(source)).toThrow(
+      expect.objectContaining({ reason: 'unsafe_yaml_structure' })
+    );
+  });
+
+  test('rebind policy displays the runtime fallback without rewriting a custom spelling', () => {
+    for (const [raw, expected] of [
+      ['future', 'any'],
+      [' QUOTA ', 'quota'],
+      ['Never', 'never'],
+    ]) {
+      const yaml = `routing: {session-affinity-rebind-on: '${raw}'}`;
+      const config = runVisualConfig(yaml, [{ port: '8317' }]);
+      expect(config.visualValues.routingSessionAffinityRebindOn).toBe(expected);
+      expect(
+        parseYaml(config.applyVisualChangesToYaml(yaml)).routing['session-affinity-rebind-on']
+      ).toBe(raw);
+    }
+  });
+
+  test('routing strategy aliases and weighted-round-robin writes', () => {
+    for (const [input, expected] of [
+      ['weightedroundrobin', 'weighted-round-robin'],
+      ['wrr', 'weighted-round-robin'],
+      ['fillfirst', 'fill-first'],
+      ['ff', 'fill-first'],
+      [undefined, 'round-robin'],
+    ] as const) {
+      expect(parseRoutingStrategy(input)).toBe(expected);
+    }
+    const yaml = 'routing:\n  strategy: round-robin\n';
+    const config = runVisualConfig(yaml, [{ routingStrategy: 'weighted-round-robin' }]);
+    expect(parseYaml(config.applyVisualChangesToYaml(yaml))).toEqual({
+      routing: { strategy: 'weighted-round-robin' },
+    });
+  });
+
+  test('disable-image-generation reads and writes passthrough', () => {
+    expect(parseDisableImageGenerationMode('passthrough')).toBe('passthrough');
+    const yaml = 'multimedia:\n  disable-image-generation: false\n';
+    const config = runVisualConfig(yaml, [{ disableImageGeneration: 'passthrough' }]);
+    expect(parseYaml(config.applyVisualChangesToYaml(yaml))).toEqual({
+      multimedia: { 'disable-image-generation': 'passthrough' },
+    });
+  });
+
   test('commercial mode warning detection uses server.commercial-mode only', () => {
     expect(readCommercialModeFromYaml('server: {commercial-mode: true}')).toBe(true);
     expect(readCommercialModeFromYaml(fixture)).toBe(false);
@@ -169,6 +338,8 @@ routing:
 
 describe('v8 scalar read/write path parity', () => {
   const numericFields = new Set([
+    'tlsHandshakeTimeoutSeconds',
+    'maxRequestBodyBytes',
     'port',
     'errorLogsMaxFiles',
     'logsMaxTotalSizeMb',
@@ -196,11 +367,13 @@ describe('v8 scalar read/write path parity', () => {
           ? !baseline
           : numericFields.has(field)
             ? '1'
-            : field === 'routingStrategy'
-              ? 'fill-first'
-              : field === 'disableImageGeneration'
-                ? 'chat'
-                : 'fixture-updated';
+            : field === 'routingSessionAffinityRebindOn'
+              ? 'quota'
+              : field === 'routingStrategy'
+                ? 'fill-first'
+                : field === 'disableImageGeneration'
+                  ? 'chat'
+                  : 'fixture-updated';
       const config = runVisualConfig(fixture, [{ [field]: value }]);
       const output = config.applyVisualChangesToYaml(fixture);
       const path = [...entry.yamlKeys!];

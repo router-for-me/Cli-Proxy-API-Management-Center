@@ -66,13 +66,14 @@ export function useQuotaAutoRefresh(entries: readonly QuotaFileEntry[], disabled
             const generation = captureQuotaCacheGeneration(file.name);
             const before = adapter.storeSelector(useQuotaStore.getState())[cacheKey];
             let data: unknown;
-            let failure: { message: string; status?: number } | null = null;
+            let failure: { message: string; status?: number; cause: unknown } | null = null;
             try {
               data = await adapter.fetchQuota(file, t);
             } catch (err: unknown) {
               failure = {
                 message: err instanceof Error ? err.message : t('common.unknown_error'),
                 status: getStatusFromError(err),
+                cause: err,
               };
             }
             if (!isCurrentPass()) return;
@@ -88,7 +89,7 @@ export function useQuotaAutoRefresh(entries: readonly QuotaFileEntry[], disabled
                 return;
               }
               const next = failure
-                ? adapter.buildErrorState(failure.message, failure.status)
+                ? adapter.buildErrorState(failure.message, failure.status, failure.cause)
                 : adapter.buildSuccessState(data);
               getQuotaSetter(adapter)((prev) => ({ ...prev, [cacheKey]: next }));
               if (!failure) void enrichQuotaInBackground(adapter, file, data, next, t);

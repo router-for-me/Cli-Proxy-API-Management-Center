@@ -9,6 +9,7 @@ import {
   IconSidebarQuota,
   IconSidebarSystem,
 } from '@/components/ui/icons';
+import { InfoTip } from '@/components/ui/Tooltip';
 import { useAuthStore, useThemeStore } from '@/stores';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useNow } from '@/hooks/useNow';
@@ -217,7 +218,7 @@ export function DashboardPage() {
     key: 'success',
     label: t('dashboard.success_rate'),
     value: traffic.successRate === null ? DASH : formatPercent(traffic.successRate),
-    hint: t('dashboard.stat_success_hint', { total: traffic.total.toLocaleString() }),
+    info: null,
     meter: traffic.successRate,
     tone: successRateTone,
   };
@@ -227,7 +228,7 @@ export function DashboardPage() {
       key: 'ahead',
       label: t('dashboard.kpi_ahead'),
       value: fleet.ahead.toLocaleString(),
-      hint: t('dashboard.kpi_ahead_hint'),
+      info: t('dashboard.kpi_ahead_hint'),
       meter: null,
       tone: (fleet.ahead > 0 ? 'warning' : 'good') as MeterTone,
     },
@@ -235,7 +236,7 @@ export function DashboardPage() {
       key: 'unavailable',
       label: t('dashboard.kpi_unavailable'),
       value: unavailable.toLocaleString(),
-      hint: t('dashboard.kpi_unavailable_hint'),
+      info: t('dashboard.kpi_unavailable_hint'),
       meter: null,
       tone: (unavailable > 0 ? 'critical' : 'good') as MeterTone,
     },
@@ -243,7 +244,7 @@ export function DashboardPage() {
       key: 'weeklyPool',
       label: t('dashboard.kpi_weekly_pool'),
       value: fleet.weeklyPoolUsed === null ? DASH : formatPercent(fleet.weeklyPoolUsed),
-      hint:
+      info:
         fleet.weeklyPoolUsed === null
           ? t('dashboard.kpi_weekly_pool_empty')
           : t('dashboard.kpi_weekly_pool_hint', { count: fleet.weeklyCount }),
@@ -259,12 +260,7 @@ export function DashboardPage() {
       key: 'credentials',
       label: t('dashboard.stat_credentials'),
       value: credentials ? credentials.total.toLocaleString() : DASH,
-      hint: credentials
-        ? t('dashboard.stat_credentials_hint', {
-            active: credentials.active,
-            disabled: credentials.disabled + credentials.unavailable,
-          })
-        : t('dashboard.stat_credentials_empty'),
+      info: null,
       meter:
         credentials && credentials.total > 0
           ? (credentials.active / credentials.total) * 100
@@ -275,7 +271,7 @@ export function DashboardPage() {
       key: 'providerKeys',
       label: t('dashboard.stat_provider_keys'),
       value: counts.providerKeys === null ? DASH : counts.providerKeys.toLocaleString(),
-      hint: t('dashboard.stat_provider_keys_hint'),
+      info: t('dashboard.stat_provider_keys_hint'),
       meter: null,
       tone: undefined,
     },
@@ -283,7 +279,7 @@ export function DashboardPage() {
       key: 'models',
       label: t('dashboard.stat_models'),
       value: counts.models === null ? DASH : counts.models.toLocaleString(),
-      hint: t('dashboard.stat_models_hint'),
+      info: t('dashboard.stat_models_hint'),
       meter: null,
       tone: undefined,
     },
@@ -320,37 +316,31 @@ export function DashboardPage() {
       to: '/ai-providers',
       icon: <IconBot size={20} />,
       title: t('nav.ai_providers'),
-      description: t('dashboard.cta_providers_desc'),
     },
     {
       to: '/auth-files',
       icon: <IconFileText size={20} />,
       title: t('nav.auth_files'),
-      description: t('dashboard.cta_auth_files_desc'),
     },
     {
       to: '/config',
       icon: <IconSidebarConfig size={20} />,
       title: t('nav.config_management'),
-      description: t('dashboard.cta_config_desc'),
     },
     {
       to: '/quota',
       icon: <IconSidebarQuota size={20} />,
       title: t('nav.quota_management'),
-      description: t('dashboard.cta_quota_desc'),
     },
     {
       to: '/logs',
       icon: <IconSidebarLogs size={20} />,
       title: t('nav.logs'),
-      description: t('dashboard.cta_logs_desc'),
     },
     {
       to: '/system',
       icon: <IconSidebarSystem size={20} />,
       title: t('nav.system_info'),
-      description: t('dashboard.cta_system_desc'),
     },
   ];
 
@@ -480,7 +470,10 @@ export function DashboardPage() {
               } as React.CSSProperties
             }
           >
-            <span className={styles.statLabel}>{tile.label}</span>
+            <div className={styles.statLabelRow}>
+              <span className={styles.statLabel}>{tile.label}</span>
+              {tile.info && <InfoTip content={tile.info} label={tile.label} />}
+            </div>
             <strong className={styles.statValue}>{tile.value}</strong>
             {tile.meter !== null && tile.meter !== undefined && (
               <Meter
@@ -490,7 +483,6 @@ export function DashboardPage() {
                 className={styles.statMeter}
               />
             )}
-            <span className={styles.statHint}>{tile.hint}</span>
           </article>
         ))}
       </section>
@@ -503,9 +495,6 @@ export function DashboardPage() {
         <header className={styles.sectionHead}>
           <span className={styles.eyebrow}>{t('dashboard.traffic_eyebrow')}</span>
           <h2 className={styles.sectionTitle}>{t('dashboard.traffic_title')}</h2>
-          <p className={styles.sectionDescription}>
-            {t('dashboard.traffic_description', { window: windowLabel })}
-          </p>
         </header>
         <div className={styles.panel}>
           <ThroughputChart traffic={traffic} />
@@ -652,7 +641,6 @@ export function DashboardPage() {
             <Link key={card.to} to={card.to} className={styles.ctaCard} data-reveal>
               <span className={styles.ctaIcon}>{card.icon}</span>
               <span className={styles.ctaTitle}>{card.title}</span>
-              <span className={styles.ctaDescription}>{card.description}</span>
               <span className={styles.ctaArrow} aria-hidden="true">
                 →
               </span>

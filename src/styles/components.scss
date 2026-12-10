@@ -1,4 +1,3 @@
-@use 'sass:color';
 @use './variables.scss' as *;
 
 .btn {
@@ -16,13 +15,13 @@
   color: var(--text-primary);
 
   &.btn-primary {
-    background-color: var(--primary-color);
+    background-color: var(--primary-solid);
     color: var(--primary-contrast, #fff);
-    border-color: var(--primary-color);
+    border-color: var(--primary-solid);
 
     &:hover {
-      background-color: var(--primary-hover);
-      border-color: var(--primary-hover);
+      background-color: var(--primary-solid-hover);
+      border-color: var(--primary-solid-hover);
     }
   }
 
@@ -49,12 +48,12 @@
   }
 
   &.btn-danger {
-    background-color: $error-color;
-    border-color: $error-color;
+    background-color: var(--danger-color);
+    border-color: var(--danger-color);
     color: #fff;
 
     &:hover {
-      background-color: color.adjust($error-color, $lightness: -5%);
+      background-color: color-mix(in srgb, var(--danger-color) 88%, #000);
     }
   }
 
@@ -99,7 +98,7 @@ textarea {
   &:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba($primary-color, 0.18);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent);
   }
 }
 
@@ -118,6 +117,27 @@ textarea {
     color: var(--text-secondary);
     font-size: 13px;
   }
+}
+
+/* 标签行：标签文字 + 紧随其后的 InfoTip（Input 把 hint 收进提示时使用）。 */
+.form-label-row {
+  display: block;
+  min-width: 0;
+}
+
+/* 视觉隐藏、辅助技术可读。
+   -focusable 变体：内部元素获得焦点时自动显示（防止链接等可聚焦内容成为「隐形焦点」）。 */
+.visually-hidden,
+.visually-hidden-focusable:not(:focus-within) {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 .card {
@@ -165,21 +185,21 @@ textarea {
   }
 
   &.success {
-    color: $success-color;
-    border-color: rgba($success-color, 0.35);
-    background: rgba($success-color, 0.08);
+    color: var(--success-badge-text);
+    border-color: var(--success-badge-border);
+    background: var(--success-badge-bg);
   }
 
   &.warning {
-    color: $warning-color;
-    border-color: rgba($warning-color, 0.35);
-    background: rgba($warning-color, 0.08);
+    color: var(--warning-text);
+    border-color: var(--warning-border);
+    background: var(--warning-bg);
   }
 
   &.error {
-    color: $error-color;
-    border-color: rgba($error-color, 0.35);
-    background: rgba($error-color, 0.08);
+    color: var(--failure-badge-text);
+    border-color: var(--failure-badge-border);
+    background: var(--failure-badge-bg);
   }
 
   &.muted {
@@ -537,11 +557,11 @@ textarea {
 }
 
 .error-box {
-  background: rgba($error-color, 0.1);
-  border: 1px solid rgba($error-color, 0.4);
+  background: var(--failure-badge-bg);
+  border: 1px solid var(--failure-badge-border);
   border-radius: $radius-md;
   padding: $spacing-sm $spacing-md;
-  color: $error-color;
+  color: var(--failure-badge-text);
 }
 
 .stack {

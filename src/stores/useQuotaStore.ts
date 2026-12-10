@@ -9,9 +9,12 @@ import type {
   AuthFileItem,
   AuthFileQuotaObservation,
   ClaudeQuotaState,
+  CodexCreditOverageEntry,
+  CodexCreditOverageOperation,
   CodexQuotaState,
   DevinQuotaState,
   KimiQuotaState,
+  CopilotQuotaState,
   MetaQuotaState,
   PluginQuotaState,
   XaiQuotaState,
@@ -25,8 +28,16 @@ interface QuotaStoreState {
   antigravityQuota: Record<string, AntigravityQuotaState>;
   claudeQuota: Record<string, ClaudeQuotaState>;
   codexQuota: Record<string, CodexQuotaState>;
+  /**
+   * Account-level, keyed by codexCreditOverageKey(). Survives per-file invalidation
+   * because removing one credential does not change the account setting.
+   */
+  codexCreditOverage: Record<string, CodexCreditOverageEntry>;
+  /** A quota refresh must not release a pending or ambiguous mutation; auth resets it. */
+  codexCreditOverageOperations: Record<string, CodexCreditOverageOperation>;
   devinQuota: Record<string, DevinQuotaState>;
   kimiQuota: Record<string, KimiQuotaState>;
+  copilotQuota: Record<string, CopilotQuotaState>;
   metaQuota: Record<string, MetaQuotaState>;
   pluginQuota: Record<string, PluginQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
@@ -34,11 +45,18 @@ interface QuotaStoreState {
   observedQuota: Record<string, AuthFileQuotaObservation>;
   /** Local time each credential's quota was last actively fetched, by quota cache key. */
   quotaCheckedAt: Record<string, number>;
+  setCodexCreditOverage: (key: string, entry: CodexCreditOverageEntry | undefined) => void;
+  setCodexCreditOverageOperation: (
+    accountId: string,
+    operation: CodexCreditOverageOperation | undefined
+  ) => void;
+  clearCodexCreditOverageOperations: () => void;
   setAntigravityQuota: (updater: QuotaUpdater<Record<string, AntigravityQuotaState>>) => void;
   setClaudeQuota: (updater: QuotaUpdater<Record<string, ClaudeQuotaState>>) => void;
   setCodexQuota: (updater: QuotaUpdater<Record<string, CodexQuotaState>>) => void;
   setDevinQuota: (updater: QuotaUpdater<Record<string, DevinQuotaState>>) => void;
   setKimiQuota: (updater: QuotaUpdater<Record<string, KimiQuotaState>>) => void;
+  setCopilotQuota: (updater: QuotaUpdater<Record<string, CopilotQuotaState>>) => void;
   setMetaQuota: (updater: QuotaUpdater<Record<string, MetaQuotaState>>) => void;
   setPluginQuota: (updater: QuotaUpdater<Record<string, PluginQuotaState>>) => void;
   setXaiQuota: (updater: QuotaUpdater<Record<string, XaiQuotaState>>) => void;
@@ -81,13 +99,38 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
   antigravityQuota: {},
   claudeQuota: {},
   codexQuota: {},
+  codexCreditOverage: {},
+  codexCreditOverageOperations: {},
   devinQuota: {},
   kimiQuota: {},
+  copilotQuota: {},
   metaQuota: {},
   pluginQuota: {},
   xaiQuota: {},
   observedQuota: {},
   quotaCheckedAt: {},
+  setCodexCreditOverage: (key, entry) =>
+    set((state) => {
+      if (state.codexCreditOverage[key] === entry) return state;
+      const codexCreditOverage = { ...state.codexCreditOverage };
+      if (entry) {
+        codexCreditOverage[key] = entry;
+      } else {
+        delete codexCreditOverage[key];
+      }
+      return { codexCreditOverage };
+    }),
+  setCodexCreditOverageOperation: (accountId, operation) =>
+    set((state) => {
+      const codexCreditOverageOperations = { ...state.codexCreditOverageOperations };
+      if (operation) {
+        codexCreditOverageOperations[accountId] = operation;
+      } else {
+        delete codexCreditOverageOperations[accountId];
+      }
+      return { codexCreditOverageOperations };
+    }),
+  clearCodexCreditOverageOperations: () => set({ codexCreditOverageOperations: {} }),
   setAntigravityQuota: (updater) =>
     set((state) => {
       const next = resolveUpdater(updater, state.antigravityQuota);
@@ -154,6 +197,14 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
         quotaCheckedAt: stampCheckedAt(state.kimiQuota, next, state.quotaCheckedAt),
       };
     }),
+  setCopilotQuota: (updater) =>
+    set((state) => {
+      const next = resolveUpdater(updater, state.copilotQuota);
+      return {
+        copilotQuota: next,
+        quotaCheckedAt: stampCheckedAt(state.copilotQuota, next, state.quotaCheckedAt),
+      };
+    }),
   setMetaQuota: (updater) =>
     set((state) => {
       const next = resolveUpdater(updater, state.metaQuota);
@@ -203,6 +254,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
           codexQuota: omitNames(state.codexQuota),
           devinQuota: omitNames(state.devinQuota),
           kimiQuota: omitNames(state.kimiQuota),
+          copilotQuota: omitNames(state.copilotQuota),
           metaQuota: omitNames(state.metaQuota),
           pluginQuota: omitNames(state.pluginQuota),
           xaiQuota: omitNames(state.xaiQuota),
@@ -216,8 +268,10 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
         antigravityQuota: {},
         claudeQuota: {},
         codexQuota: {},
+        codexCreditOverage: {},
         devinQuota: {},
         kimiQuota: {},
+        copilotQuota: {},
         metaQuota: {},
         pluginQuota: {},
         xaiQuota: {},

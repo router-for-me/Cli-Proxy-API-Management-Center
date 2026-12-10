@@ -40,6 +40,8 @@ import {
 import { useNow } from '@/hooks/useNow';
 import { resolveQuotaProviderType } from '@/features/quota/logic';
 import { useFileHeadroom } from '@/features/quota/hooks/useFileHeadroom';
+import { InfoTip } from '@/components/ui/Tooltip';
+import { needsRecoverySignIn, recoverySignInLabel } from '../recoveryValue';
 import { AuthFileCooldownSection } from './AuthFileCooldownSection';
 import { getSiwcBindingStatus, supportsSiwcBinding } from '@/features/oauth/siwcBinding';
 import { SiwcStatusBadge } from '@/features/oauth/components/SiwcStatusBadge';
@@ -62,6 +64,7 @@ export type AuthFileCardProps = {
   usageToday?: { authIndex: string; tokens: number; valueUsd: number } | null;
   /** One-time entrance delay; null/undefined disables entrance motion. */
   entranceDelayMs?: number | null;
+  onRecovery?: (file: AuthFileItem) => void;
   onShowModels: (file: AuthFileItem) => void;
   onDownload: (name: string) => void;
   onManualRefresh: (file: AuthFileItem) => void;
@@ -124,6 +127,11 @@ export function AuthFileCard(props: AuthFileCardProps) {
 
   const rawStatusMessage = getAuthFileStatusMessage(file);
   const hasStatusWarning = hasAuthFileStatusWarning(file);
+  // Only the backend's sign-in verdict earns a prompt. Its technical reason (the status
+  // message) moves into the prompt's tip instead of a second warning above it.
+  const needsSignIn = needsRecoverySignIn(file.recovery);
+  const signInLabel = needsSignIn ? recoverySignInLabel(t, file.recovery) : '';
+  const showStatusWarning = Boolean(rawStatusMessage && hasStatusWarning && !needsSignIn);
 
   const priorityValue = Number.isSafeInteger(file.priority) ? file.priority : undefined;
   const weightValue = Number.isSafeInteger(file.weight) ? file.weight : undefined;
@@ -197,7 +205,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
         </p>
       )}
 
-      {rawStatusMessage && hasStatusWarning && (
+      {showStatusWarning && (
         <div className={styles.warning} title={rawStatusMessage}>
           <IconInfo className={styles.warningIcon} size={14} />
           <span>{rawStatusMessage}</span>
@@ -205,6 +213,25 @@ export function AuthFileCard(props: AuthFileCardProps) {
       )}
 
       {headroom && !showQuotaLayout && <AuthFileHeadroomStrip headroom={headroom} now={now} />}
+
+      {needsSignIn && (
+        <div className={styles.signIn}>
+          <span className={styles.signInStatus}>
+            <span className={styles.signInDot} aria-hidden="true" />
+            {signInLabel}
+          </span>
+          {rawStatusMessage && <InfoTip content={rawStatusMessage} label={signInLabel} />}
+          <button
+            type="button"
+            className={styles.signInAction}
+            disabled={disableControls || !props.onRecovery}
+            onClick={() => props.onRecovery?.(file)}
+            aria-haspopup="dialog"
+          >
+            {t('recovery.sign_in')}
+          </button>
+        </div>
+      )}
 
       <AuthFileCooldownSection
         snapshot={file.cooldownSnapshot}

@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useReducer, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { InfoTip } from '@/components/ui/Tooltip';
 import { lockScroll, unlockScroll } from '@/components/ui/scrollLock';
 import {
   IconCopy,
@@ -26,7 +27,7 @@ import {
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
-import { logsApi, responseDataToText, type ErrorLogFile } from '@/services/api/logs';
+import { logsApi, LogPreviewTooLargeError, type ErrorLogFile } from '@/services/api/logs';
 import { INITIAL_VISIBLE_LINES } from './model/logBuffer';
 import { useLogStream } from './hooks/useLogStream';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -82,10 +83,10 @@ export function LogsPage() {
   const [requestLogDownloading, setRequestLogDownloading] = useState(false);
   const [fullscreenLogs, setFullscreenLogs] = useState(false);
 
+  const viewerController = useRef<AbortController | null>(null);
   const [requests] = useState(() => ({
     session: createLogRequestGuard(),
     errors: createLogRequestGuard(),
-    viewer: createLogRequestGuard(),
   }));
 
   const {
@@ -168,22 +169,17 @@ export function LogsPage() {
 
   const openErrorLog = async (item: ErrorLogFile, byRequestId?: string) => {
     setViewerRequestId(byRequestId ?? null);
-    const requestId = requests.viewer.invalidate();
+    viewerController.current?.abort();
+    const controller = new AbortController();
+    viewerController.current = controller;
     dispatchErrorLogViewer({ type: 'open', item });
 
     try {
-      if (item.size && item.size > 2 * 1024 * 1024) throw new Error(t('logs.preview_too_large'));
-      const response = byRequestId
-        ? await logsApi.downloadRequestLogById(byRequestId)
-        : await logsApi.downloadErrorLog(item.name);
-      if (response.data instanceof Blob && response.data.size > 2 * 1024 * 1024) {
-        throw new Error(t('logs.preview_too_large'));
-      }
-      const text = await responseDataToText(response.data);
-      if (!requests.viewer.isCurrent(requestId)) return;
+      const text = await logsApi.previewLog(item, byRequestId, controller.signal);
+      if (controller.signal.aborted) return;
       dispatchErrorLogViewer({ type: 'ready', text });
     } catch (err: unknown) {
-      if (!requests.viewer.isCurrent(requestId)) return;
+      if (controller.signal.aborted) return;
       const message =
         byRequestId &&
         typeof err === 'object' &&
@@ -191,7 +187,9 @@ export function LogsPage() {
         'status' in err &&
         err.status === 404
           ? `${t('logs.request_log_missing')} ${getErrorMessage(err)}`
-          : getErrorMessage(err);
+          : err instanceof LogPreviewTooLargeError
+            ? t('logs.preview_too_large')
+            : getErrorMessage(err);
       dispatchErrorLogViewer({
         type: 'error',
         message: message
@@ -202,7 +200,7 @@ export function LogsPage() {
   };
 
   const closeErrorLogViewer = () => {
-    requests.viewer.invalidate();
+    viewerController.current?.abort();
     dispatchErrorLogViewer({ type: 'close' });
   };
 
@@ -229,7 +227,7 @@ export function LogsPage() {
     const invalidateSession = () => {
       requests.session.invalidate();
       requests.errors.invalidate();
-      requests.viewer.invalidate();
+      viewerController.current?.abort();
     };
 
     // Store subscriptions invalidate synchronously, before a response can beat effect cleanup.
@@ -667,21 +665,24 @@ export function LogsPage() {
                     }
                   />
 
-                  <ToggleSwitch
-                    checked={showRawLogs}
-                    onChange={setShowRawLogs}
-                    label={
-                      <span
-                        className={styles.switchLabel}
-                        title={t('logs.show_raw_logs_hint', {
-                          defaultValue: 'Show original log text for easier multi-line copy',
-                        })}
-                      >
-                        <IconCode size={16} />
-                        {t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
-                      </span>
-                    }
-                  />
+                  <div className={styles.switchRow}>
+                    <ToggleSwitch
+                      checked={showRawLogs}
+                      onChange={setShowRawLogs}
+                      label={
+                        <span className={styles.switchLabel}>
+                          <IconCode size={16} />
+                          {t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
+                        </span>
+                      }
+                    />
+                    <InfoTip
+                      content={t('logs.show_raw_logs_hint', {
+                        defaultValue: 'Show original log text for easier multi-line copy',
+                      })}
+                      label={t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
+                    />
+                  </div>
                 </div>
               </Modal>
 
@@ -946,7 +947,15 @@ export function LogsPage() {
         {activeTab === 'errors' && (
           <Card
             className={styles.errorCard}
-            title={t('logs.error_logs_modal_title')}
+            title={
+              <>
+                {t('logs.error_logs_modal_title')}
+                <InfoTip
+                  content={t('logs.error_logs_description')}
+                  label={t('logs.error_logs_modal_title')}
+                />
+              </>
+            }
             extra={
               <Button
                 variant="secondary"
@@ -960,8 +969,6 @@ export function LogsPage() {
             }
           >
             <div className={styles.errorBody}>
-              <div className="hint">{t('logs.error_logs_description')}</div>
-
               {requestLogEnabled && (
                 <div>
                   <div className="status-badge warning">

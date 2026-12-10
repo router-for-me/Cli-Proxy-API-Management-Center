@@ -34,49 +34,6 @@
     overflow: visible;
     overflow-y: auto;
   }
-
-  &.plugin-resource-shell {
-    .top-gradient-blur {
-      display: none;
-    }
-  }
-}
-
-.top-gradient-blur {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: var(--sidebar-active-width);
-  z-index: $z-dropdown - 2;
-  height: 141px;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--bg-secondary) 88%, #0d0c0a) 0%,
-    color-mix(in srgb, var(--bg-secondary) 54%, transparent) 36%,
-    color-mix(in srgb, var(--bg-secondary) 22%, transparent) 66%,
-    transparent 100%
-  );
-  --glass-blur: 22px;
-  backdrop-filter: var(--glass-backdrop-filter);
-  -webkit-backdrop-filter: var(--glass-backdrop-filter);
-  mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    rgb(0 0 0 / 0.9) 24%,
-    rgb(0 0 0 / 0.58) 48%,
-    rgb(0 0 0 / 0.22) 72%,
-    transparent 100%
-  );
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    #000 0%,
-    rgb(0 0 0 / 0.9) 24%,
-    rgb(0 0 0 / 0.58) 48%,
-    rgb(0 0 0 / 0.22) 72%,
-    transparent 100%
-  );
-  transition: left $transition-normal;
 }
 
 .main-header {
@@ -403,7 +360,7 @@
   gap: $spacing-sm;
   flex-shrink: 0;
   overflow-y: auto;
-  background: var(--bg-primary);
+  background: var(--sidebar-bg, var(--bg-primary));
   border: 0;
   border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
   border-radius: 0;
@@ -521,16 +478,6 @@
     font-size: 15px;
     font-weight: 800;
     letter-spacing: 0;
-    white-space: nowrap;
-  }
-
-  .sidebar-brand-subtitle {
-    margin-top: 1px;
-    overflow: hidden;
-    font-size: 10.5px;
-    font-weight: 500;
-    color: var(--text-secondary);
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
 
@@ -694,11 +641,12 @@
       }
     }
 
+    // 「你在这里」：强调色只在这里出现一次，淡底 + 强调色文字。
     &.active {
-      background: color-mix(in srgb, var(--text-primary) 10%, transparent);
-      color: var(--text-primary);
-      border-color: color-mix(in srgb, var(--border-hover) 70%, transparent);
-      box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
+      background: color-mix(in srgb, var(--primary-color) 11%, transparent);
+      color: var(--primary-active);
+      border-color: color-mix(in srgb, var(--primary-color) 18%, transparent);
+      box-shadow: none;
 
       .nav-icon {
         color: var(--primary-active);
@@ -743,8 +691,8 @@
   padding: 9px 12px;
   overflow: hidden;
   border-radius: 10px;
-  background: #24211c;
-  color: #f6f4f1;
+  background: #16171b;
+  color: #eeeef2;
   box-shadow: 0 14px 36px rgb(0 0 0 / 0.32);
   pointer-events: none;
   animation: nav-tooltip-in $transition-fast ease-out;
@@ -763,7 +711,7 @@
     max-width: 100%;
     overflow-wrap: anywhere;
     font-size: 11.5px;
-    color: rgb(246 244 241 / 0.6);
+    color: rgb(238 238 242 / 0.6);
     white-space: normal;
   }
 }
@@ -843,10 +791,6 @@
     --shell-gutter: 12px;
     --sidebar-panel-width: min(280px, calc(100vw - 24px));
     --floating-control-size: 36px;
-  }
-
-  .top-gradient-blur {
-    height: 114px;
   }
 
   .nav-tooltip {
@@ -942,7 +886,7 @@
     width: var(--sidebar-panel-width);
     height: auto;
     transform: translateX(calc(-100% - 24px));
-    background: var(--bg-primary);
+    background: var(--sidebar-bg, var(--bg-primary));
     border: 0;
     border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, transparent);
     border-radius: 0;
@@ -1013,6 +957,56 @@
       min-height: 0;
       padding: calc(var(--header-height) + 8px) 8px max(8px, env(safe-area-inset-bottom));
       overflow: hidden;
+    }
+  }
+}
+
+// 仅桌面端：移动端侧栏本身依赖 transform 收起，不叠加入场。
+// 总时长不超过揭幕时长（640ms），揭幕结束时类名撤销不会跳变。
+@keyframes shellSidebarIn {
+  from {
+    opacity: 0;
+    transform: translate3d(-16px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes shellChromeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes shellFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (min-width: #{$breakpoint-mobile + 1}) and (prefers-reduced-motion: no-preference) {
+  .app-shell--arriving {
+    .sidebar {
+      animation: shellSidebarIn 560ms var(--ease-out-strong) 60ms both;
+    }
+
+    .main-header .header-actions {
+      transform-origin: top right;
+      animation: shellChromeIn 460ms var(--ease-out-strong) 160ms both;
+    }
+
+    .main-header .sidebar-toggle-floating {
+      animation: shellFadeIn 360ms ease 260ms both;
     }
   }
 }

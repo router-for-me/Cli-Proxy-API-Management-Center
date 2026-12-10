@@ -18,6 +18,7 @@ export function useCredentialHeadroom(entries: readonly QuotaFileEntry[], now: n
   const codexQuota = useQuotaStore((state) => state.codexQuota);
   const devinQuota = useQuotaStore((state) => state.devinQuota);
   const kimiQuota = useQuotaStore((state) => state.kimiQuota);
+  const copilotQuota = useQuotaStore((state) => state.copilotQuota);
   const metaQuota = useQuotaStore((state) => state.metaQuota);
   const pluginQuota = useQuotaStore((state) => state.pluginQuota);
   const xaiQuota = useQuotaStore((state) => state.xaiQuota);
@@ -32,6 +33,7 @@ export function useCredentialHeadroom(entries: readonly QuotaFileEntry[], now: n
       codexQuota,
       devinQuota,
       kimiQuota,
+      copilotQuota,
       metaQuota,
       pluginQuota,
       xaiQuota,
@@ -66,6 +68,7 @@ export function useCredentialHeadroom(entries: readonly QuotaFileEntry[], now: n
     codexQuota,
     devinQuota,
     kimiQuota,
+    copilotQuota,
     metaQuota,
     pluginQuota,
     xaiQuota,

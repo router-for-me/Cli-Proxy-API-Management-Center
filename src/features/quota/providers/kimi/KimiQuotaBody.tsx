@@ -10,6 +10,7 @@ import { useNow } from '@/hooks/useNow';
 import { QuotaMeter } from '../../components/QuotaMeter';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import { collectQuotaRowInstants, pickUrgentRowId } from '../../resetSchedule';
+import { planValueClassForTier, resolveKimiCardTier } from '../../cardTier';
 import type { QuotaBodyProps } from '../../types';
 
 export function KimiQuotaBody({
@@ -18,7 +19,6 @@ export function KimiQuotaBody({
   showWindows = true,
 }: QuotaBodyProps<KimiQuotaState>) {
   const { t, i18n } = useTranslation();
-  // Ahead of the early return below — hooks cannot be conditional.
   const now = useNow();
   const soonestRowId = useMemo(
     () => pickUrgentRowId(collectQuotaRowInstants('kimi', quota), now),
@@ -26,14 +26,20 @@ export function KimiQuotaBody({
   );
   const rows = quota.rows ?? [];
 
-  if (!showWindows) return null;
-  if (rows.length === 0) {
-    return <div className={classes.quotaMessage}>{t('kimi_quota.empty_data')}</div>;
-  }
-
   return (
     <>
-      {rows.map((row, index) => {
+      <div className={classes.codexPlan}>
+        <span className={classes.codexPlanItem} data-quota-plan="">
+          <span className={classes.codexPlanLabel}>{t('kimi_quota.plan_label')}</span>
+          <span className={planValueClassForTier(resolveKimiCardTier(quota.planName), classes)}>
+            {quota.planName || t('kimi_quota.plan_unknown')}
+          </span>
+        </span>
+      </div>
+      {showWindows && rows.length === 0 && (
+        <div className={classes.quotaMessage}>{t('kimi_quota.empty_data')}</div>
+      )}
+      {(showWindows ? rows : []).map((row, index) => {
         const limit = row.limit;
         const used = row.used;
         const remaining =

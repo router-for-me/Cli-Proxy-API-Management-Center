@@ -118,7 +118,7 @@ describe('HeadroomWindows', () => {
       now,
     });
     const html = render(summary);
-    expect(html.indexOf('5-hour limit')).toBeLessThan(html.indexOf('7-day limit'));
+    expect(html.indexOf('5-hour limit')).toBeLessThan(html.indexOf('Weekly limit'));
     expect(html).toContain('60% used');
     expect(html).toContain('Runs out ');
     expect(html).toContain('47%');

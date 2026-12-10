@@ -56,6 +56,11 @@ const clearLayerStyles = (element: HTMLElement | null) => {
   element.style.removeProperty('box-shadow');
 };
 
+// React Router gives every entry without history state the key "default": the first
+// load, a typed URL, and a hash change the app did not make. Add the pathname so
+// those entries still get a layer of their own.
+const layerKeyOf = (location: Location) => `${location.key}:${location.pathname}`;
+
 type Layer = {
   key: string;
   location: Location;
@@ -85,7 +90,7 @@ export function PageTransition({
   const [isAnimating, setIsAnimating] = useState(false);
   const [layers, setLayers] = useState<Layer[]>(() => [
     {
-      key: location.key,
+      key: layerKeyOf(location),
       location,
       status: 'current',
     },
@@ -93,8 +98,8 @@ export function PageTransition({
   const currentLayer =
     layers.find((layer) => layer.status === 'current') ?? layers[layers.length - 1];
   // A layer's location can outlive its key (see replaceCurrentLayerLocation), so history
-  // entries are matched against the location key, not the layer key.
-  const currentLocationKey = currentLayer?.location.key ?? location.key;
+  // entries are matched against the layer's location, not the layer key.
+  const currentLocationKey = layerKeyOf(currentLayer?.location ?? location);
   const currentLayerPathname = currentLayer?.location.pathname;
 
   const resolveScrollContainer = useCallback(() => {
@@ -105,7 +110,7 @@ export function PageTransition({
 
   useLayoutEffect(() => {
     if (isAnimating) return;
-    if (location.key === currentLocationKey) return;
+    if (layerKeyOf(location) === currentLocationKey) return;
     if (currentLayerPathname === location.pathname) {
       setLayers((prev) => replaceCurrentLayerLocation(prev, location));
       return;
@@ -115,7 +120,7 @@ export function PageTransition({
     exitScrollOffsetRef.current = exitScrollOffset;
     scrollPositionsRef.current.set(currentLocationKey, exitScrollOffset);
 
-    enterScrollOffsetRef.current = scrollPositionsRef.current.get(location.key) ?? 0;
+    enterScrollOffsetRef.current = scrollPositionsRef.current.get(layerKeyOf(location)) ?? 0;
     const resolveOrderIndex = (pathname?: string) => {
       if (!getRouteOrder || !pathname) return null;
       const index = getRouteOrder(pathname);
@@ -136,7 +141,10 @@ export function PageTransition({
 
     // When using iOS-style stacking, history POP within the same "section" can have equal route order.
     // In that case, prefer treating navigation to an existing layer as a backward (pop) transition.
-    if (nextVariant === 'ios' && layers.some((layer) => layer.location.key === location.key)) {
+    if (
+      nextVariant === 'ios' &&
+      layers.some((layer) => layerKeyOf(layer.location) === layerKeyOf(location))
+    ) {
       nextDirection = 'backward';
     }
 
@@ -145,11 +153,7 @@ export function PageTransition({
 
     const shouldSkipExitLayer = (() => {
       if (nextVariant !== 'ios' || nextDirection !== 'backward') return false;
-      const normalizeSegments = (pathname: string) =>
-        pathname
-          .split('/')
-          .filter(Boolean)
-          .filter((segment) => segment.length > 0);
+      const normalizeSegments = (pathname: string) => pathname.split('/').filter(Boolean);
       const fromSegments = normalizeSegments(currentLayerPathname ?? '');
       const toSegments = normalizeSegments(location.pathname);
       if (!fromSegments.length || !toSegments.length) return false;
@@ -167,7 +171,7 @@ export function PageTransition({
         .filter((_, idx) => idx !== resolvedCurrentIndex)
         .map((layer): Layer => ({ ...layer, status: 'stacked' }));
 
-      const nextCurrent: Layer = { key: location.key, location, status: 'current' };
+      const nextCurrent: Layer = { key: layerKeyOf(location), location, status: 'current' };
 
       if (!previousCurrent) {
         nextLayersRef.current = [nextCurrent];
@@ -183,7 +187,9 @@ export function PageTransition({
           return [...previousStack, exitingLayer, nextCurrent];
         }
 
-        const targetIndex = prev.findIndex((layer) => layer.location.key === location.key);
+        const targetIndex = prev.findIndex(
+          (layer) => layerKeyOf(layer.location) === layerKeyOf(location)
+        );
         if (targetIndex !== -1) {
           const targetStack: Layer[] = prev.slice(0, targetIndex + 1).map((layer, idx): Layer => {
             const isTarget = idx === targetIndex;
