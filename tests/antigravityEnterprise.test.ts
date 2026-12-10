@@ -4,7 +4,8 @@
  *
  * Backend contract (CLIProxyAPI): `resolveAntigravityLoginOptions` reads `auth_mode` and
  * `project_id` from the login start body; the v8 credential listing exposes `auth_mode`; the
- * api-call endpoint sends an AICode-scoped token to businessaicode.googleapis.com.
+ * Business AICode binds the licensed project and licence location in the quota path and needs the
+ * licence tier, so the dashboard reads the licence before the quota.
  */
 
 import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
@@ -219,12 +220,21 @@ describe('enterprise quota', () => {
       buckets: [{ bucketId: 'gemini-weekly', window: 'weekly', remainingFraction: 0.75 }],
     },
   ];
-  const mock = (result: Partial<ApiCallResult>) => {
+  const licences = {
+    licenses: [
+      { userTier: 'other-tier', projectId: 'another-project', location: 'us' },
+      { userTier: 'enterprise-tier', projectId: PROJECT, location: 'europe' },
+    ],
+  };
+  const mock = (result: Partial<ApiCallResult>, licence: Partial<ApiCallResult> = {}) => {
     const requests: ApiCallRequest[] = [];
     let subscriptionCalls = 0;
     apiCallApi.request = async (request) => {
       requests.push(request);
-      return { statusCode: 200, header: {}, bodyText: '', body: null, ...result };
+      const ok = { statusCode: 200, header: {}, bodyText: '', body: null };
+      return request.url.endsWith(':fetchLicenses')
+        ? { ...ok, body: licences, ...licence }
+        : { ...ok, ...result };
     };
     antigravitySubscriptionApi.get = async () => {
       subscriptionCalls += 1;
@@ -241,14 +251,17 @@ describe('enterprise quota', () => {
     const { requests, subscriptionCalls } = mock({ body: { groups } });
     const result = await ANTIGRAVITY_CONFIG.fetchQuota(file, t);
 
-    expect(requests).toHaveLength(1);
-    expect(requests[0].method).toBe('GET');
-    expect(requests[0].url).toBe(
-      'https://businessaicode.googleapis.com/v1alpha:fetchQuotaStatus?parent=projects%2Facme-gemini-prod'
-    );
-    expect(requests[0].header?.['X-Goog-User-Project']).toBe(PROJECT);
-    expect(requests[0].header?.Authorization).toBe('Bearer $TOKEN$');
-    expect(requests[0].data).toBeUndefined();
+    expect(requests.map((request) => request.url)).toEqual([
+      'https://businessaicode.googleapis.com/v1beta:fetchLicenses',
+      'https://businessaicode.googleapis.com/v1beta/projects/acme-gemini-prod/locations/europe' +
+        ':fetchQuotaStatus?entitlement.userTier=enterprise-tier',
+    ]);
+    for (const request of requests) {
+      expect(request.method).toBe('GET');
+      expect(request.header?.['X-Goog-User-Project']).toBe(PROJECT);
+      expect(request.header?.Authorization).toBe('Bearer $TOKEN$');
+      expect(request.data).toBeUndefined();
+    }
     expect(subscriptionCalls()).toBe(0);
     expect(result.subscription).toEqual({ plan: 'enterprise', tierName: null, tierId: null });
     expect(result.groups.map((group) => group.label)).toEqual(['Gemini Models']);
@@ -265,10 +278,43 @@ describe('enterprise quota', () => {
     expect(unmetered.subscription?.plan).toBe('enterprise');
   });
 
-  test('surfaces the upstream status when the licence check fails', async () => {
-    mock({ statusCode: 403, bodyText: 'PERMISSION_DENIED' });
+  test('falls back to the first licence and the global location', async () => {
+    const { requests } = mock(
+      { body: { groups } },
+      {
+        body: {
+          licenses: [{ userTier: 'free-tier' }, { userTier: 'plus-tier', location: '../x' }],
+        },
+      }
+    );
+    await ANTIGRAVITY_CONFIG.fetchQuota(file, t);
+    expect(requests[1].url).toBe(
+      'https://businessaicode.googleapis.com/v1beta/projects/acme-gemini-prod/locations/global' +
+        ':fetchQuotaStatus?entitlement.userTier=plus-tier'
+    );
+  });
+
+  test('surfaces the upstream status when the licence or quota request fails', async () => {
+    const denied = { statusCode: 403, bodyText: 'PERMISSION_DENIED' };
+    const licenceDenied = mock({ body: { groups } }, denied);
+    const licenceError = await ANTIGRAVITY_CONFIG.fetchQuota(file, t).catch((e) => e);
+    expect(getStatusFromError(licenceError)).toBe(403);
+    expect(licenceDenied.requests).toHaveLength(1);
+
+    mock(denied);
+    const quotaError = await ANTIGRAVITY_CONFIG.fetchQuota(file, t).catch((e) => e);
+    expect(getStatusFromError(quotaError)).toBe(403);
+  });
+
+  test('an account without an enterprise licence is reported, not queried', async () => {
+    const { requests } = mock(
+      { body: { groups } },
+      { body: { licenses: [{ userTier: 'free-tier' }] } }
+    );
     const error = await ANTIGRAVITY_CONFIG.fetchQuota(file, t).catch((e) => e);
-    expect(getStatusFromError(error)).toBe(403);
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toBe('antigravity_quota.enterprise_no_licence');
+    expect(requests).toHaveLength(1);
   });
 
   test('a personal account still uses the consumer quota summary', async () => {

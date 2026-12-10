@@ -496,6 +496,7 @@
     "missing_auth_index": "认证文件缺少 auth_index",
     "missing_project_id": "Antigravity 凭证缺少 project_id。请重新登录或刷新凭证以发现项目。",
     "empty_models": "暂无额度数据",
+    "enterprise_no_licence": "未找到此账号和项目的企业许可",
     "enterprise_no_limits": "此企业许可没有计量限额",
     "plan_label": "套餐",
     "group_gemini_models": "Gemini 模型",

@@ -502,6 +502,7 @@
     "missing_auth_index": "В файле авторизации отсутствует auth_index",
     "missing_project_id": "В учётных данных Antigravity отсутствует project_id. Войдите заново или обновите учётные данные, чтобы определить проект.",
     "empty_models": "Данные по квоте отсутствуют",
+    "enterprise_no_licence": "Для этой учётной записи и проекта не найдена корпоративная лицензия",
     "enterprise_no_limits": "У этой корпоративной лицензии нет измеряемых лимитов",
     "plan_label": "План",
     "group_gemini_models": "Модели Gemini",

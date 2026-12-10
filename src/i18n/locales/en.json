@@ -498,6 +498,7 @@
     "missing_auth_index": "Auth file missing auth_index",
     "missing_project_id": "Antigravity credential missing project_id. Re-login or refresh the credential to discover the project.",
     "empty_models": "No quota data available",
+    "enterprise_no_licence": "No enterprise licence was found for this account and project",
     "enterprise_no_limits": "No metered limits on this enterprise licence",
     "plan_label": "Plan",
     "group_gemini_models": "Gemini models",

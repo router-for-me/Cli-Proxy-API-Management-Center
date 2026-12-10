@@ -498,6 +498,7 @@
     "missing_auth_index": "Kimlik Dosyasında auth_index Eksik",
     "missing_project_id": "Antigravity Kimlik Bilgisinde project_id Eksik. Projeyi Bulmak için Yeniden Giriş Yap veya Kimlik Bilgisini Yenile.",
     "empty_models": "Kullanılabilir Kota Verisi Yok",
+    "enterprise_no_licence": "Bu hesap ve proje için kurumsal lisans bulunamadı",
     "enterprise_no_limits": "Bu kurumsal lisansta ölçülen bir sınır yok",
     "plan_label": "Plan",
     "group_gemini_models": "Gemini Modelleri",

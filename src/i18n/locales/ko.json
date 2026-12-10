@@ -498,6 +498,7 @@
     "missing_auth_index": "인증 파일에 auth_index가 없습니다",
     "missing_project_id": "Antigravity 자격 증명에 project_id가 없습니다. 프로젝트를 찾으려면 다시 로그인하거나 자격 증명을 새로 고침하세요.",
     "empty_models": "사용 가능한 할당량 데이터가 없습니다",
+    "enterprise_no_licence": "이 계정과 프로젝트에서 엔터프라이즈 라이선스를 찾을 수 없습니다",
     "enterprise_no_limits": "이 엔터프라이즈 라이선스에는 측정되는 한도가 없습니다",
     "plan_label": "플랜",
     "group_gemini_models": "Gemini 모델",

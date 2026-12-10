@@ -498,6 +498,7 @@
     "missing_auth_index": "File xác thực thiếu auth_index",
     "missing_project_id": "Credential Antigravity thiếu project_id. Đăng nhập lại hoặc làm mới credential để xác định project.",
     "empty_models": "Chưa có dữ liệu quota",
+    "enterprise_no_licence": "Không tìm thấy giấy phép doanh nghiệp cho tài khoản và project này",
     "enterprise_no_limits": "Giấy phép doanh nghiệp này không có giới hạn đo lường",
     "plan_label": "Gói",
     "group_gemini_models": "Model Gemini",
