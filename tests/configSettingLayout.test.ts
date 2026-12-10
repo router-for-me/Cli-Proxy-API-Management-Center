@@ -88,4 +88,15 @@ describe('two-column setting layout', () => {
     expect(wideOf(connectivity, 'tlsCert')).toBe(false);
     expect(wideOf(connectivity, 'tlsKey')).toBe(false);
   });
+
+  test('Google(SIWG) gives the long client ID its own row and pairs secret with version', () => {
+    const advanced = render(sections.advanced, false);
+    const rows = listsOf(advanced).find((list) => list[0]?.fieldId === 'googleUltraClientId');
+    expect(rows).toEqual([
+      { fieldId: 'googleUltraClientId', wide: true },
+      { fieldId: 'googleUltraClientSecret', wide: false },
+      { fieldId: 'googleUltraClientVersion', wide: false },
+    ]);
+    expect(advanced).toMatch(/id="cfg-field-googleUltraClientId" class="[^"]*\bsize_lg\b/);
+  });
 });

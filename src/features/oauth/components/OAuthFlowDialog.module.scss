@@ -140,6 +140,13 @@
   color: var(--text-secondary);
 }
 
+/* 配置引导：标题 + 一句说明，紧贴成一组 */
+.setupCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* 本次登录走的代理：步骤上方的一行状态，凭据已脱敏 */
 .proxyNote {
   display: flex;

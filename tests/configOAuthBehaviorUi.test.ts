@@ -11,7 +11,7 @@ import { SectionNetwork } from '@/features/config/components/sections/SectionNet
 import { SectionOAuthBehavior } from '@/features/config/components/sections/SectionOAuthBehavior';
 import { CodexLiveICEServersEditor } from '@/features/config/components/blocks/CodexLiveICEServersEditor';
 import { CONFIG_SECTION_IDS } from '@/features/config/constants';
-import { CONFIG_FIELD_SEARCH_INDEX } from '@/features/config/searchIndex';
+import { CONFIG_FIELD_SEARCH_INDEX, searchConfigFields } from '@/features/config/searchIndex';
 
 const translations = i18n.cloneInstance({ lng: 'en' });
 const noop = () => {};
@@ -41,15 +41,17 @@ describe('OAuth behavior configuration UI', () => {
     const additions = CONFIG_FIELD_SEARCH_INDEX.filter((entry) =>
       entry.labelKey.includes('.additions.')
     );
-    expect(additions).toHaveLength(35);
+    expect(additions).toHaveLength(38);
     for (const entry of additions) {
       const own = sections[entry.sectionId];
       const anchor = `id="cfg-field-${entry.fieldId}"`;
       expect(own).toContain(anchor);
       expect(Object.values(sections).filter((markup) => markup.includes(anchor))).toHaveLength(1);
       expect(own).toContain(escapeText(translations.t(entry.labelKey)));
-      expect(own).toContain(escapeText(translations.t(entry.hintKey!)));
-      expect(entry.yamlKeys?.join('.')).toMatch(/^(routing|multimedia|oauth|upstream|client|server|requests|models)\./);
+      if (entry.hintKey) expect(own).toContain(escapeText(translations.t(entry.hintKey)));
+      expect(entry.yamlKeys?.join('.')).toMatch(
+        /^(routing|multimedia|oauth|upstream|client|server|requests|models)\./
+      );
     }
     const oauth = render(createElement(SectionOAuthBehavior, props));
     expect(oauth).toContain('<details');
@@ -71,6 +73,42 @@ describe('OAuth behavior configuration UI', () => {
     expect(note).toBe(text('oauthHint'));
     // The live relay group description repeated its rows' tooltips (UDP, ICE credentials).
     expect(oauth).not.toContain(text('liveRelayHint'));
+  });
+
+  test('Google(SIWG) states the all-three requirement up front and explains the client version', () => {
+    const oauth = render(createElement(SectionOAuthBehavior, props));
+    const group = oauth.split(text('googleUltraHint'))[0].split('<section').pop() ?? '';
+    // The requirement is a visible line under the group title, not an InfoTip.
+    expect(oauth).toContain(`>${text('googleUltraHint')}</p></header>`);
+    expect(group).toContain(escapeText(translations.t('auth_files.filter_google-ultra')));
+    expect(group).not.toContain('data-info-tip');
+    const rowOf = (fieldId: string) =>
+      oauth.split(`id="cfg-field-${fieldId}"`)[1].split('id="cfg-field-')[0];
+    const version = rowOf('googleUltraClientVersion');
+    expect(version).toContain('data-info-tip');
+    expect(version).toContain(text('googleUltraClientVersionHint'));
+    const describedBy = version.match(/<input\b[^>]*aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(version).toContain(`id="${describedBy}"`);
+    for (const fieldId of ['googleUltraClientId', 'googleUltraClientSecret']) {
+      expect(rowOf(fieldId)).not.toContain('data-info-tip');
+    }
+  });
+
+  test('Google(SIWG) search results name the provider next to the generic field labels', () => {
+    const t = (key: string) => translations.t(key);
+    const results = searchConfigFields('client', t).filter((entry) =>
+      entry.fieldId.startsWith('googleUltra')
+    );
+    expect(results.map((entry) => entry.fieldId).sort()).toEqual([
+      'googleUltraClientId',
+      'googleUltraClientSecret',
+      'googleUltraClientVersion',
+    ]);
+    for (const entry of results) expect(t(entry.qualifierKey!)).toBe('Google(SIWG)');
+    expect(searchConfigFields('x-goog-api-client', t).map((entry) => entry.fieldId)).toEqual([
+      'googleUltraClientVersion',
+    ]);
   });
 
   test('keeps the ICE credential note visible and the other relay notes in InfoTips', () => {

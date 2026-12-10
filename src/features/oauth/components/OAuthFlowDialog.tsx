@@ -47,6 +47,8 @@ export interface OAuthFlowDialogProps {
   onCallbackChange: (value: string) => void;
   onCallbackSubmit: () => void;
   onViewAuthFiles: () => void;
+  /** 前往配置页补齐缺失的必填项（state.missingConfigField）。 */
+  onConfigure: (fieldId: string) => void;
   onClose: () => void;
 }
 
@@ -88,6 +90,27 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
   const { t } = useTranslation();
   const { view, providerId, state, text, onStart } = props;
   const isDevin = providerId === 'devin';
+
+  if (view === 'setup') {
+    const fieldId = state.missingConfigField;
+    return (
+      <div className={styles.stack}>
+        <div className={styles.setupCopy}>
+          <div className={styles.resultTitle}>{t('auth_login.config_required_title')}</div>
+          <p className={styles.hint}>{text('config_required')}</p>
+        </div>
+        <div>
+          <button
+            type="button"
+            className={styles.primary}
+            onClick={() => fieldId && props.onConfigure(fieldId)}
+          >
+            {t('auth_login.go_to_config')}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (view !== 'flow') {
     return (
