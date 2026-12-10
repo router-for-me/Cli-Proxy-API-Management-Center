@@ -56,6 +56,9 @@ describe('visual config additions', () => {
       },
     ]).applyVisualChangesToYaml(partial);
     expect(firstMissing(complete)).toBeUndefined();
+    const numeric = normalizeConfigResponse(parseDocument(complete.replace('app/1', '123')).toJS());
+    expect(numeric.googleUltraMissingField).toBeUndefined();
+    expect(numeric.googleUltraClientVersion).toBe('123');
     expect(firstMissing(complete.replace('app/1', '"   "'))).toBe('googleUltraClientVersion');
   });
 
