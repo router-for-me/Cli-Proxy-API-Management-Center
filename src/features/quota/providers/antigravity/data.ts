@@ -19,6 +19,7 @@ import {
   type AntigravitySubscriptionSummary,
 } from '@/services/api';
 import {
+  ANTIGRAVITY_ENTERPRISE_QUOTA_URL,
   ANTIGRAVITY_QUOTA_URLS,
   ANTIGRAVITY_REQUEST_HEADERS,
   normalizeStringValue,
@@ -27,6 +28,7 @@ import {
   compareAntigravityQuotaBuckets,
   createStatusError,
   getStatusFromError,
+  isAntigravityEnterpriseFile,
   isAntigravityFile,
   isDisabledAuthFile,
 } from '@/utils/quota';
@@ -121,6 +123,53 @@ const toAntigravityQuotaSubscription = (
   };
 };
 
+/** Enterprise accounts have no consumer tier: the plan is the subscription itself. */
+const ENTERPRISE_SUBSCRIPTION: AntigravityQuotaSubscription = {
+  plan: 'enterprise',
+  tierName: null,
+  tierId: null,
+};
+
+/**
+ * Business `fetchQuotaStatus` puts the groups at the top level; the consumer schema nests them
+ * under `quotaSummary`. An enterprise licence without metered buckets returns no groups at all.
+ */
+const readEnterpriseQuotaGroups = (payload: Record<string, unknown> | null) => {
+  if (!payload) return [];
+  const summary = payload.quotaSummary ?? payload.quota_summary;
+  const source = Array.isArray(payload.groups)
+    ? payload
+    : summary && typeof summary === 'object'
+      ? (summary as Record<string, unknown>)
+      : null;
+  return source ? buildAntigravityQuotaGroups(source as AntigravityQuotaSummaryPayload) : [];
+};
+
+/**
+ * Enterprise subscriptions are not onboarded through cloudcode-pa, so both the consumer quota
+ * summary and loadCodeAssist would fail. Quota comes from Business AICode, scoped to the
+ * licensed Google Cloud project.
+ */
+const fetchAntigravityEnterpriseQuota = async (
+  authIndex: string,
+  projectId: string
+): Promise<AntigravityQuotaData> => {
+  const result = await apiCallApi.request({
+    authIndex,
+    method: 'GET',
+    url: `${ANTIGRAVITY_ENTERPRISE_QUOTA_URL}?parent=${encodeURIComponent(`projects/${projectId}`)}`,
+    header: { ...ANTIGRAVITY_REQUEST_HEADERS, 'X-Goog-User-Project': projectId },
+  });
+  if (result.statusCode < 200 || result.statusCode >= 300) {
+    throw createStatusError(getApiCallErrorMessage(result), result.statusCode);
+  }
+  return {
+    groups: readEnterpriseQuotaGroups(parseAntigravityPayload(result.body ?? result.bodyText)),
+    subscription: ENTERPRISE_SUBSCRIPTION,
+    serverTimeOffsetMs: resolveResponseServerTimeOffsetMs(result.header),
+  };
+};
+
 const fetchAntigravityQuota = async (
   file: AuthFileItem,
   t: TFunction
@@ -134,6 +183,9 @@ const fetchAntigravityQuota = async (
   const projectId = await resolveAntigravityProjectId(file);
   if (!projectId) {
     throw new Error(t('antigravity_quota.missing_project_id'));
+  }
+  if (isAntigravityEnterpriseFile(file)) {
+    return fetchAntigravityEnterpriseQuota(authIndex, projectId);
   }
   const requestBody = JSON.stringify({ project: projectId });
   const subscriptionPromise = antigravitySubscriptionApi

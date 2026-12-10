@@ -3,6 +3,7 @@
  */
 
 import type { AuthFileItem } from '@/types';
+import { ANTIGRAVITY_ENTERPRISE_AUTH_MODE } from './constants';
 
 export function resolveAuthProvider(file: AuthFileItem): string {
   const raw = file.provider ?? file.type ?? '';
@@ -15,6 +16,14 @@ export function resolveAuthProvider(file: AuthFileItem): string {
 
 export function isAntigravityFile(file: AuthFileItem): boolean {
   return resolveAuthProvider(file) === 'antigravity';
+}
+
+/** A Google enterprise subscription: no consumer onboarding, quota on Business AICode. */
+export function isAntigravityEnterpriseFile(file: AuthFileItem): boolean {
+  return (
+    isAntigravityFile(file) &&
+    (file.authMode ?? '').trim().toLowerCase() === ANTIGRAVITY_ENTERPRISE_AUTH_MODE
+  );
 }
 
 export function isClaudeFile(file: AuthFileItem): boolean {

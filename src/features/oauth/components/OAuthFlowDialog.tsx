@@ -84,6 +84,18 @@ function SponsorSignUp({ sponsor }: { sponsor: { url: string; label: string } })
   );
 }
 
+/** Enterprise sign-in: keeps the target Google Cloud project visible, including on retry. */
+function EnterpriseProjectNote({ project }: { project?: string }) {
+  const { t } = useTranslation();
+  if (!project) return null;
+  return (
+    <p className={styles.proxyNote}>
+      <span>{t('auth_login.antigravity_enterprise_in_use')}</span>
+      <code className={styles.proxyValue}>{project}</code>
+    </p>
+  );
+}
+
 function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'success'> }) {
   const { t } = useTranslation();
   const { view, providerId, state, text, onStart } = props;
@@ -93,6 +105,7 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
     return (
       <div className={styles.stack}>
         {props.sponsor && <SponsorSignUp sponsor={props.sponsor} />}
+        <EnterpriseProjectNote project={state.enterpriseProject} />
         {view === 'failed' && (
           <div className={styles.alert} role="alert">
             {text('oauth_status_error')} {state.error || ''}
@@ -116,6 +129,7 @@ function FlowBody(props: OAuthFlowDialogProps & { view: Exclude<FlowView, 'succe
           <code className={styles.proxyValue}>{maskProxyUrl(state.proxyUrl)}</code>
         </p>
       )}
+      <EnterpriseProjectNote project={state.enterpriseProject} />
       {isDevin && state.state && state.status === 'error' && (
         <div className={styles.alert} role="alert">
           {t('auth_login.devin_oauth_retry_hint')}

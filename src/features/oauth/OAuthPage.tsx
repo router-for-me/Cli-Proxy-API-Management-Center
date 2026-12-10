@@ -5,6 +5,7 @@ import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useThemeStore } from '@/stores';
 import iconVertex from '@/assets/icons/vertex.svg';
 import iconCodex from '@/assets/icons/codex.svg';
+import iconAntigravity from '@/assets/icons/antigravity.svg';
 import { KIMI_DISPLAY_NAME } from '@/features/providers/kimi';
 import { OAuthHeader } from './components/OAuthHeader';
 import { LoginProxyField } from './components/LoginProxyField';
@@ -13,6 +14,7 @@ import { SponsorCard, type SponsorCardSite } from './components/SponsorCard';
 import { OAuthFlowDialog, type DialogHeading } from './components/OAuthFlowDialog';
 import { VertexImportDialog } from './components/VertexImportDialog';
 import { SiwcBindDialog } from './components/SiwcBindDialog';
+import { AntigravityEnterpriseDialog } from './components/AntigravityEnterpriseDialog';
 import {
   useOAuthFlows,
   usePluginOAuthProviders,
@@ -65,6 +67,12 @@ export function OAuthPage() {
   const openSiwc = () => {
     setSiwcKey((key) => key + 1);
     setSiwcOpen(true);
+  };
+  const [enterpriseOpen, setEnterpriseOpen] = useState(false);
+  const [enterpriseKey, setEnterpriseKey] = useState(0);
+  const openEnterprise = () => {
+    setEnterpriseKey((key) => key + 1);
+    setEnterpriseOpen(true);
   };
 
   const flows = useOAuthFlows({
@@ -135,7 +143,20 @@ export function OAuthPage() {
     setDialog({ kind: 'oauth', id: card.id });
     setDialogOpen(true);
     // 已有进行中/失败/刚成功的尝试 → 只是重新打开查看；否则立即开始登录
-    if (!flows.states[card.id]?.status) void flows.startAuth(card.id);
+    const existing = flows.states[card.id];
+    // A failed enterprise attempt must not trap the regular tile in enterprise mode.
+    if (!existing?.status || (existing.status === 'error' && existing.enterpriseProject)) {
+      void flows.startAuth(card.id);
+    }
+  };
+
+  /** Enterprise sign-in reuses the Antigravity flow, started for the given project. */
+  const startEnterprise = (projectId: string) => {
+    setEnterpriseOpen(false);
+    focusedRef.current = 'antigravity';
+    setDialog({ kind: 'oauth', id: 'antigravity' });
+    setDialogOpen(true);
+    void flows.startAuth('antigravity', { enterpriseProject: projectId });
   };
 
   const openVertex = () => {
@@ -244,6 +265,13 @@ export function OAuthPage() {
             index={regularCards.length + tileIndexOffset + 1}
             onOpen={openSiwc}
           />
+          <ProviderTile
+            label={t('auth_login.antigravity_enterprise_tile')}
+            caption={t('auth_login.antigravity_enterprise_caption')}
+            icon={iconAntigravity}
+            index={regularCards.length + tileIndexOffset + 2}
+            onOpen={openEnterprise}
+          />
         </div>
       </section>
 
@@ -257,7 +285,12 @@ export function OAuthPage() {
           supportsCallback={supportsManualCallback(dialogCard)}
           signInNote={signInNoteOf(dialogCard)}
           sponsor={sponsorOf(dialogCard)}
-          onStart={() => void flows.startAuth(dialogCard.id)}
+          onStart={() =>
+            // Starting over keeps the attempt's mode: an enterprise login stays enterprise.
+            void flows.startAuth(dialogCard.id, {
+              enterpriseProject: flows.states[dialogCard.id]?.enterpriseProject,
+            })
+          }
           onCancel={() => void flows.cancelAuth(dialogCard.id)}
           onCallbackChange={(value) => flows.setCallbackInput(dialogCard.id, value)}
           onCallbackSubmit={() => void flows.submitCallback(dialogCard.id)}
@@ -281,6 +314,20 @@ export function OAuthPage() {
         onViewAuthFiles={viewAuthFiles}
         onClose={closeDialog}
       />
+
+      {enterpriseKey > 0 && (
+        <AntigravityEnterpriseDialog
+          key={enterpriseKey}
+          open={enterpriseOpen}
+          heading={{
+            title: t('auth_login.antigravity_enterprise_title'),
+            caption: t('auth_login.antigravity_enterprise_caption'),
+            icon: iconAntigravity,
+          }}
+          onSubmit={startEnterprise}
+          onClose={() => setEnterpriseOpen(false)}
+        />
+      )}
 
       {siwcKey > 0 && (
         <SiwcBindDialog
