@@ -5,13 +5,17 @@ import { buildResetDisplay, parseIsoToMs } from '@/utils/quota';
 import { resolveTimeZoneLabel } from '@/utils/time/timezone';
 import { QuotaResetLabel } from '../../components/QuotaResetLabel';
 import type { QuotaClassMap } from '../../types';
+import { resetGrantScope } from './resetGrantChoice';
 
 interface ClaudeResetGrantDetailsProps {
   grants: readonly AnthropicResetGrant[];
   classes: QuotaClassMap;
 }
 
-/** Match Codex's reset-credit details without treating a multi-reset grant as one credit. */
+/**
+ * Match Codex's reset-credit details without treating a multi-reset grant as one credit.
+ * Rows name the limit a grant restores; the provider's own label stays in the tooltip.
+ */
 export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDetailsProps) {
   const { t, i18n } = useTranslation();
   const now = useNow();
@@ -33,12 +37,21 @@ export function ClaudeResetGrantDetails({ grants, classes }: ClaudeResetGrantDet
           now,
           i18n.resolvedLanguage
         );
+        const scope = resetGrantScope(grant);
+        const name =
+          scope === 'unknown'
+            ? grant.label || t('claude_reset.grant_number', { index: index + 1 })
+            : t(`claude_reset.kind_${scope}`);
         return (
           <div key={grant.id} className={classes.codexResetCreditRow}>
-            <span className={classes.codexResetCreditLabel}>
-              {grant.label || t('claude_reset.grant_number', { index: index + 1 })}
-              {' · '}
-              {t('claude_reset.count', { left: grant.resetsLeft, total: grant.resetsTotal })}
+            <span className={classes.codexResetCreditLabel} title={grant.label || undefined}>
+              {name}
+              {grant.resetsTotal > 1 && (
+                <>
+                  {' · '}
+                  {t('claude_reset.count', { left: grant.resetsLeft, total: grant.resetsTotal })}
+                </>
+              )}
             </span>
             <span className={classes.codexResetCreditTime}>
               {display ? (

@@ -1,6 +1,7 @@
 import {
   canChooseResetGrant,
   resetGrantKind,
+  resetGrantScope,
 } from '../src/features/quota/providers/claude/resetGrantChoice';
 
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
@@ -697,6 +698,7 @@ describe('explicit reset kinds and model refill usage', () => {
     })!;
     expect(resetGrantKind(parsed.grants[0])).toBe('fable');
     expect(resetGrantKind(status().grants[0])).toBe('unknown');
+    expect(resetGrantScope(parsed.grants[0])).toBe('fable');
     expect(
       parseAnthropicResetGrantStatus({
         ...block,
@@ -811,5 +813,24 @@ describe('explicit reset kinds and model refill usage', () => {
       [grant.id, 'request-1'],
       [grant.id, 'request-1'],
     ]);
+  });
+});
+
+describe('reset grant scope', () => {
+  const scoped = (clears: unknown, extra: Record<string, unknown> = {}) =>
+    parseAnthropicResetGrantStatus({ ...block, grants: [{ ...grant, clears, ...extra }] })!
+      .grants[0];
+
+  test('classifies by the windows a grant clears', () => {
+    expect(resetGrantScope(scoped(['seven_day', 'seven_day_overage_included']))).toBe('weekly');
+    expect(resetGrantScope(scoped(['seven_day'], { type: 'full' }))).toBe('weekly');
+    expect(resetGrantScope(scoped(['seven_day_overage_included']))).toBe('fable');
+    expect(resetGrantScope(scoped(['five_hour']))).toBe('session');
+  });
+
+  test('falls back to the declared kind when no known window is listed', () => {
+    expect(resetGrantScope(scoped([], { type: 'full' }))).toBe('full');
+    expect(resetGrantScope(scoped([]))).toBe('unknown');
+    expect(resetGrantScope(undefined)).toBe('unknown');
   });
 });
