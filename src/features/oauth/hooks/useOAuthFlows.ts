@@ -82,7 +82,7 @@ export function usePluginOAuthProviders(apiBase: string) {
  */
 export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions) {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const [states, setStates] = useState<Record<string, ProviderFlowState>>({});
   /** 本次会话新增的凭证数（含 Vertex 导入），换连接时归零。 */
   const [addedCount, setAddedCount] = useState(0);

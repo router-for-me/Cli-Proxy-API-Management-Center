@@ -830,11 +830,21 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
 
 const MAX_RESULTS = 8;
 
+const CONFIG_FIELD_BY_ID = new Map<string, ConfigFieldSearchEntry>(
+  CONFIG_FIELD_SEARCH_INDEX.map((entry) => [entry.fieldId, entry])
+);
+
+const PREPARED_SEARCH_INDEX = CONFIG_FIELD_SEARCH_INDEX.map((entry) => ({
+  entry,
+  yamlLower: (entry.yamlKeys ?? []).join('.').toLowerCase(),
+  keywordsLower: (entry.keywords ?? []).join(' ').toLowerCase(),
+}));
+
 export function findConfigFieldById(
   fieldId: string | null | undefined
 ): ConfigFieldSearchEntry | undefined {
   if (!fieldId) return undefined;
-  return CONFIG_FIELD_SEARCH_INDEX.find((entry) => entry.fieldId === fieldId);
+  return CONFIG_FIELD_BY_ID.get(fieldId);
 }
 
 /**
@@ -847,19 +857,24 @@ export function searchConfigFields(query: string, t: Translate): ConfigFieldSear
 
   const scored: { entry: ConfigFieldSearchEntry; score: number }[] = [];
 
-  for (const entry of CONFIG_FIELD_SEARCH_INDEX) {
+  for (const { entry, yamlLower, keywordsLower } of PREPARED_SEARCH_INDEX) {
     const label = t(entry.labelKey).toLowerCase();
-    const qualifier = entry.qualifierKey ? t(entry.qualifierKey).toLowerCase() : '';
-    const hint = entry.hintKey ? t(entry.hintKey).toLowerCase() : '';
-    const yaml = (entry.yamlKeys ?? []).join('.').toLowerCase();
-    const keywords = (entry.keywords ?? []).join(' ').toLowerCase();
 
     let score = Number.POSITIVE_INFINITY;
-    if (label.startsWith(q)) score = 0;
-    else if (label.includes(q)) score = 1;
-    else if (qualifier.includes(q) || keywords.includes(q)) score = 2;
-    else if (yaml.includes(q)) score = 3;
-    else if (hint.includes(q)) score = 4;
+    if (label.startsWith(q)) {
+      score = 0;
+    } else if (label.includes(q)) {
+      score = 1;
+    } else if (
+      keywordsLower.includes(q) ||
+      (entry.qualifierKey !== undefined && t(entry.qualifierKey).toLowerCase().includes(q))
+    ) {
+      score = 2;
+    } else if (yamlLower.includes(q)) {
+      score = 3;
+    } else if (entry.hintKey !== undefined && t(entry.hintKey).toLowerCase().includes(q)) {
+      score = 4;
+    }
 
     if (Number.isFinite(score)) scored.push({ entry, score });
   }
