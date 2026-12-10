@@ -13,6 +13,7 @@ import {
 } from '@/features/quota/components/QuotaMeter';
 import { QUOTA_ADAPTERS } from '@/features/quota/providers';
 import { useClaudeResetGrants } from '@/features/quota/providers/claude/ClaudeResetGrants';
+import { ClaudeResetGrantDialog } from '@/features/quota/providers/claude/ClaudeResetGrantDialog';
 import {
   containsEmail,
   credentialLabel,
@@ -341,7 +342,8 @@ export function LedgerRow({
         };
       });
     canUseReset = !claudeReset.blocked;
-    useReset = claudeReset.confirm;
+    // Spending a grant needs a chosen grant; `confirm` is a no-op until the dialog has one.
+    useReset = claudeReset.openDialog;
   } else if (entry.type === 'codex' && quota?.status === 'success') {
     const raw =
       (quota as { rateLimitResetCredits?: { id?: string; status?: string; expiresAt?: string }[] })
@@ -550,6 +552,23 @@ export function LedgerRow({
       >
         <IconRefreshCw size={16} aria-hidden="true" className={loading ? styles.spin : undefined} />
       </button>
+
+      {entry.type === 'claude' && (
+        <ClaudeResetGrantDialog
+          open={claudeReset.open}
+          grants={claudeReset.grants}
+          selected={claudeReset.selected}
+          canRedeemGrant={claudeReset.canRedeemGrant}
+          onSelect={claudeReset.selectGrant}
+          busy={claudeReset.busy}
+          loading={claudeReset.loading}
+          pendingGrantId={claudeReset.pendingGrantId}
+          message={claudeReset.message}
+          name={hideEmails ? maskEmails(name) : name}
+          onConfirm={() => void claudeReset.confirm()}
+          onClose={claudeReset.closeDialog}
+        />
+      )}
     </div>
   );
 }
