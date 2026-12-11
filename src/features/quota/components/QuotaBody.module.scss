@@ -21,6 +21,7 @@
 
 .quotaRowHeader {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
@@ -65,6 +66,10 @@
 /* 遥测：mono + 等宽数字，刷新时数字不跳位 */
 .quotaMeta {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
   align-items: baseline;
   gap: 7px;
   flex-shrink: 0;

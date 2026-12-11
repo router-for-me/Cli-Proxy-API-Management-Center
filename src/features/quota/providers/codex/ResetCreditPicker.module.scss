@@ -109,3 +109,8 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
+
+.option[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

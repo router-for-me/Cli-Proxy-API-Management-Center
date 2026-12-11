@@ -10,7 +10,13 @@ const formatReset = (value: string | undefined): string => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 };
 
-const formatMetric = (metric: PluginQuotaMetric): string => {
+const formatMetric = (metric: PluginQuotaMetric, language: string): string => {
+  if (metric.format === 'date') {
+    if (!Number.isFinite(new Date(metric.value * 1000).getTime())) return '-';
+    return new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+      new Date(metric.value * 1000)
+    );
+  }
   const value =
     metric.format === 'currency' && metric.currency
       ? new Intl.NumberFormat(undefined, { style: 'currency', currency: metric.currency }).format(
@@ -21,7 +27,7 @@ const formatMetric = (metric: PluginQuotaMetric): string => {
 };
 
 export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaState>) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const plan =
     quota.subscription?.tierName || quota.subscription?.plan || quota.subscription?.tierId;
 
@@ -37,8 +43,14 @@ export function PluginQuotaBody({ quota, classes }: QuotaBodyProps<PluginQuotaSt
           )}
           {quota.summary.map((metric) => (
             <span key={metric.key} className={classes.codexPlanItem}>
-              <span className={classes.codexPlanLabel}>{metric.label}</span>
-              <span className={classes.codexPlanValue}>{formatMetric(metric)}</span>
+              <span className={classes.codexPlanLabel}>
+                {metric.key === 'subscription_period_end'
+                  ? t('plugin_quota.subscription_period_end')
+                  : metric.label}
+              </span>
+              <span className={classes.codexPlanValue}>
+                {formatMetric(metric, i18n.resolvedLanguage ?? i18n.language)}
+              </span>
             </span>
           ))}
         </div>

@@ -20,7 +20,10 @@ import {
 } from '@/utils/quota';
 import { QUOTA_TAB_ORDER } from '@/features/quota/constants';
 import {
+  buildPluginQuotaGroups,
   fetchPluginQuota,
+  resetPluginQuota,
+  resetWindowOptions,
   normalizePluginQuotaSummary,
   resetPluginQuotaRouteCache,
   resolveQuotaPluginId,
@@ -65,6 +68,101 @@ describe('generic plugin quota', () => {
   afterEach(() => {
     list.mockRestore();
     resetPluginQuotaRouteCache();
+  });
+
+  test('exposes reset for the ZCode build with the manual reset contract', async () => {
+    const post = spyOn(apiClient, 'post').mockResolvedValue({});
+    const file = {
+      name: 'zcode.json',
+      authIndex: '7',
+      quotaPluginId: 'omc-zcode-oauth',
+      quotaProvider: 'zcode',
+    };
+    try {
+      for (const [version, supported] of [
+        ['0.2.5', false],
+        ['0.2.6', true],
+      ] as const) {
+        resetPluginQuotaRouteCache();
+        list.mockResolvedValue(
+          pluginList([
+            quotaPlugin({
+              id: 'omc-zcode-oauth',
+              metadata: {
+                name: 'ZCode',
+                version,
+                author: '',
+                githubRepository: '',
+                logo: '',
+                configFields: [],
+              },
+            }),
+          ])
+        );
+        const data = await fetchPluginQuota(file, i18n.t);
+        expect(QUOTA_ADAPTERS.plugin.canResetQuota?.({ status: 'success', ...data })).toBe(
+          supported
+        );
+      }
+    } finally {
+      post.mockRestore();
+    }
+  });
+
+  test('manual plugin reset forwards the chosen window and refreshes the result', async () => {
+    const remove = spyOn(apiClient, 'postPluginManagement').mockResolvedValue({ success: true });
+    const post = spyOn(apiClient, 'post').mockResolvedValue({
+      summary: [{ key: 'weekly_resets', label: 'Weekly resets', value: 1 }],
+    });
+    const get = spyOn(apiClient, 'get').mockResolvedValue({ providers: [] });
+    try {
+      const file = {
+        name: 'zcode.json',
+        authIndex: '7',
+        quotaPluginId: 'omc-zcode-oauth',
+        quotaProvider: 'zcode',
+      };
+      const result = await resetPluginQuota(file, i18n.t, 'WEEK');
+      expect(remove.mock.calls).toEqual([
+        ['/v0/management/zcode/reset', { auth_index: '7', reset_type: 'WEEK' }],
+      ]);
+      expect(result.status).toBe('success');
+      expect(result.summary[0]?.value).toBe(1);
+      post.mockRejectedValue(new Error('offline'));
+      const stale = await resetPluginQuota(file, i18n.t, 'WEEK');
+      expect(stale.status).toBe('error');
+      expect(stale.error).toBe(i18n.t('plugin_quota.reset_refresh_failed'));
+    } finally {
+      remove.mockRestore();
+      post.mockRestore();
+      get.mockRestore();
+    }
+  });
+
+  test('reset window picker shows both counts and disables unavailable cards', async () => {
+    const { ResetWindowPicker } =
+      await import('@/features/quota/providers/plugin/ResetWindowPicker');
+    const options = resetWindowOptions({
+      status: 'success',
+      groups: [],
+      summary: [
+        { key: 'five_hour_resets', label: '5h resets', value: 0 },
+        { key: 'weekly_resets', label: 'Weekly resets', value: 2 },
+      ],
+    });
+    const html = renderToStaticMarkup(
+      createElement(ResetWindowPicker, {
+        fileName: 'synthetic.json',
+        options,
+        defaultId: 'WEEK',
+        onSelect: () => {},
+        t: i18n.t,
+      })
+    );
+    expect(html.match(/<input[^>]*value="FIVE_HOUR"[^>]*>/)?.[0]).toContain('disabled=""');
+    expect(html.match(/<input[^>]*value="WEEK"[^>]*>/)?.[0]).toContain('checked=""');
+    expect(html).toContain(i18n.t('plugin_quota.reset_five_hour'));
+    expect(html).toContain(i18n.t('plugin_quota.reset_weekly'));
   });
 
   test('keeps built-in quota cards when a plugin also advertises quota', () => {
@@ -378,6 +476,26 @@ describe('generic plugin quota', () => {
     ]);
   });
 
+  test('renders paid-through calendar dates without shifting them to another day', async () => {
+    await i18n.changeLanguage('ru');
+    const value = Date.UTC(2026, 11, 12) / 1000;
+    const summary = normalizePluginQuotaSummary([
+      { key: 'subscription_period_end', label: 'Paid through', value, format: 'date' },
+      { key: 'bad-date', label: 'Bad date', value: 1e30, format: 'date' },
+    ]);
+    expect(summary).toHaveLength(1);
+    expect(summary[0].format).toBe('date');
+    const html = renderQuota({ status: 'success', groups: [], subscription: null, summary });
+    expect(html).toContain('Оплачено до');
+    expect(html).toContain(
+      new Intl.DateTimeFormat('ru', { dateStyle: 'medium', timeZone: 'UTC' }).format(
+        new Date(value * 1000)
+      )
+    );
+    expect(html).not.toContain('Bad date');
+    await i18n.changeLanguage('en');
+  });
+
   test('keeps buckets with the same window distinct when plugins omit bucket IDs', () => {
     const groups = buildAntigravityQuotaGroups({
       groups: [
@@ -492,4 +610,25 @@ describe('generic plugin quota', () => {
       post.mockRestore();
     }
   });
+});
+
+test('plugin reset instants honor bounded server-clock offsets without changing paid dates', () => {
+  const reset = '2026-12-15T01:00:00Z';
+  for (const offset of [120000, -120000, 0, 8 * 24 * 3600 * 1000, NaN]) {
+    const payload = {
+      serverTimeOffsetMs: offset,
+      groups: [{ buckets: [{ window: 'Weekly', remainingFraction: 0.25, resetTime: reset }] }],
+    };
+    const bucket = buildPluginQuotaGroups(payload)[0].buckets[0];
+    const effective =
+      Number.isSafeInteger(offset) && Math.abs(offset) <= 7 * 24 * 3600 * 1000 ? offset : 0;
+    expect(bucket.resetAtMs).toBe(Date.parse(reset) - effective);
+    expect(Date.parse(bucket.resetTime!)).toBe(bucket.resetAtMs);
+    expect(payload.groups[0].buckets[0].resetTime).toBe(reset);
+  }
+  expect(
+    normalizePluginQuotaSummary([
+      { key: 'subscription_period_end', label: 'Paid through', value: 1797033600, format: 'date' },
+    ])[0].value
+  ).toBe(1797033600);
 });

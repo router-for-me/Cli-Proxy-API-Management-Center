@@ -8,6 +8,7 @@ import type {
   PluginQuotaState,
 } from '@/types';
 import { apiClient } from '@/services/api/client';
+import { authFilesApi } from '@/services/api/authFiles';
 import { pluginsApi } from '@/services/api/plugins';
 import { normalizeAuthIndex } from '@/utils/authIndex';
 import {
@@ -19,6 +20,8 @@ import {
 import type { QuotaProviderData } from '../types';
 
 type PluginQuotaPayload = AntigravityQuotaSummaryPayload & {
+  serverTimeOffsetMs?: number;
+  server_time_offset_ms?: number;
   subscription?: Partial<AntigravityQuotaSubscription> | null;
   summary?: Array<Partial<PluginQuotaMetric>>;
 };
@@ -27,6 +30,24 @@ type PluginQuotaData = {
   groups: PluginQuotaState['groups'];
   subscription: AntigravityQuotaSubscription | null;
   summary: PluginQuotaMetric[];
+  supportsReset: boolean;
+};
+
+// Match routing's effective reset instants when the vendor clock differs from ours.
+export const buildPluginQuotaGroups = (payload: PluginQuotaPayload): PluginQuotaState['groups'] => {
+  const groups = buildAntigravityQuotaGroups(payload);
+  const offset = payload.serverTimeOffsetMs ?? payload.server_time_offset_ms ?? 0;
+  if (!Number.isSafeInteger(offset) || Math.abs(offset) > 7 * 24 * 3600 * 1000 || offset === 0)
+    return groups;
+  return groups.map((group) => ({
+    ...group,
+    buckets: group.buckets.map((bucket) => {
+      if (bucket.resetAtMs == null) return bucket;
+      const resetAtMs = bucket.resetAtMs - offset;
+      if (!Number.isFinite(new Date(resetAtMs).getTime())) return bucket;
+      return { ...bucket, resetAtMs, resetTime: new Date(resetAtMs).toISOString() };
+    }),
+  }));
 };
 
 export const normalizePluginQuotaSummary = (
@@ -39,7 +60,14 @@ export const normalizePluginQuotaSummary = (
     if (!key || !label || typeof metric.value !== 'number' || !Number.isFinite(metric.value))
       return [];
     const format =
-      metric.format === 'currency' || metric.format === 'number' ? metric.format : undefined;
+      metric.format === 'currency' || metric.format === 'number' || metric.format === 'date'
+        ? metric.format
+        : undefined;
+    if (
+      format === 'date' &&
+      (metric.value <= 0 || !Number.isFinite(new Date(metric.value * 1000).getTime()))
+    )
+      return [];
     const unit =
       typeof metric.unit === 'string' && metric.unit.trim() ? metric.unit.trim() : undefined;
     const currency =
@@ -141,18 +169,84 @@ export const fetchPluginQuota = async (
     `/plugins/${encodeURIComponent(pluginId)}/quota`,
     { auth_index: authIndex }
   );
+  // The v8 plugin list exposes version and quota support, without reset
+  // capabilities. ZCode's manual reset contract starts with version 0.2.6.
+  const plugin =
+    pluginId === 'omc-zcode-oauth'
+      ? (await loadQuotaPlugins().catch(() => [])).find((entry) => entry.id === pluginId)
+      : undefined;
+  const version = plugin?.metadata?.version?.match(/^(\d+)\.(\d+)\.(\d+)(?:$|-)/);
+  const supportsReset =
+    pluginId === 'omc-zcode-oauth' &&
+    Boolean(
+      version &&
+      (Number(version[1]) > 0 ||
+        Number(version[2]) > 2 ||
+        (Number(version[2]) === 2 && Number(version[3]) >= 6))
+    );
   return {
-    groups: buildAntigravityQuotaGroups(payload),
+    supportsReset,
+    groups: buildPluginQuotaGroups(payload),
     subscription: normalizeSubscription(payload.subscription),
     summary: normalizePluginQuotaSummary(payload.summary),
   };
 };
+
+export const resetPluginQuota = async (
+  file: AuthFileItem,
+  t: TFunction,
+  resetType: string
+): Promise<PluginQuotaState> => {
+  const authIndex = normalizeAuthIndex(file.authIndex ?? file['auth_index']);
+  if (!authIndex) throw new Error(t('plugin_quota.missing_auth_index'));
+  const provider = String(file.quotaProvider ?? file['quota_provider'] ?? '').trim();
+  const pluginId =
+    selectedQuotaPluginId(file) ?? resolveQuotaPluginId(await loadQuotaPlugins(), provider);
+  if (!pluginId) throw new Error(t('plugin_quota.plugin_not_found', { provider }));
+  if (pluginId !== 'omc-zcode-oauth' || !['FIVE_HOUR', 'WEEK'].includes(resetType)) {
+    throw new Error(t('plugin_quota.reset_credit_unavailable'));
+  }
+  // Authenticated extension declared by the ZCode plugin. The generic quota
+  // DELETE endpoint carries no reset-window selection.
+  await apiClient.postPluginManagement('/v0/management/zcode/reset', {
+    auth_index: authIndex,
+    reset_type: resetType,
+  });
+  try {
+    await authFilesApi.resetCooldown(authIndex);
+    return { status: 'success', ...(await fetchPluginQuota(file, t)) };
+  } catch {
+    // Redemption succeeded. Preserve that result and let the user refresh again.
+    return {
+      status: 'error',
+      groups: [],
+      subscription: null,
+      summary: [],
+      error: t('plugin_quota.reset_refresh_failed'),
+    };
+  }
+};
+
+export const resetWindowOptions = (quota: PluginQuotaState) => [
+  {
+    id: 'FIVE_HOUR',
+    labelKey: 'plugin_quota.reset_five_hour',
+    count: quota.summary.find((metric) => metric.key === 'five_hour_resets')?.value ?? 0,
+  },
+  {
+    id: 'WEEK',
+    labelKey: 'plugin_quota.reset_weekly',
+    count: quota.summary.find((metric) => metric.key === 'weekly_resets')?.value ?? 0,
+  },
+];
 
 export const PLUGIN_CONFIG: QuotaProviderData<PluginQuotaState, PluginQuotaData> = {
   type: 'plugin',
   i18nPrefix: 'plugin_quota',
   filterFn: (file) => isPluginQuotaFile(file) && !isDisabledAuthFile(file),
   fetchQuota: fetchPluginQuota,
+  resetQuota: resetPluginQuota,
+  canResetQuota: (quota) => quota.supportsReset === true,
   storeSelector: (state) => state.pluginQuota,
   storeSetter: 'setPluginQuota',
   buildLoadingState: () => ({ status: 'loading', groups: [], subscription: null, summary: [] }),

@@ -281,6 +281,7 @@
 
 .actionRow {
   display: flex;
+  min-width: 0;
   justify-content: flex-end;
   gap: 6px;
   flex-wrap: wrap;
@@ -300,7 +301,15 @@
   font-weight: 600;
   line-height: 1.4;
   color: var(--text-secondary);
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  max-width: 100%;
+
+  svg {
+    flex-shrink: 0;
+  }
+
   transition:
     transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out),
     border-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),

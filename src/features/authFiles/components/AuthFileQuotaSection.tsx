@@ -133,11 +133,11 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
         }}
         disabled={!canUseResetQuota}
         loading={resettingQuota}
-        title={t('codex_quota.reset_button')}
-        aria-label={t('codex_quota.reset_button')}
+        title={t(`${adapter.i18nPrefix}.reset_button`)}
+        aria-label={t(`${adapter.i18nPrefix}.reset_button`)}
       >
         {!resettingQuota && <IconRefreshCw size={14} />}
-        {t('codex_quota.reset_button')}
+        {t(`${adapter.i18nPrefix}.reset_button`)}
       </Button>
     ) : undefined;
 

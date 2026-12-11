@@ -269,17 +269,18 @@ export interface AntigravityQuotaState {
   errorStatus?: number;
 }
 
-/** A provider-defined numeric/currency value rendered above generic quota windows. */
+/** A provider-defined number, currency or UTC calendar date above quota windows. */
 export interface PluginQuotaMetric {
   key: string;
   label: string;
   value: number;
   unit?: string;
-  format?: 'number' | 'currency';
+  format?: 'number' | 'currency' | 'date';
   currency?: string;
 }
 
 export interface PluginQuotaState extends AntigravityQuotaState {
+  supportsReset?: boolean;
   summary: PluginQuotaMetric[];
 }
 
