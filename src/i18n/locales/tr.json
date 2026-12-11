@@ -1804,7 +1804,7 @@
     "strategy_round_robin_desc": "Katmandaki her kimlik sırayla istek alır.",
     "strategy_weighted_round_robin_desc": "İstekler katman içinde ağırlığa göre bölünür.",
     "strategy_fill_first_desc": "Bir kimlik kullanılamaz olana kadar her şeyi alır, sonra sıradakine geçilir.",
-    "strategy_earliest_reset_desc": "Etkin öncelikte kotası en erken sıfırlanacak hesabı seçer. Varsa haftalık pencereleri, yoksa bilinen en yakın sıfırlamayı kullanır. ZCode dahil yerleşik ve eklenti kotalarını destekler. Arka planda 15 dakikada bir sorgular; tarih bilinmiyorsa sırayla seçer, oturum bağlılığını korur.",
+    "strategy_earliest_reset_desc": "Etkin öncelikte, bilinen kota sıfırlama zamanı en yakın olan hesabı seçer. Varsa haftalık pencereleri, yoksa bilinen en yakın sıfırlamayı kullanır. ZCode dahil yerleşik ve eklenti kotalarını destekler. Kota sorgulaması destekleniyorsa 15 dakikada bir sorgular; yalnızca pasif gözlem kullanan hesaplar sıfırlama zamanlarını istek yanıtlarından öğrenir. Bilinen zamanlar bilinmeyenlerden önce gelir. Zamanlar eşitse veya hiçbir zaman bilinmiyorsa sırayla seçer; oturum bağlılığını korur.",
     "affinity_label": "Oturum bağlılığı",
     "affinity_desc": "Bir oturumun istekleri aynı kimliğe gider. Bir hatada oturumun başka kimliğe taşınıp taşınmayacağı Yapılandırma Paneli'ndeki yeniden bağlama ayarına bağlıdır.",
     "retry_label": "Yük devretme",

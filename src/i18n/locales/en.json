@@ -1804,7 +1804,7 @@
     "strategy_round_robin_desc": "Each credential in the tier takes requests in turn.",
     "strategy_weighted_round_robin_desc": "Requests are split across the tier by weight.",
     "strategy_fill_first_desc": "One credential takes everything until it is unavailable, then the next.",
-    "strategy_earliest_reset_desc": "Chooses the account with the soonest known quota reset in the active tier. Weekly windows take precedence when available; otherwise the nearest reported reset is used. Supports native and plugin quota providers, including ZCode. Background polling runs every 15 minutes. Unknown resets use round-robin; session affinity still applies.",
+    "strategy_earliest_reset_desc": "Chooses the account with the soonest known quota reset in the active tier. Weekly windows take precedence when available; otherwise the nearest reported reset is used. Supports native and plugin quota providers, including ZCode. Available quota polling runs every 15 minutes; passive-only accounts learn resets from traffic. Known resets take precedence over unknown ones. Equal resets, or no known dates, use round-robin; session affinity still applies.",
     "affinity_label": "Session affinity",
     "affinity_desc": "Requests of one session stick to one credential. Whether a failure moves the session to another credential follows the rebind setting in the Config Panel.",
     "retry_label": "Failover",
