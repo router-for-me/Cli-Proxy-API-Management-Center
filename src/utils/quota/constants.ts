@@ -75,6 +75,16 @@ export const ANTIGRAVITY_QUOTA_URLS = [
   'https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary',
 ];
 
+/** `auth_mode` the backend stores for a Google enterprise subscription login. */
+export const ANTIGRAVITY_ENTERPRISE_AUTH_MODE = 'business_licensed_enterprise';
+
+/**
+ * Business AICode serves enterprise licences and quota. Quota is bound to the licensed Google
+ * Cloud project and the licence location in the path; the host accepts the credential's own token.
+ */
+export const ANTIGRAVITY_ENTERPRISE_API_URL = 'https://businessaicode.googleapis.com/v1beta';
+export const ANTIGRAVITY_ENTERPRISE_DEFAULT_LOCATION = 'global';
+
 export const ANTIGRAVITY_CODE_ASSIST_URL =
   'https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist';
 

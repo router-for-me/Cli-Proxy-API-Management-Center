@@ -19,6 +19,8 @@ import {
   type AntigravitySubscriptionSummary,
 } from '@/services/api';
 import {
+  ANTIGRAVITY_ENTERPRISE_API_URL,
+  ANTIGRAVITY_ENTERPRISE_DEFAULT_LOCATION,
   ANTIGRAVITY_QUOTA_URLS,
   ANTIGRAVITY_REQUEST_HEADERS,
   normalizeStringValue,
@@ -27,6 +29,7 @@ import {
   compareAntigravityQuotaBuckets,
   createStatusError,
   getStatusFromError,
+  isAntigravityEnterpriseFile,
   isAntigravityFile,
   isDisabledAuthFile,
 } from '@/utils/quota';
@@ -121,6 +124,111 @@ const toAntigravityQuotaSubscription = (
   };
 };
 
+/** Enterprise accounts have no consumer tier: the plan is the subscription itself. */
+const ENTERPRISE_SUBSCRIPTION: AntigravityQuotaSubscription = {
+  plan: 'enterprise',
+  tierName: null,
+  tierId: null,
+};
+
+/**
+ * Business `fetchQuotaStatus` puts the groups at the top level; the consumer schema nests them
+ * under `quotaSummary`. An enterprise licence without metered buckets returns no groups at all.
+ */
+const readEnterpriseQuotaGroups = (payload: Record<string, unknown> | null) => {
+  if (!payload) return [];
+  const summary = payload.quotaSummary ?? payload.quota_summary;
+  const source = Array.isArray(payload.groups)
+    ? payload
+    : summary && typeof summary === 'object'
+      ? (summary as Record<string, unknown>)
+      : null;
+  return source ? buildAntigravityQuotaGroups(source as AntigravityQuotaSummaryPayload) : [];
+};
+
+type AntigravityEnterpriseLicence = { tier: string; location: string };
+
+const ENTERPRISE_LOCATION_PATTERN = /^[a-z][a-z0-9-]{0,62}$/;
+
+/**
+ * Mirrors the backend licence check: the licence bound to the project wins, then the first
+ * usable licence, then the top-level tier. A free tier is not an enterprise licence.
+ */
+const readEnterpriseLicence = (
+  payload: Record<string, unknown> | null,
+  projectId: string
+): AntigravityEnterpriseLicence | null => {
+  if (!payload) return null;
+  const usableTier = (source: Record<string, unknown>) => {
+    const tier = normalizeStringValue(source.userTier ?? source.user_tier);
+    return tier && tier.toLowerCase() !== 'free-tier' ? tier : null;
+  };
+  const licences = Array.isArray(payload.licenses) ? payload.licenses : [];
+  let fallback: AntigravityEnterpriseLicence | null = null;
+  for (const entry of licences) {
+    if (!entry || typeof entry !== 'object') continue;
+    const licence = entry as Record<string, unknown>;
+    const tier = usableTier(licence);
+    if (!tier) continue;
+    const rawLocation = normalizeStringValue(licence.location) ?? '';
+    const location = ENTERPRISE_LOCATION_PATTERN.test(rawLocation)
+      ? rawLocation
+      : ANTIGRAVITY_ENTERPRISE_DEFAULT_LOCATION;
+    const licenceProject = normalizeStringValue(licence.projectId ?? licence.project_id) ?? '';
+    if (licenceProject.replace(/^projects\//i, '') === projectId) return { tier, location };
+    fallback ??= { tier, location };
+  }
+  if (fallback) return fallback;
+  const tier = usableTier(payload);
+  return tier ? { tier, location: ANTIGRAVITY_ENTERPRISE_DEFAULT_LOCATION } : null;
+};
+
+/**
+ * Enterprise subscriptions are not onboarded through cloudcode-pa, so both the consumer quota
+ * summary and loadCodeAssist would fail. Quota comes from Business AICode, which needs the
+ * licence tier and location: read the licence first, then the quota of the licensed project.
+ */
+const fetchAntigravityEnterpriseQuota = async (
+  authIndex: string,
+  projectId: string,
+  t: TFunction
+): Promise<AntigravityQuotaData> => {
+  const header = { ...ANTIGRAVITY_REQUEST_HEADERS, 'X-Goog-User-Project': projectId };
+  const licences = await apiCallApi.request({
+    authIndex,
+    method: 'GET',
+    url: `${ANTIGRAVITY_ENTERPRISE_API_URL}:fetchLicenses`,
+    header,
+  });
+  if (licences.statusCode < 200 || licences.statusCode >= 300) {
+    throw createStatusError(getApiCallErrorMessage(licences), licences.statusCode);
+  }
+  const licence = readEnterpriseLicence(
+    parseAntigravityPayload(licences.body ?? licences.bodyText),
+    projectId
+  );
+  if (!licence) {
+    throw new Error(t('antigravity_quota.enterprise_no_licence'));
+  }
+  const result = await apiCallApi.request({
+    authIndex,
+    method: 'GET',
+    url:
+      `${ANTIGRAVITY_ENTERPRISE_API_URL}/projects/${encodeURIComponent(projectId)}` +
+      `/locations/${licence.location}:fetchQuotaStatus` +
+      `?entitlement.userTier=${encodeURIComponent(licence.tier)}`,
+    header,
+  });
+  if (result.statusCode < 200 || result.statusCode >= 300) {
+    throw createStatusError(getApiCallErrorMessage(result), result.statusCode);
+  }
+  return {
+    groups: readEnterpriseQuotaGroups(parseAntigravityPayload(result.body ?? result.bodyText)),
+    subscription: ENTERPRISE_SUBSCRIPTION,
+    serverTimeOffsetMs: resolveResponseServerTimeOffsetMs(result.header),
+  };
+};
+
 const fetchAntigravityQuota = async (
   file: AuthFileItem,
   t: TFunction
@@ -134,6 +242,9 @@ const fetchAntigravityQuota = async (
   const projectId = await resolveAntigravityProjectId(file);
   if (!projectId) {
     throw new Error(t('antigravity_quota.missing_project_id'));
+  }
+  if (isAntigravityEnterpriseFile(file)) {
+    return fetchAntigravityEnterpriseQuota(authIndex, projectId, t);
   }
   const requestBody = JSON.stringify({ project: projectId });
   const subscriptionPromise = antigravitySubscriptionApi

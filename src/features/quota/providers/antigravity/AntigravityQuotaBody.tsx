@@ -86,6 +86,7 @@ const getAntigravityPlanLabel = (
   if (subscription.plan === 'pro') return t('antigravity_subscription.plan_pro');
   if (subscription.plan === 'ultra') return t('antigravity_subscription.plan_ultra');
   if (subscription.plan === 'ultra-lite') return t('antigravity_subscription.plan_ultra_lite');
+  if (subscription.plan === 'enterprise') return t('antigravity_subscription.plan_enterprise');
   return (
     subscription.tierName ||
     subscription.tierId ||
@@ -96,6 +97,11 @@ const getAntigravityPlanLabel = (
 export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<AntigravityQuotaState>) {
   const { t } = useTranslation();
   const groups = quota.groups ?? [];
+  // An enterprise licence can be unmetered: no buckets is a valid answer, not a missing one.
+  const emptyMessageKey =
+    quota.subscription?.plan === 'enterprise'
+      ? 'antigravity_quota.enterprise_no_limits'
+      : 'antigravity_quota.empty_models';
   const planLabel = getAntigravityPlanLabel(quota.subscription, t);
   const planValueClass = planValueClassForTier(
     resolveAntigravityCardTier(quota.subscription?.plan),
@@ -150,7 +156,7 @@ export function AntigravityQuotaBody({ quota, classes }: QuotaBodyProps<Antigrav
         </div>
       )}
       {groups.length === 0 ? (
-        <div className={classes.quotaMessage}>{t('antigravity_quota.empty_models')}</div>
+        <div className={classes.quotaMessage}>{t(emptyMessageKey)}</div>
       ) : (
         groups.map((group) => {
           const groupLabel = translateAntigravityQuotaLabel(

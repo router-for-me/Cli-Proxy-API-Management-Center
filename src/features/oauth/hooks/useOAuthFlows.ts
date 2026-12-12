@@ -8,6 +8,7 @@ import { createOAuthAttempts, type OAuthAttempt } from '../oauthAttempts';
 import { validateDevinCallback } from '../devinOAuth';
 import { resolveCallbackUrl } from '../callbackUrl';
 import { isInvalidProxyUrlError, planLoginProxy } from '../loginProxy';
+import { isInvalidEnterpriseProjectError } from '../antigravityEnterprise';
 import {
   buildPluginOAuthProviderCards,
   type OAuthProviderCard,
@@ -33,6 +34,13 @@ export interface ProviderFlowState {
   proxyUrl?: string;
   /** 提供商尚缺的必填配置项（配置页字段 id）：登录未发起，对话框引导去配置。 */
   missingConfigField?: string;
+  /** Antigravity enterprise login: the Google Cloud project this attempt signs in for. */
+  enterpriseProject?: string;
+}
+
+export interface StartAuthOptions {
+  /** Antigravity only: sign in as an enterprise subscription licensed on this project. */
+  enterpriseProject?: string;
 }
 
 interface UseOAuthFlowsOptions {
@@ -261,12 +269,14 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
     startPolling(provider, state, attempt);
   };
 
-  const startAuth = async (provider: string) => {
+  const startAuth = async (provider: string, options: StartAuthOptions = {}) => {
     // A network error can stop polling while the server is still waiting. Require
     // explicit cancellation before replacing that Devin session.
     if (provider === 'devin' && states[provider]?.state) return;
     const attempt = attempts.current.begin(provider);
     const proxyPlan = planLoginProxy(loginProxy);
+    const enterpriseProject =
+      provider === 'antigravity' ? options.enterpriseProject?.trim() || undefined : undefined;
     const resetFields: Partial<ProviderFlowState> = {
       url: undefined,
       userCode: undefined,
@@ -280,6 +290,7 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       callbackSubmitting: false,
       proxyUrl: proxyPlan.kind === 'proxy' ? proxyPlan.url : undefined,
       missingConfigField: undefined,
+      enterpriseProject,
     };
     if (proxyPlan.kind === 'invalid') {
       // Never fall back to a login without the requested proxy: fail before any request.
@@ -313,11 +324,10 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
           return;
         }
       }
-      const res = await oauthApi.startAuth(
-        provider,
-        attempt.signal,
-        proxyPlan.kind === 'proxy' ? { proxyUrl: proxyPlan.url } : undefined
-      );
+      const res = await oauthApi.startAuth(provider, attempt.signal, {
+        ...(proxyPlan.kind === 'proxy' ? { proxyUrl: proxyPlan.url } : {}),
+        ...(enterpriseProject ? { antigravityEnterpriseProject: enterpriseProject } : {}),
+      });
       if (!attempt.isCurrent()) return;
       if (!res.state) {
         const message = t('auth_login.missing_state');
@@ -343,7 +353,12 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
       if (!attempt.isCurrent()) return;
       const proxyRejected = proxyPlan.kind === 'proxy' && isInvalidProxyUrlError(err);
       if (proxyRejected) setLoginProxyRejected(proxyPlan.url);
-      const message = proxyRejected ? t('auth_login.login_proxy_invalid') : getErrorMessage(err);
+      const projectRejected = Boolean(enterpriseProject) && isInvalidEnterpriseProjectError(err);
+      const message = proxyRejected
+        ? t('auth_login.login_proxy_invalid')
+        : projectRejected
+          ? t('auth_login.antigravity_enterprise_project_invalid')
+          : getErrorMessage(err);
       updateProviderState(provider, { status: 'error', error: message, polling: false });
       notify(
         provider,
