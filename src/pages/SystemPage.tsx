@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
-import { IconGithub, IconBookOpen, IconExternalLink, IconCode } from '@/components/ui/icons';
+import { InfoTip, Tooltip } from '@/components/ui/Tooltip';
+import {
+  IconGithub,
+  IconBookOpen,
+  IconExternalLink,
+  IconCode,
+  IconDownload,
+  IconRefreshCw,
+  IconSlidersHorizontal,
+} from '@/components/ui/icons';
 import {
   useAuthStore,
   useConfigStore,
@@ -12,15 +22,17 @@ import {
   useModelsStore,
   useThemeStore,
 } from '@/stores';
-import { configApi, versionApi } from '@/services/api';
-import { useApiKeysForModels } from '@/hooks/useApiKeysForModels';
+import { apiClient, configApi, modelsApi, versionApi } from '@/services/api';
+import { useApiKeyForModels } from '@/hooks/useApiKeysForModels';
 import { formatDateTimeValue } from '@/utils/format';
+import { compareVersions } from '@/utils/compareVersions';
 import { classifyModels } from '@/utils/models';
 import { STORAGE_KEY_AUTH } from '@/utils/constants';
 import { INLINE_LOGO_JPEG } from '@/assets/logoInline';
 import iconGemini from '@/assets/icons/gemini.svg';
 import iconClaude from '@/assets/icons/claude.svg';
 import iconMeta from '@/assets/icons/meta.svg';
+import iconCopilot from '@/assets/icons/copilot.svg';
 import iconDevinLight from '@/assets/icons/devin.svg';
 import iconDevinDark from '@/assets/icons/devin-dark.svg';
 import iconOpenaiLight from '@/assets/icons/openai-light.svg';
@@ -33,6 +45,9 @@ import iconGrok from '@/assets/icons/grok.svg';
 import iconGrokDark from '@/assets/icons/grok-dark.svg';
 import iconDeepseek from '@/assets/icons/deepseek.svg';
 import iconMinimax from '@/assets/icons/minimax.svg';
+import iconXiaomi from '@/assets/icons/xiaomi.svg';
+import iconStepfun from '@/assets/icons/stepfun.svg';
+import iconStepfunDark from '@/assets/icons/stepfun-dark.svg';
 import styles from './SystemPage.module.scss';
 
 const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: string }> = {
@@ -40,6 +55,7 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
   gpt: { light: iconOpenaiLight, dark: iconOpenaiDark },
   claude: iconClaude,
   meta: iconMeta,
+  copilot: iconCopilot,
   gemini: iconGemini,
   qwen: iconQwen,
   kimi: { light: iconKimiDark, dark: iconKimiLight },
@@ -47,53 +63,36 @@ const MODEL_CATEGORY_ICONS: Record<string, string | { light: string; dark: strin
   grok: { light: iconGrok, dark: iconGrokDark },
   deepseek: iconDeepseek,
   minimax: iconMinimax,
-};
-
-const parseVersionSegments = (version?: string | null) => {
-  if (!version) return null;
-  const cleaned = version.trim().replace(/^v/i, '');
-  if (!cleaned) return null;
-  const parts = cleaned
-    .split(/[^0-9]+/)
-    .filter(Boolean)
-    .map((segment) => Number.parseInt(segment, 10))
-    .filter(Number.isFinite);
-  return parts.length ? parts : null;
-};
-
-const compareVersions = (latest?: string | null, current?: string | null) => {
-  const latestParts = parseVersionSegments(latest);
-  const currentParts = parseVersionSegments(current);
-  if (!latestParts || !currentParts) return null;
-  const length = Math.max(latestParts.length, currentParts.length);
-  for (let i = 0; i < length; i++) {
-    const l = latestParts[i] || 0;
-    const c = currentParts[i] || 0;
-    if (l > c) return 1;
-    if (l < c) return -1;
-  }
-  return 0;
+  xiaomi: iconXiaomi,
+  stepfun: { light: iconStepfun, dark: iconStepfunDark },
 };
 
 export function SystemPage() {
   const { t, i18n } = useTranslation();
-  const { showNotification, showConfirmation } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
-  const auth = useAuthStore();
+  const connectionStatus = useAuthStore((state) => state.connectionStatus);
+  const apiBase = useAuthStore((state) => state.apiBase);
+  const managementKey = useAuthStore((state) => state.managementKey);
+  const serverVersion = useAuthStore((state) => state.serverVersion);
+  const serverBuildDate = useAuthStore((state) => state.serverBuildDate);
+  const logout = useAuthStore((state) => state.logout);
   const config = useConfigStore((state) => state.config);
   const fetchConfig = useConfigStore((state) => state.fetchConfig);
-  const clearCache = useConfigStore((state) => state.clearCache);
   const updateConfigValue = useConfigStore((state) => state.updateConfigValue);
 
   const models = useModelsStore((state) => state.models);
-  const modelsLoading = useModelsStore((state) => state.loading);
-  const modelsError = useModelsStore((state) => state.error);
+  const modelsStoreLoading = useModelsStore((state) => state.loading);
   const fetchModelsFromStore = useModelsStore((state) => state.fetchModels);
 
   const [modelStatus, setModelStatus] = useState<{
-    type: 'success' | 'warning' | 'error' | 'muted';
+    type: 'warning' | 'error';
     message: string;
   }>();
+  const [modelsRequestLoading, setModelsRequestLoading] = useState(false);
+  const [syncingModelCatalog, setSyncingModelCatalog] = useState(false);
+  const modelsLoading = modelsStoreLoading || modelsRequestLoading;
   const [requestLogModalOpen, setRequestLogModalOpen] = useState(false);
   const [requestLogDraft, setRequestLogDraft] = useState(false);
   const [requestLogTouched, setRequestLogTouched] = useState(false);
@@ -101,6 +100,8 @@ export function SystemPage() {
   const [checkingVersion, setCheckingVersion] = useState(false);
 
   const versionTapCount = useRef(0);
+  const modelsRequestId = useRef(0);
+  const catalogRequestId = useRef(0);
   const versionTapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const otherLabel = useMemo(
@@ -110,12 +111,12 @@ export function SystemPage() {
   const groupedModels = useMemo(() => classifyModels(models, { otherLabel }), [models, otherLabel]);
   const requestLogEnabled = config?.requestLog ?? false;
   const requestLogDirty = requestLogDraft !== requestLogEnabled;
-  const canEditRequestLog = auth.connectionStatus === 'connected' && Boolean(config);
+  const canEditRequestLog = connectionStatus === 'connected' && Boolean(config);
 
   const appVersion = __APP_VERSION__ || t('system_info.version_unknown');
-  const apiVersion = auth.serverVersion || t('system_info.version_unknown');
+  const apiVersion = serverVersion || t('system_info.version_unknown');
   const buildTime =
-    formatDateTimeValue(auth.serverBuildDate, i18n.language) || t('system_info.version_unknown');
+    formatDateTimeValue(serverBuildDate, i18n.language) || t('system_info.version_unknown');
 
   const getIconForCategory = (categoryId: string): string | null => {
     const iconEntry = MODEL_CATEGORY_ICONS[categoryId];
@@ -124,10 +125,17 @@ export function SystemPage() {
     return resolvedTheme === 'dark' ? iconEntry.dark : iconEntry.light;
   };
 
-  const resolveApiKeysForModels = useApiKeysForModels();
+  const resolveApiKey = useApiKeyForModels();
 
-  const fetchModels = async ({ forceRefresh = false }: { forceRefresh?: boolean } = {}) => {
-    if (auth.connectionStatus !== 'connected') {
+  const fetchModels = async ({
+    forceRefresh = false,
+    notify = false,
+  }: { forceRefresh?: boolean; notify?: boolean } = {}) => {
+    const requestId = ++modelsRequestId.current;
+    const revision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      requestId === modelsRequestId.current && revision === apiClient.getConnectionRevision();
+    if (connectionStatus !== 'connected') {
       setModelStatus({
         type: 'warning',
         message: t('notification.connection_required'),
@@ -135,28 +143,56 @@ export function SystemPage() {
       return;
     }
 
-    if (!auth.apiBase) {
+    if (!apiBase) {
       showNotification(t('notification.connection_required'), 'warning');
       return;
     }
 
-    setModelStatus({ type: 'muted', message: t('system_info.models_loading') });
+    setModelStatus(undefined);
+    setModelsRequestLoading(true);
     try {
-      const apiKeys = await resolveApiKeysForModels({ force: forceRefresh });
-      const primaryKey = apiKeys[0];
-      const list = await fetchModelsFromStore(auth.apiBase, primaryKey, forceRefresh);
-      const hasModels = list.length > 0;
-      setModelStatus({
-        type: hasModels ? 'success' : 'warning',
-        message: hasModels
-          ? t('system_info.models_count', { count: list.length })
-          : t('system_info.models_empty'),
-      });
+      const list = await fetchModelsFromStore(apiBase, resolveApiKey, forceRefresh);
+      if (!isCurrent()) return;
+      if (notify) {
+        showNotification(
+          t('system_info.models_refresh_success', { count: list.length }),
+          'success'
+        );
+      }
     } catch (err: unknown) {
+      if (!isCurrent()) return;
       const message = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
       const suffix = message ? `: ${message}` : '';
       const text = `${t('system_info.models_error')}${suffix}`;
       setModelStatus({ type: 'error', message: text });
+      if (notify) showNotification(text, 'error');
+    } finally {
+      if (isCurrent()) setModelsRequestLoading(false);
+    }
+  };
+
+  const handleCatalogRefresh = async () => {
+    if (syncingModelCatalog || modelsLoading || connectionStatus !== 'connected') return;
+    const requestId = ++catalogRequestId.current;
+    const revision = apiClient.getConnectionRevision();
+    const isCurrent = () =>
+      requestId === catalogRequestId.current && revision === apiClient.getConnectionRevision();
+    setSyncingModelCatalog(true);
+    try {
+      await modelsApi.refreshCatalog(isCurrent);
+      if (!isCurrent()) return;
+      await fetchModels({ forceRefresh: true });
+      if (!isCurrent()) return;
+      showNotification(t('system_info.models_catalog_refresh_success'), 'success');
+    } catch (error: unknown) {
+      if (!isCurrent()) return;
+      const message = error instanceof Error ? error.message : '';
+      showNotification(
+        `${t('system_info.models_catalog_refresh_failed')}${message ? `: ${message}` : ''}`,
+        'error'
+      );
+    } finally {
+      if (isCurrent()) setSyncingModelCatalog(false);
     }
   };
 
@@ -167,7 +203,7 @@ export function SystemPage() {
       variant: 'danger',
       confirmText: t('common.confirm'),
       onConfirm: () => {
-        auth.logout();
+        logout();
         if (typeof localStorage === 'undefined') return;
         const keysToRemove = [STORAGE_KEY_AUTH, 'isLoggedIn', 'apiBase', 'apiUrl', 'managementKey'];
         keysToRemove.forEach((key) => localStorage.removeItem(key));
@@ -213,19 +249,19 @@ export function SystemPage() {
       return;
     }
 
-    const previous = requestLogEnabled;
+    const revision = apiClient.getConnectionRevision();
     setRequestLogSaving(true);
-    updateConfigValue('request-log', requestLogDraft);
 
     try {
       await configApi.updateRequestLog(requestLogDraft);
-      clearCache('request-log');
+      if (revision !== apiClient.getConnectionRevision()) return;
+      updateConfigValue('request-log', requestLogDraft);
       showNotification(t('notification.request_log_updated'), 'success');
       setRequestLogModalOpen(false);
     } catch (error: unknown) {
+      if (revision !== apiClient.getConnectionRevision()) return;
       const message =
         error instanceof Error ? error.message : typeof error === 'string' ? error : '';
-      updateConfigValue('request-log', previous);
       showNotification(
         `${t('notification.update_failed')}${message ? `: ${message}` : ''}`,
         'error'
@@ -241,7 +277,7 @@ export function SystemPage() {
       const data = await versionApi.checkLatest();
       const latestRaw = data?.['latest-version'] ?? data?.latest_version ?? data?.latest ?? '';
       const latest = typeof latestRaw === 'string' ? latestRaw : String(latestRaw ?? '');
-      const comparison = compareVersions(latest, auth.serverVersion);
+      const comparison = compareVersions(latest, serverVersion);
 
       if (!latest) {
         showNotification(t('system_info.version_check_error'), 'error');
@@ -254,7 +290,7 @@ export function SystemPage() {
       }
 
       if (comparison > 0) {
-        showNotification(t('system_info.version_update_available', { version: latest }), 'warning');
+        showNotification(t('system_info.version_update_available', { version: latest }), 'info');
       } else {
         showNotification(t('system_info.version_is_latest'), 'success');
       }
@@ -266,7 +302,7 @@ export function SystemPage() {
     } finally {
       setCheckingVersion(false);
     }
-  }, [auth.serverVersion, showNotification, t]);
+  }, [serverVersion, showNotification, t]);
 
   useEffect(() => {
     fetchConfig().catch(() => {
@@ -289,9 +325,15 @@ export function SystemPage() {
   }, []);
 
   useEffect(() => {
+    setModelsRequestLoading(false);
+    setSyncingModelCatalog(false);
     fetchModels();
+    return () => {
+      modelsRequestId.current += 1;
+      catalogRequestId.current += 1;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth.connectionStatus, auth.apiBase]);
+  }, [connectionStatus, apiBase, managementKey]);
 
   return (
     <div className={styles.container}>
@@ -341,14 +383,19 @@ export function SystemPage() {
 
             <div className={styles.infoTile}>
               <div className={styles.tileLabel}>{t('connection.status')}</div>
-              <div className={styles.tileValue}>{t(`common.${auth.connectionStatus}_status`)}</div>
-              <div className={styles.tileSub}>{auth.apiBase || '-'}</div>
+              <div className={styles.tileValue}>{t(`common.${connectionStatus}_status`)}</div>
+              <div className={styles.tileSub}>{apiBase || '-'}</div>
+              {config?.serverId && (
+                <div className={styles.tileSub}>
+                  {t('config_management.visual.serverExtras.serverId.label')}{' '}
+                  <code>{config.serverId}</code>
+                </div>
+              )}
             </div>
           </div>
         </Card>
 
         <Card title={t('system_info.quick_links_title')}>
-          <p className={styles.sectionDescription}>{t('system_info.quick_links_desc')}</p>
           <div className={styles.quickLinks}>
             <a
               href="https://github.com/router-for-me/CLIProxyAPI"
@@ -357,14 +404,13 @@ export function SystemPage() {
               className={styles.linkCard}
             >
               <div className={`${styles.linkIcon} ${styles.github}`}>
-                <IconGithub size={22} />
+                <IconGithub size={18} />
               </div>
               <div className={styles.linkContent}>
                 <div className={styles.linkTitle}>
                   {t('system_info.link_main_repo')}
                   <IconExternalLink size={14} />
                 </div>
-                <div className={styles.linkDesc}>{t('system_info.link_main_repo_desc')}</div>
               </div>
             </a>
 
@@ -375,14 +421,13 @@ export function SystemPage() {
               className={styles.linkCard}
             >
               <div className={`${styles.linkIcon} ${styles.github}`}>
-                <IconCode size={22} />
+                <IconCode size={18} />
               </div>
               <div className={styles.linkContent}>
                 <div className={styles.linkTitle}>
                   {t('system_info.link_webui_repo')}
                   <IconExternalLink size={14} />
                 </div>
-                <div className={styles.linkDesc}>{t('system_info.link_webui_repo_desc')}</div>
               </div>
             </a>
 
@@ -393,41 +438,79 @@ export function SystemPage() {
               className={styles.linkCard}
             >
               <div className={`${styles.linkIcon} ${styles.docs}`}>
-                <IconBookOpen size={22} />
+                <IconBookOpen size={18} />
               </div>
               <div className={styles.linkContent}>
                 <div className={styles.linkTitle}>
                   {t('system_info.link_docs')}
                   <IconExternalLink size={14} />
                 </div>
-                <div className={styles.linkDesc}>{t('system_info.link_docs_desc')}</div>
               </div>
             </a>
           </div>
         </Card>
 
         <Card
-          title={t('system_info.models_title')}
+          title={
+            <>
+              {t('system_info.models_title')}
+              {/* When to use which of the two buttons on the right. */}
+              <InfoTip
+                content={t('system_info.models_desc')}
+                label={t('system_info.models_title')}
+              />
+            </>
+          }
           extra={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => fetchModels({ forceRefresh: true })}
-              loading={modelsLoading}
-            >
-              {t('common.refresh')}
-            </Button>
+            <div className={styles.modelsActions}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void fetchModels({ forceRefresh: true, notify: true })}
+                loading={modelsLoading}
+                disabled={syncingModelCatalog || connectionStatus !== 'connected'}
+              >
+                <span className={styles.modelsActionLabel}>
+                  {!modelsLoading && <IconRefreshCw size={16} />}
+                  {t('system_info.models_refresh_button')}
+                </span>
+              </Button>
+              {/* The catalog is shared by every user of the backend: say so before it is pressed. */}
+              <Tooltip content={t('system_info.models_catalog_refresh_hint')}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleCatalogRefresh()}
+                  loading={syncingModelCatalog}
+                  disabled={modelsLoading || connectionStatus !== 'connected'}
+                >
+                  <span className={styles.modelsActionLabel}>
+                    {!syncingModelCatalog && <IconDownload size={16} />}
+                    {t('system_info.models_catalog_refresh_button')}
+                  </span>
+                </Button>
+              </Tooltip>
+              {/* Sources are edited only in the config editor; this just jumps there. */}
+              <Link className="btn btn-secondary btn-sm" to="/config?field=modelCatalog">
+                <span className={styles.modelsActionLabel}>
+                  <IconSlidersHorizontal size={16} />
+                  {t('system_info.models_catalog_sources_link')}
+                </span>
+              </Link>
+            </div>
           }
         >
-          <p className={styles.sectionDescription}>{t('system_info.models_desc')}</p>
-          {modelStatus && (
+          {modelStatus && models.length === 0 && (
             <div className={`status-badge ${modelStatus.type}`}>{modelStatus.message}</div>
           )}
-          {modelsError && <div className="error-box">{modelsError}</div>}
-          {modelsLoading ? (
+          {modelsLoading && models.length === 0 ? (
             <div className="hint">{t('common.loading')}</div>
           ) : models.length === 0 ? (
-            <div className="hint">{t('system_info.models_empty')}</div>
+            modelStatus ? null : (
+              <div className="hint">{t('system_info.models_empty')}</div>
+            )
           ) : (
             <div className="item-list">
               {groupedModels.map((group) => {
@@ -451,7 +534,11 @@ export function SystemPage() {
                           title={model.description || ''}
                         >
                           <span className={styles.modelName}>{model.name}</span>
-                          {model.alias && <span className={styles.modelAlias}>{model.alias}</span>}
+                          {(model.alias || model.displayName) && (
+                            <span className={styles.modelAlias}>
+                              {model.alias || model.displayName}
+                            </span>
+                          )}
                         </span>
                       ))}
                     </div>

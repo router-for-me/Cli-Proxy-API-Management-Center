@@ -49,28 +49,31 @@ export function useLogFilters(options: UseLogFiltersOptions): UseLogFiltersRetur
   const hasStructuredFilters =
     methodFilters.length > 0 || statusFilters.length > 0 || pathFilters.length > 0;
 
-  const methodCounts = useMemo(() => {
-    const counts: Partial<Record<HttpMethod, number>> = {};
-    parsedLines.forEach((line) => {
-      if (!line.method) return;
-      counts[line.method] = (counts[line.method] ?? 0) + 1;
-    });
-    return counts;
-  }, [parsedLines]);
+  const { methodCounts, statusCounts, pathCounts } = useMemo(() => {
+    const methods: Partial<Record<HttpMethod, number>> = {};
+    const statuses: Partial<Record<StatusGroup, number>> = {};
+    const paths = new Map<string, number>();
 
-  const statusCounts = useMemo(() => {
-    const counts: Partial<Record<StatusGroup, number>> = {};
-    parsedLines.forEach((line) => {
+    for (let index = 0; index < parsedLines.length; index += 1) {
+      const line = parsedLines[index];
+      if (line.method) {
+        methods[line.method] = (methods[line.method] ?? 0) + 1;
+      }
       const statusGroup = resolveStatusGroup(line.statusCode);
-      if (!statusGroup) return;
-      counts[statusGroup] = (counts[statusGroup] ?? 0) + 1;
-    });
-    return counts;
+      if (statusGroup) {
+        statuses[statusGroup] = (statuses[statusGroup] ?? 0) + 1;
+      }
+      if (line.path) {
+        paths.set(line.path, (paths.get(line.path) ?? 0) + 1);
+      }
+    }
+
+    return { methodCounts: methods, statusCounts: statuses, pathCounts: paths };
   }, [parsedLines]);
 
   const pathOptions = useMemo(
-    () => buildLogPathOptions(parsedLines, pathFilters),
-    [parsedLines, pathFilters]
+    () => buildLogPathOptionsFromCounts(pathCounts, pathFilters),
+    [pathCounts, pathFilters]
   );
 
   const toggleMethodFilter = (method: HttpMethod) => {
@@ -125,12 +128,7 @@ export function normalizeLogPathFilters(paths: string[]): string[] {
   ];
 }
 
-// Selected paths remain removable even after they leave the current log window.
-export function buildLogPathOptions(parsedLines: ParsedLogLine[], selectedPaths: string[]) {
-  const counts = new Map<string, number>();
-  parsedLines.forEach((line) => {
-    if (line.path) counts.set(line.path, (counts.get(line.path) ?? 0) + 1);
-  });
+function buildLogPathOptionsFromCounts(counts: Map<string, number>, selectedPaths: string[]) {
   const popularPaths = Array.from(counts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, PATH_FILTER_LIMIT)
@@ -139,4 +137,13 @@ export function buildLogPathOptions(parsedLines: ParsedLogLine[], selectedPaths:
     path,
     count: counts.get(path) ?? 0,
   }));
+}
+
+// Selected paths remain removable even after they leave the current log window.
+export function buildLogPathOptions(parsedLines: ParsedLogLine[], selectedPaths: string[]) {
+  const counts = new Map<string, number>();
+  parsedLines.forEach((line) => {
+    if (line.path) counts.set(line.path, (counts.get(line.path) ?? 0) + 1);
+  });
+  return buildLogPathOptionsFromCounts(counts, selectedPaths);
 }

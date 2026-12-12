@@ -12,6 +12,7 @@ import type {
   AntigravityQuotaState,
   ClaudeQuotaState,
   CodexQuotaState,
+  CopilotQuotaState,
   DevinQuotaState,
   KimiQuotaState,
   MetaQuotaState,
@@ -130,7 +131,23 @@ export function buildLedgerMetrics(provider: QuotaProviderType, quota: unknown):
         },
       ];
     }
+    case 'copilot': {
+      const data = (quota as CopilotQuotaState).data;
+      if (!data) return [];
+      return [
+        {
+          id: 'premium',
+          label: { key: 'copilot_quota.premium' },
+          remaining: clampPercent(Math.round(data.percentRemaining)),
+          resetAtMs: null,
+          resetLabel: null,
+          periodHours: null,
+        },
+      ];
+    }
+    // Google Ultra reuses the Antigravity quota shape.
     case 'antigravity':
+    case 'google-ultra':
     case 'plugin':
       return ((quota as AntigravityQuotaState).groups ?? [])
         .flatMap((group) => group.buckets ?? [])
@@ -231,12 +248,14 @@ export function ledgerPlanLabel(provider: QuotaProviderType, quota: unknown): Le
     case 'meta':
       return text((quota as MetaQuotaState).data?.planName);
     case 'antigravity':
+    case 'google-ultra':
     case 'plugin': {
       const subscription = (quota as AntigravityQuotaState).subscription;
       return text(subscription?.tierName ?? subscription?.plan);
     }
     case 'xai':
     case 'kimi':
+    case 'copilot':
       return null;
   }
 }

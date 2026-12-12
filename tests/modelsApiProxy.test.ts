@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import axios from 'axios';
 import { apiClient } from '../src/services/api/client';
+import { REQUEST_TIMEOUT_MS } from '../src/utils/constants';
 import { modelsApi } from '../src/services/api/models';
 
 const originalPost = apiClient.post;
@@ -7,6 +9,32 @@ afterEach(() => {
   apiClient.post = originalPost;
 });
 const response = { status_code: 200, body: { data: [{ id: 'test-model' }] } };
+
+describe('public model list', () => {
+  it('rejects a proxy login page instead of caching it as an empty model list', async () => {
+    const get = spyOn(axios, 'get').mockResolvedValue({ data: '<html>Sign in</html>' });
+    try {
+      await expect(modelsApi.fetchModels('https://proxy.invalid')).rejects.toThrow('/v1/models');
+      get.mockResolvedValue({ data: { data: [] } });
+      expect(await modelsApi.fetchModels('https://proxy.invalid')).toEqual([]);
+    } finally {
+      get.mockRestore();
+    }
+  });
+
+  it('bounds the wait even when the public endpoint never completes the body', async () => {
+    const get = spyOn(axios, 'get').mockResolvedValue({ data: { data: [] } });
+    try {
+      await modelsApi.fetchModels('https://proxy.invalid');
+      expect(get).toHaveBeenCalledWith(
+        'https://proxy.invalid/v1/models',
+        expect.objectContaining({ timeout: REQUEST_TIMEOUT_MS })
+      );
+    } finally {
+      get.mockRestore();
+    }
+  });
+});
 
 describe('model discovery explicit proxy', () => {
   for (const method of [
@@ -36,6 +64,50 @@ describe('model discovery explicit proxy', () => {
       });
     }
   }
+
+  for (const method of ['fetchClaudeModelsViaApiCall', 'fetchGeminiModelsViaApiCall'] as const) {
+    it(`${method} never reuses an old management connection's discovery`, async () => {
+      let release!: (value: typeof response) => void;
+      const post = spyOn(apiClient, 'post')
+        .mockReturnValueOnce(
+          new Promise<typeof response>((resolve) => {
+            release = resolve;
+          })
+        )
+        .mockResolvedValue(response);
+      const old = modelsApi[method]('https://upstream.invalid');
+      try {
+        apiClient.setConfig({ apiBase: 'https://second.invalid', managementKey: 'fixture' });
+        const current = modelsApi[method]('https://upstream.invalid');
+        expect(post).toHaveBeenCalledTimes(2);
+        await current;
+      } finally {
+        release(response);
+        await old.catch(() => undefined);
+        apiClient.setConfig({ apiBase: '', managementKey: '' });
+      }
+    });
+  }
+
+  it('stops Gemini pagination before sending upstream headers to a different backend', async () => {
+    let release!: (value: unknown) => void;
+    const post = spyOn(apiClient, 'post')
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          release = resolve;
+        })
+      )
+      .mockResolvedValue(response);
+    const pending = modelsApi.fetchGeminiModelsViaApiCall('https://upstream.invalid', 'fixture');
+    apiClient.setConfig({ apiBase: 'https://second.invalid', managementKey: 'fixture' });
+    try {
+      release({ status_code: 200, body: { models: [], nextPageToken: 'more' } });
+      await expect(pending).rejects.toHaveProperty('name', 'AbortError');
+      expect(post).toHaveBeenCalledTimes(1);
+    } finally {
+      apiClient.setConfig({ apiBase: '', managementKey: '' });
+    }
+  });
 
   it('preserves proxy across Gemini pagination', async () => {
     const post = spyOn(apiClient, 'post')

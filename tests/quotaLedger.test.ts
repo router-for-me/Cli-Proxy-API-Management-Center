@@ -107,3 +107,23 @@ describe('buildLedgerMetrics for plugin quota', () => {
     ]);
   });
 });
+
+describe('buildLedgerMetrics for copilot quota', () => {
+  test('reports premium requests as one limit with no reset', () => {
+    const copilotQuota = {
+      status: 'success',
+      data: { remaining: 120, entitlement: 300, percentRemaining: 40 },
+    };
+
+    expect(buildLedgerMetrics('copilot', copilotQuota)).toEqual([
+      {
+        id: 'premium',
+        label: { key: 'copilot_quota.premium' },
+        remaining: 40,
+        resetAtMs: null,
+        resetLabel: null,
+        periodHours: null,
+      },
+    ]);
+  });
+});

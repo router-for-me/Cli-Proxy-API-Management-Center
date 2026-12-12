@@ -4,12 +4,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
+import { SectionConnectivity } from '@/features/config/components/sections/SectionConnectivity';
+import { SectionStreaming } from '@/features/config/components/sections/SectionStreaming';
 import { SectionAdvanced } from '@/features/config/components/sections/SectionAdvanced';
 import { SectionNetwork } from '@/features/config/components/sections/SectionNetwork';
 import { SectionOAuthBehavior } from '@/features/config/components/sections/SectionOAuthBehavior';
 import { CodexLiveICEServersEditor } from '@/features/config/components/blocks/CodexLiveICEServersEditor';
 import { CONFIG_SECTION_IDS } from '@/features/config/constants';
-import { CONFIG_FIELD_SEARCH_INDEX } from '@/features/config/searchIndex';
+import { CONFIG_FIELD_SEARCH_INDEX, searchConfigFields } from '@/features/config/searchIndex';
 
 const translations = i18n.cloneInstance({ lng: 'en' });
 const noop = () => {};
@@ -30,27 +32,99 @@ const server = {
 describe('OAuth behavior configuration UI', () => {
   test('keeps six canonical tabs and places every addition in its designated section', () => {
     expect(CONFIG_SECTION_IDS).toHaveLength(6);
-    const network = render(createElement(SectionNetwork, props));
-    const advanced = render(createElement(SectionAdvanced, props));
+    const sections: Record<string, string> = {
+      connectivity: render(createElement(SectionConnectivity, props)),
+      network: render(createElement(SectionNetwork, props)),
+      advanced: render(createElement(SectionAdvanced, props)),
+      streaming: render(createElement(SectionStreaming, props)),
+    };
     const additions = CONFIG_FIELD_SEARCH_INDEX.filter((entry) =>
       entry.labelKey.includes('.additions.')
     );
-    expect(additions).toHaveLength(26);
+    expect(additions).toHaveLength(38);
     for (const entry of additions) {
-      const own = entry.sectionId === 'network' ? network : advanced;
-      const other = entry.sectionId === 'network' ? advanced : network;
-      expect(own).toContain(`id="cfg-field-${entry.fieldId}"`);
-      expect(other).not.toContain(`id="cfg-field-${entry.fieldId}"`);
+      const own = sections[entry.sectionId];
+      const anchor = `id="cfg-field-${entry.fieldId}"`;
+      expect(own).toContain(anchor);
+      expect(Object.values(sections).filter((markup) => markup.includes(anchor))).toHaveLength(1);
       expect(own).toContain(escapeText(translations.t(entry.labelKey)));
-      expect(own).toContain(escapeText(translations.t(entry.hintKey!)));
-      expect(entry.yamlKeys?.join('.')).toMatch(/^(routing|multimedia|oauth|upstream|client)\./);
+      if (entry.hintKey) expect(own).toContain(escapeText(translations.t(entry.hintKey)));
+      expect(entry.yamlKeys?.join('.')).toMatch(
+        /^(routing|multimedia|oauth|upstream|client|server|requests|models)\./
+      );
     }
     const oauth = render(createElement(SectionOAuthBehavior, props));
     expect(oauth).toContain('<details');
     expect(oauth).toContain(text('oauthTitle'));
-    expect(oauth).toContain(text('oauthHint'));
     expect(oauth).not.toContain('cfg-field-claudeHeaderTimezone');
-    expect(oauth).toContain(text('liveRelayHint'));
+  });
+
+  test('keeps the OAuth-only scope note visible in the body and describes the group with it', () => {
+    const oauth = render(createElement(SectionOAuthBehavior, props));
+    // An InfoTip cannot live inside <summary>, so the summary carries the title only.
+    const summary = oauth.match(/<summary\b.*?<\/summary>/)?.[0] ?? '';
+    expect(summary).toContain(text('oauthTitle'));
+    expect(summary).not.toContain(text('oauthHint'));
+    expect(summary).not.toContain('<button');
+    const details = oauth.match(/<details\b[^>]*>/)?.[0] ?? '';
+    const scopeId = details.match(/aria-describedby="([^"]+)"/)?.[1];
+    expect(scopeId).toBeTruthy();
+    const note = oauth.match(new RegExp(`<div id="${scopeId}"[^>]*>([^<]*)</div>`))?.[1];
+    expect(note).toBe(text('oauthHint'));
+    // The live relay group description repeated its rows' tooltips (UDP, ICE credentials).
+    expect(oauth).not.toContain(text('liveRelayHint'));
+  });
+
+  test('Google(SIWG) states the all-three requirement up front and explains the client version', () => {
+    const oauth = render(createElement(SectionOAuthBehavior, props));
+    const group = oauth.split(text('googleUltraHint'))[0].split('<section').pop() ?? '';
+    // The requirement is a visible line under the group title, not an InfoTip.
+    expect(oauth).toContain(`>${text('googleUltraHint')}</p></header>`);
+    expect(group).toContain(escapeText(translations.t('auth_files.filter_google-ultra')));
+    expect(group).not.toContain('data-info-tip');
+    const rowOf = (fieldId: string) =>
+      oauth.split(`id="cfg-field-${fieldId}"`)[1].split('id="cfg-field-')[0];
+    const version = rowOf('googleUltraClientVersion');
+    expect(version).toContain('data-info-tip');
+    expect(version).toContain(text('googleUltraClientVersionHint'));
+    const describedBy = version.match(/<input\b[^>]*aria-describedby="([^"]+)"/)?.[1];
+    expect(describedBy).toBeTruthy();
+    expect(version).toContain(`id="${describedBy}"`);
+    for (const fieldId of ['googleUltraClientId', 'googleUltraClientSecret']) {
+      expect(rowOf(fieldId)).not.toContain('data-info-tip');
+    }
+  });
+
+  test('Google(SIWG) search results name the provider next to the generic field labels', () => {
+    const t = (key: string) => translations.t(key);
+    const results = searchConfigFields('client', t).filter((entry) =>
+      entry.fieldId.startsWith('googleUltra')
+    );
+    expect(results.map((entry) => entry.fieldId).sort()).toEqual([
+      'googleUltraClientId',
+      'googleUltraClientSecret',
+      'googleUltraClientVersion',
+    ]);
+    for (const entry of results) expect(t(entry.qualifierKey!)).toBe('Google(SIWG)');
+    expect(searchConfigFields('x-goog-api-client', t).map((entry) => entry.fieldId)).toEqual([
+      'googleUltraClientVersion',
+    ]);
+  });
+
+  test('keeps the ICE credential note visible and the other relay notes in InfoTips', () => {
+    const oauth = render(createElement(SectionOAuthBehavior, props));
+    const rowOf = (fieldId: string) =>
+      oauth.split(`id="cfg-field-${fieldId}"`)[1].split('id="cfg-field-')[0];
+    const ice = rowOf('codexLiveMediaRelayICEServers');
+    expect(ice).toContain(text('codexLiveMediaRelayICEServers.hint'));
+    expect(ice).not.toContain('data-info-tip');
+    expect(ice).not.toContain('visually-hidden');
+    for (const fieldId of ['codexLiveMediaRelayEnabled', 'codexLiveMediaRelayPublicIP']) {
+      const row = rowOf(fieldId);
+      expect(row).toContain('data-info-tip');
+      expect(row).toContain(text(`${fieldId}.hint`));
+      expect(row).toContain('visually-hidden-focusable');
+    }
   });
 
   test('renders labeled multi-line ICE URLs, masked credentials, and indexed removal actions', () => {
@@ -87,9 +161,13 @@ describe('OAuth behavior configuration UI', () => {
     const values = { ...DEFAULT_VISUAL_VALUES, codexLiveMediaRelayICEServers: [server] };
     for (const Section of [SectionOAuthBehavior, SectionNetwork, SectionAdvanced]) {
       const markup = render(createElement(Section, { ...props, values, disabled: true }));
-      const controls = markup.match(/<(?:input|textarea|button)\b[^>]*>/g) ?? [];
+      const tags = markup.match(/<(?:input|textarea|button)\b[^>]*>/g) ?? [];
+      // InfoTip buttons only reveal explanations, so they stay usable in read-only mode.
+      const infoTips = tags.filter((tag) => tag.includes('data-info-tip'));
+      const controls = tags.filter((tag) => !tag.includes('data-info-tip'));
       expect(controls.length).toBeGreaterThan(0);
       for (const control of controls) expect(control).toContain('disabled=""');
+      for (const infoTip of infoTips) expect(infoTip).not.toContain('disabled');
     }
   });
 

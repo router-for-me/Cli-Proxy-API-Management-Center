@@ -140,6 +140,34 @@
   color: var(--text-secondary);
 }
 
+/* 配置引导：标题 + 一句说明，紧贴成一组 */
+.setupCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* 本次登录走的代理：步骤上方的一行状态，凭据已脱敏 */
+.proxyNote {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-tertiary);
+}
+
+.proxyValue {
+  min-width: 0;
+  font-family: $font-mono;
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .signUpPrompt {
   color: var(--text-tertiary);
 }
@@ -434,8 +462,8 @@
 /* 墨色药丸（深色主题自动反相） */
 .primary {
   @extend %pill;
-  background: var(--text-primary);
-  color: var(--bg-secondary);
+  background: var(--primary-solid);
+  color: var(--primary-contrast);
 }
 
 .secondary {
@@ -455,8 +483,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--text-primary) 86%, var(--bg-secondary));
-    box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--text-primary) 45%, transparent);
+    background: var(--primary-solid-hover);
+    box-shadow: 0 10px 22px -10px color-mix(in srgb, var(--primary-solid) 45%, transparent);
   }
 
   .secondary:hover:not(:disabled) {

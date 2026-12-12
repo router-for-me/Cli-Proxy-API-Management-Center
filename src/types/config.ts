@@ -10,6 +10,7 @@ export interface QuotaExceededConfig {
 }
 
 export interface Config {
+  serverId?: string;
   providerGroups?: Record<string, unknown>;
   debug?: boolean;
   proxyUrl?: string;
@@ -18,6 +19,8 @@ export interface Config {
   requestLog?: boolean;
   loggingToFile?: boolean;
   logsMaxTotalSizeMb?: number;
+  googleUltraClientVersion?: string;
+  googleUltraMissingField?: 'googleUltraClientId' | 'googleUltraClientSecret' | 'googleUltraClientVersion';
   wsAuth?: boolean;
   forceModelPrefix?: boolean;
   routingStrategy?: string;

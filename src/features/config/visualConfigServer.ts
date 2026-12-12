@@ -1,13 +1,22 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
 import type { VisualConfigValues, VisualConfigValidationErrors } from '@/types/visualConfig';
 import { assertConfigListsUnchanged } from '@/services/api/configPatch';
+import { parseConfigDocument, rebindModelsPath, sourceStringList } from '@/services/api/configYaml';
+import { assertPortable, prepareParents } from './visualYamlStructure';
 import { readConfigBoolean } from './visualConfigBoolean';
 
 // Backend: config_v8.go, trusted_proxies.go and discovery/service.go.
 export const SERVER_FIELDS = [
+  { key: 'serverId', path: ['server', 'server-id'], kind: 'string' },
   { key: 'githubToken', path: ['server', 'github-token'], kind: 'string' },
   { key: 'trustedProxies', path: ['server', 'trusted-proxies'], kind: 'list' },
+  // Use the same guarded, comment-preserving list writer as the server lists.
+  {
+    key: 'routingSessionAffinityRebindOnModels',
+    path: rebindModelsPath,
+    kind: 'list',
+  },
   { key: 'discoveryEnabled', path: ['server', 'discovery', 'enabled'], kind: 'boolean' },
   { key: 'discoveryServiceName', path: ['server', 'discovery', 'service-name'], kind: 'string' },
   { key: 'discoveryServiceType', path: ['server', 'discovery', 'service-type'], kind: 'string' },
@@ -23,11 +32,6 @@ export const SERVER_FIELDS = [
     kind: 'list',
   },
   { key: 'discoveryAuthRequired', path: ['server', 'discovery', 'auth-required'], kind: 'boolean' },
-  {
-    key: 'discoveryAdvertiseManagement',
-    path: ['server', 'discovery', 'advertise-management'],
-    kind: 'boolean',
-  },
 ] as const;
 
 type Doc = ReturnType<typeof parseDocument>;
@@ -36,6 +40,12 @@ const cleanList = (values: string[]) => values.map((value) => value.trim()).filt
 export function readVisualServer(doc: Doc) {
   const values = {} as Pick<VisualConfigValues, (typeof SERVER_FIELDS)[number]['key']>;
   for (const { key, path, kind } of SERVER_FIELDS) {
+    if (path === rebindModelsPath) {
+      values.routingSessionAffinityRebindOnModels = cleanList(
+        sourceStringList(doc, path, []).filter((term): term is string => typeof term === 'string')
+      );
+      continue;
+    }
     const raw = doc.getIn(path);
     Object.assign(values, {
       [key]:
@@ -82,19 +92,35 @@ export function writeVisualServer(
   serverYaml: string,
   guard: boolean
 ) {
-  const source = parseDocument(sourceYaml);
+  const source = parseConfigDocument(sourceYaml);
   const latestYaml = doc.toString();
   for (const { key, path, kind } of SERVER_FIELDS) {
     if (!dirty.has(key)) continue;
     const value = values[key];
     if (kind === 'list' && Array.isArray(value)) {
+      const models = path === rebindModelsPath;
+      if (models) {
+        for (const target of [doc, source]) {
+          prepareParents(target, ['routing'], true);
+          const list = target.getIn(path, true);
+          // Alias references can be replaced locally; never remove an anchor definition.
+          if (isSeq(list) && !list.anchor) {
+            for (const item of list.items) if (!isAlias(item)) assertPortable(item, path);
+          } else if (!isAlias(list)) assertPortable(list, path);
+        }
+      }
       const old = source.getIn(path, true);
       const seq = isSeq(old) ? old : source.createNode([]);
       // Match duplicate occurrences independently; never deduplicate or interpret patterns.
-      const available = [...seq.items];
+      const terms = models ? sourceStringList(source, path, []) : [];
+      const available = seq.items.map((item, i) => ({
+        item,
+        text: models ? terms[i] : isScalar(item) ? item.value : undefined,
+      }));
       seq.items = cleanList(value).map((text) => {
-        const index = available.findIndex((item) => isScalar(item) && item.value === text);
-        return index < 0 ? source.createNode(text) : available.splice(index, 1)[0];
+        const index = available.findIndex((entry) => entry.text === text);
+        const item = index < 0 ? undefined : available.splice(index, 1)[0].item;
+        return !item || (models && isAlias(item)) ? source.createNode(text) : item;
       });
       parents(source, path);
       source.setIn(path, seq);
@@ -142,13 +168,22 @@ export function validTrustedProxy(raw: string): boolean {
 export function validateVisualServer(values: VisualConfigValues): VisualConfigValidationErrors {
   const serviceType = values.discoveryServiceType.trim();
   return {
+    serverId:
+      !values.serverId.trim() ||
+      (/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(values.serverId.trim()) &&
+        values.serverId.trim() !== '00000000-0000-0000-0000-000000000000')
+        ? undefined
+        : 'invalid_server_id',
     trustedProxies: cleanList(values.trustedProxies).every(validTrustedProxy)
       ? undefined
       : 'invalid_trusted_proxies',
     discoveryServiceType:
       !values.discoveryEnabled ||
       !serviceType ||
-      /^_[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,13}[a-zA-Z0-9])?\._tcp$/.test(serviceType)
+      // discovery/service.go validateServiceType: 1-15 chars, a letter, no edge or double hyphen.
+      /^_(?=[a-zA-Z0-9-]*[a-zA-Z])(?!.*--)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,13}[a-zA-Z0-9])?\._tcp$/.test(
+        serviceType
+      )
         ? undefined
         : 'invalid_discovery_service_type',
   };

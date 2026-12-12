@@ -1,16 +1,46 @@
-import { isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isAlias, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { DEFAULT_VISUAL_VALUES } from '@/types/visualConfig';
 import type {
   CodexLiveICEServerDraft,
   VisualConfigValues,
   VisualConfigValidationErrors,
 } from '@/types/visualConfig';
-import { assertConfigListsUnchanged } from '@/services/api/configPatch';
+import { assertConfigListsUnchanged, ConfigDraftConflictError } from '@/services/api/configPatch';
+import { resolveConfigNode } from '@/services/api/configYaml';
 import { readConfigBoolean } from './visualConfigBoolean';
 
 // Source: backend config_v8.go/config_types.go. Shared upstream behavior lives
 // under upstream.*/client.codex; only OAuth-only provider paths keep oauth.providers.*.
 export const ADDITION_FIELDS = [
+  {
+    key: 'googleUltraClientId',
+    path: 'oauth.providers.google-ultra.client-id'.split('.'),
+    kind: 'string',
+  },
+  {
+    key: 'googleUltraClientSecret',
+    path: 'oauth.providers.google-ultra.client-secret'.split('.'),
+    kind: 'string',
+  },
+  {
+    key: 'googleUltraClientVersion',
+    path: 'oauth.providers.google-ultra.client-version'.split('.'),
+    kind: 'string',
+  },
+  { key: 'modelCatalog', path: 'models.catalog'.split('.'), kind: 'string' },
+  { key: 'codexModelCatalog', path: 'models.codex-catalog'.split('.'), kind: 'string' },
+  { key: 'devinModelCatalog', path: 'models.devin-catalog'.split('.'), kind: 'string' },
+  {
+    key: 'sendKeepaliveBeforeFt',
+    path: 'requests.streaming.send-keepalive-before-ft'.split('.'),
+    kind: 'boolean',
+  },
+  {
+    key: 'tlsHandshakeTimeoutSeconds',
+    path: 'requests.tls-handshake-timeout-seconds'.split('.'),
+    kind: 'integer',
+  },
+  { key: 'maxRequestBodyBytes', path: 'server.max-request-body-bytes'.split('.'), kind: 'integer' },
   {
     key: 'routingSessionAffinitySubagents',
     path: 'routing.session-affinity-subagents'.split('.'),
@@ -139,6 +169,14 @@ export const ADDITION_FIELDS = [
 ] as const;
 export const ICE_KEY = 'codexLiveMediaRelayICEServers';
 export const ICE_PATH = ['oauth', 'providers', 'codex', 'live-media-relay', 'ice-servers'];
+// JSON PATCH cannot represent the full integer range accepted by the Go backend.
+const wideIntegerFields = new Set<string>(['maxRequestBodyBytes', 'tlsHandshakeTimeoutSeconds']);
+const catalogFields = ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const;
+const guardedScalar = (key: string) =>
+  wideIntegerFields.has(key) ||
+  key.startsWith('googleUltraClient') ||
+  key === 'sendKeepaliveBeforeFt' ||
+  catalogFields.some((field) => field === key);
 type Doc = ReturnType<typeof parseDocument>;
 export function readVisualAdditions(doc: Doc) {
   const values = {} as Pick<
@@ -146,7 +184,11 @@ export function readVisualAdditions(doc: Doc) {
     (typeof ADDITION_FIELDS)[number]['key'] | typeof ICE_KEY
   >;
   for (const { key, path, kind } of ADDITION_FIELDS) {
-    const raw = doc.getIn(path);
+    const scalar = guardedScalar(key) ? resolveConfigNode(doc, path) : undefined;
+    let raw = isScalar(scalar) ? scalar.value : doc.getIn(path);
+    if (wideIntegerFields.has(key) && typeof raw === 'number' && !Number.isSafeInteger(raw)) {
+      if (isScalar(scalar) && scalar.source) raw = scalar.source; // Show the literal, not the rounded JS number.
+    }
     Object.assign(values, {
       [key]:
         kind === 'boolean' ? readConfigBoolean(raw, DEFAULT_VISUAL_VALUES[key]) : String(raw ?? ''),
@@ -172,6 +214,30 @@ function parents(doc: Doc, path: string[]) {
     if (!isMap(doc.getIn(parent, true))) doc.setIn(parent, doc.createNode({}));
   }
 }
+// Like the OAuth list writer, refuse shared nodes and unexpected shapes before
+// modifying the AST. Only missing or null parents may become new maps.
+function assertScalarEditSafe(doc: Doc, path: string[]) {
+  let node: unknown = doc.contents;
+  for (const [i, key] of path.entries()) {
+    if (node === undefined || (isScalar(node) && node.value === null && !node.anchor)) return;
+    if (!isMap(node) || node.anchor)
+      throw new ConfigDraftConflictError(path, 'unsafe_yaml_structure');
+    // getIn/setIn do not resolve aliased keys; deleting an anchored key would
+    // also remove its definition for any other users.
+    for (const pair of node.items) {
+      const name = isAlias(pair.key) ? pair.key.resolve(doc) : pair.key;
+      if (
+        isScalar(name) &&
+        name.value === key &&
+        (isAlias(pair.key) || (i === path.length - 1 && name.anchor))
+      )
+        throw new ConfigDraftConflictError(path, 'unsafe_yaml_structure');
+    }
+    node = node.get(key, true);
+  }
+  if (node !== undefined && (!isScalar(node) || node.anchor))
+    throw new ConfigDraftConflictError(path, 'unsafe_yaml_structure');
+}
 export const iceURLs = (text: string) =>
   text
     .split('\n')
@@ -184,6 +250,7 @@ export function writeVisualAdditions(
 ) {
   for (const { key, path, kind } of ADDITION_FIELDS) {
     if (!dirty.has(key)) continue;
+    if (guardedScalar(key)) assertScalarEditSafe(doc, path);
     const value = values[key];
     if (typeof value === 'string' && !value.trim()) {
       doc.deleteIn(path);
@@ -290,11 +357,39 @@ function validIP(raw: string): boolean {
     return false;
   }
 }
+// The backend, not the browser, owns the filesystem. Accept absolute paths for either OS.
+function validCatalogSource(source: string): boolean {
+  if (
+    !source.trim() ||
+    source.startsWith('/') ||
+    /^[A-Za-z]:[\\/]/.test(source) ||
+    /^\\\\[^\\/]+[\\/][^\\/]+/.test(source)
+  )
+    return true;
+  // WHATWG URL alone would also accept e.g. https:///models (no authority in Go).
+  if (!/^https?:\/\/[^/\\?#\s]/i.test(source) || /%(?![\da-f]{2})/i.test(source)) return false;
+  try {
+    // Go net/url accepts RFC 6874 IPv6 zones; WHATWG rejects them. Strip only
+    // the encoded zone from a bracketed host for validation, not for saving.
+    const unscoped = source.replace(
+      /^(https?:\/\/(?:[^/?#@\\\s]*@)?\[[a-f\d:.]+)%25(?:[a-z\d._~-]|%[a-f\d]{2})+(?=\])/i,
+      '$1'
+    );
+    return Boolean(new URL(unscoped).hostname);
+  } catch {
+    return false;
+  }
+}
 export function validateVisualAdditions(
   values: VisualConfigValues,
   dirtyFields?: ReadonlySet<string>
 ): VisualConfigValidationErrors {
   const errors: VisualConfigValidationErrors = {
+    modelCatalog: undefined,
+    codexModelCatalog: undefined,
+    devinModelCatalog: undefined,
+    maxRequestBodyBytes: undefined,
+    tlsHandshakeTimeoutSeconds: undefined,
     transientErrorCooldownSeconds: undefined,
     videoResultAuthCacheTTL: undefined,
     claudeHeaderTimezone: undefined,
@@ -307,10 +402,17 @@ export function validateVisualAdditions(
     codexLiveMediaRelayUDPPortMax: undefined,
     codexLiveMediaRelayICEServers: undefined,
   };
+  for (const key of catalogFields) {
+    if ((!dirtyFields || dirtyFields.has(key)) && !validCatalogSource(values[key])) {
+      errors[key] = 'invalid_catalog_source';
+    }
+  }
   for (const { key, kind } of ADDITION_FIELDS) {
     const value = String(values[key]).trim();
     if (!value || kind !== 'integer') continue;
     const signed =
+      key === 'maxRequestBodyBytes' ||
+      key === 'tlsHandshakeTimeoutSeconds' ||
       key === 'transientErrorCooldownSeconds' ||
       key === 'antigravityConnectionPoolMaxIdleConnsPerHost' ||
       (key === 'codexLiveMediaRelayMaxSessions' && !values.codexLiveMediaRelayEnabled);
@@ -319,7 +421,15 @@ export function validateVisualAdditions(
       !Number.isSafeInteger(Number(value)) ||
       (!signed && Number(value) < 0)
     ) {
-      Object.assign(errors, { [key]: signed ? 'integer' : 'non_negative_integer' });
+      const unsafeInteger =
+        wideIntegerFields.has(key) && /^-?\d+$/.test(value) && !Number.isSafeInteger(Number(value));
+      Object.assign(errors, {
+        [key]: unsafeInteger
+          ? 'unsafe_integer_use_source'
+          : signed
+            ? 'integer'
+            : 'non_negative_integer',
+      });
     }
   }
   for (const key of [

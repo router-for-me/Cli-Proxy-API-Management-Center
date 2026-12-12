@@ -21,6 +21,15 @@ export const PAGE_TRANSITION_LAYER_CONTEXT_VALUES: Record<
   exiting: { status: 'exiting', isCurrentLayer: false, isAnimating: false },
 };
 
+export const PAGE_TRANSITION_LAYER_ANIMATING_CONTEXT_VALUES: Record<
+  LayerStatus,
+  PageTransitionLayerContextValue
+> = {
+  current: { status: 'current', isCurrentLayer: true, isAnimating: true },
+  stacked: { status: 'stacked', isCurrentLayer: false, isAnimating: true },
+  exiting: { status: 'exiting', isCurrentLayer: false, isAnimating: true },
+};
+
 export function usePageTransitionLayer() {
   return useContext(PageTransitionLayerContext);
 }

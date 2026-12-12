@@ -16,7 +16,11 @@ interface StorageOptions {
   encrypt?: boolean;
 }
 
-class ObfuscatedStorageService {
+type StorageAccess = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+export class ObfuscatedStorageService {
+  constructor(private readonly getStorage: () => StorageAccess = () => localStorage) {}
+
   /**
    * 存储数据
    */
@@ -31,7 +35,7 @@ class ObfuscatedStorageService {
     const stringValue = JSON.stringify(value);
     const storedValue = obfuscate ? obfuscateData(stringValue) : stringValue;
 
-    localStorage.setItem(key, storedValue);
+    this.getStorage().setItem(key, storedValue);
   }
 
   /**
@@ -40,7 +44,7 @@ class ObfuscatedStorageService {
   getItem<T = unknown>(key: string, options: StorageOptions = {}): T | null {
     const obfuscate = options.obfuscate ?? options.encrypt ?? true;
 
-    const raw = localStorage.getItem(key);
+    const raw = this.getStorage().getItem(key);
     if (raw === null) return null;
 
     try {
@@ -68,36 +72,7 @@ class ObfuscatedStorageService {
    * 删除数据
    */
   removeItem(key: string): void {
-    localStorage.removeItem(key);
-  }
-
-  /**
-   * 迁移旧的明文缓存为加密格式
-   */
-  migratePlaintextKeys(keys: string[]): void {
-    keys.forEach((key) => {
-      const raw = localStorage.getItem(key);
-      if (!raw) return;
-
-      // 如果已经是加密格式，跳过
-      if (isObfuscated(raw)) {
-        return;
-      }
-
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(raw);
-      } catch {
-        // 原值不是 JSON，直接使用字符串
-        parsed = raw;
-      }
-
-      try {
-        this.setItem(key, parsed);
-      } catch (error) {
-        console.warn(`Failed to migrate key "${key}":`, error);
-      }
-    });
+    this.getStorage().removeItem(key);
   }
 }
 

@@ -3,10 +3,11 @@
  */
 
 // 颜色
-$primary-color: #8b8680;
-$success-color: #10b981;
-$warning-color: #c65746;
-$error-color: #c65746;
+// 仅作编译期兜底；组件里请使用 themes.scss 的 CSS 变量，才能跟随主题切换。
+$primary-color: #0e3f66;
+$success-color: #1b7d52;
+$warning-color: #b45309;
+$error-color: #c43a2c;
 
 // 灰阶
 $gray-400: #9ca3af;

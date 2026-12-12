@@ -119,11 +119,13 @@
   }
 }
 
-.toolbarControls {
+.viewControls {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+  max-width: 100%;
 }
 
 .sort {

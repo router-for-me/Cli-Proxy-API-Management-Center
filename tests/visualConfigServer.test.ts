@@ -18,6 +18,7 @@ server:
   discovery:
     enabled: true
     service-type: _ai-gateway._tcp # type
+    advertise-management: true # deprecated
     subtypes: [responses, responses] # subtype
     interfaces:
       include: [en0]
@@ -79,6 +80,9 @@ describe('server visual codec', () => {
     expect(output).toContain('auth-required: false');
     expect(output).toContain('" odd._sub "');
     expect(output).toContain('# type');
+    // Deprecated and ignored by the backend: neither exposed nor rewritten, only preserved.
+    expect(SERVER_FIELDS.some(({ path }) => path.includes('advertise-management'))).toBe(false);
+    expect(output).toContain('advertise-management: true # deprecated');
     const original = parseDocument(source).toJS();
     original.server.discovery['auth-required'] = false;
     expect(parseDocument(output).toJS()).toEqual(original);
@@ -205,8 +209,16 @@ describe('backend server validation', () => {
         .trustedProxies
     ).toBeUndefined();
   });
-  test('enabled service type follows backend rules, including numeric names', () => {
-    for (const value of ['', '  ', '_a._tcp', '_123._tcp', '_a-b._tcp', '_123456789012345._tcp']) {
+  test('enabled service type follows backend rules: a letter and no double hyphen', () => {
+    for (const value of [
+      '',
+      '  ',
+      '_a._tcp',
+      '_1a._tcp',
+      '_a-b._tcp',
+      '_12345678901234a._tcp',
+      ' _ai-gateway._tcp ',
+    ]) {
       expect(
         validateVisualServer({
           ...DEFAULT_VISUAL_VALUES,
@@ -225,6 +237,9 @@ describe('backend server validation', () => {
       '_a._TCP',
       '_é._tcp',
       '_._tcp',
+      '_123._tcp',
+      '_123456789012345._tcp',
+      '_a--b._tcp',
     ]) {
       expect(
         validateVisualServer({

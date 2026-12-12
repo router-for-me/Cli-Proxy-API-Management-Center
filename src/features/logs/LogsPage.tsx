@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useReducer, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card } from '@/components/ui/Card';
@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
+import { InfoTip } from '@/components/ui/Tooltip';
 import { lockScroll, unlockScroll } from '@/components/ui/scrollLock';
 import {
   IconCopy,
@@ -26,7 +27,7 @@ import {
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
-import { logsApi, responseDataToText, type ErrorLogFile } from '@/services/api/logs';
+import { logsApi, LogPreviewTooLargeError, type ErrorLogFile } from '@/services/api/logs';
 import { INITIAL_VISIBLE_LINES } from './model/logBuffer';
 import { useLogStream } from './hooks/useLogStream';
 import { copyToClipboard } from '@/utils/clipboard';
@@ -36,6 +37,7 @@ import {
   createLogParserCache,
   searchLogEntries,
   filterLogEntries,
+  type LogEntry,
 } from '@/features/logs/model/logSelectors';
 import { Select } from '@/components/ui/Select';
 import { formatUnixTimestamp } from '@/utils/format';
@@ -52,9 +54,123 @@ const INITIAL_DISPLAY_LINES = INITIAL_VISIBLE_LINES;
 
 type TabType = 'logs' | 'errors';
 
+interface LogRowProps {
+  line: LogEntry;
+  doubleClickCopyHint: string;
+  copyLineLabel: string;
+  viewRequestLabel: string | undefined;
+  onCopyLine: (raw: string) => void;
+  onOpenRequestLog: (requestId: string) => void;
+}
+
+const LogRow = memo(function LogRow({
+  line,
+  doubleClickCopyHint,
+  copyLineLabel,
+  viewRequestLabel,
+  onCopyLine,
+  onOpenRequestLog,
+}: LogRowProps) {
+  const rowClassNames = [styles.logRow];
+  if (line.level === 'warn') rowClassNames.push(styles.rowWarn);
+  if (line.level === 'error' || line.level === 'fatal') rowClassNames.push(styles.rowError);
+
+  return (
+    <div
+      data-log-id={line.id}
+      className={rowClassNames.join(' ')}
+      onDoubleClick={() => {
+        onCopyLine(line.raw);
+      }}
+      title={doubleClickCopyHint}
+    >
+      <div className={styles.timestamp}>{line.timestamp || ''}</div>
+      <div className={styles.rowMain}>
+        {line.level && (
+          <span
+            className={[
+              styles.badge,
+              line.level === 'info' ? styles.levelInfo : '',
+              line.level === 'warn' ? styles.levelWarn : '',
+              line.level === 'error' || line.level === 'fatal' ? styles.levelError : '',
+              line.level === 'debug' ? styles.levelDebug : '',
+              line.level === 'trace' ? styles.levelTrace : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
+          >
+            {line.level.toUpperCase()}
+          </span>
+        )}
+
+        {line.source && (
+          <span className={styles.source} title={line.source}>
+            {line.source}
+          </span>
+        )}
+
+        {line.requestId && (
+          <button
+            type="button"
+            className={[styles.badge, styles.requestIdBadge].join(' ')}
+            title={viewRequestLabel}
+            aria-label={viewRequestLabel}
+            onClick={() => onOpenRequestLog(line.requestId!)}
+          >
+            {line.requestId}
+          </button>
+        )}
+
+        {typeof line.statusCode === 'number' && (
+          <span
+            className={[
+              styles.badge,
+              styles.statusBadge,
+              line.statusCode >= 200 && line.statusCode < 300
+                ? styles.statusSuccess
+                : line.statusCode >= 300 && line.statusCode < 400
+                  ? styles.statusInfo
+                  : line.statusCode >= 400 && line.statusCode < 500
+                    ? styles.statusWarn
+                    : styles.statusError,
+            ].join(' ')}
+          >
+            {line.statusCode}
+          </span>
+        )}
+
+        {line.latency && <span className={styles.pill}>{line.latency}</span>}
+        {line.ip && <span className={styles.pill}>{line.ip}</span>}
+
+        {line.method && (
+          <span className={[styles.badge, styles.methodBadge].join(' ')}>{line.method}</span>
+        )}
+
+        {line.path && (
+          <span className={styles.path} title={line.path}>
+            {line.path}
+          </span>
+        )}
+
+        {line.message && <span className={styles.message}>{line.message}</span>}
+        <Button
+          variant="ghost"
+          size="sm"
+          className={styles.copyButton}
+          title={copyLineLabel}
+          onClick={() => onCopyLine(line.raw)}
+          aria-label={copyLineLabel}
+        >
+          <IconCopy size={14} />
+        </Button>
+      </div>
+    </div>
+  );
+});
+
 export function LogsPage() {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
   const managementKey = useAuthStore((state) => state.managementKey);
@@ -82,10 +198,10 @@ export function LogsPage() {
   const [requestLogDownloading, setRequestLogDownloading] = useState(false);
   const [fullscreenLogs, setFullscreenLogs] = useState(false);
 
+  const viewerController = useRef<AbortController | null>(null);
   const [requests] = useState(() => ({
     session: createLogRequestGuard(),
     errors: createLogRequestGuard(),
-    viewer: createLogRequestGuard(),
   }));
 
   const {
@@ -166,43 +282,43 @@ export function LogsPage() {
     }
   };
 
-  const openErrorLog = async (item: ErrorLogFile, byRequestId?: string) => {
-    setViewerRequestId(byRequestId ?? null);
-    const requestId = requests.viewer.invalidate();
-    dispatchErrorLogViewer({ type: 'open', item });
+  const openErrorLog = useCallback(
+    async (item: ErrorLogFile, byRequestId?: string) => {
+      setViewerRequestId(byRequestId ?? null);
+      viewerController.current?.abort();
+      const controller = new AbortController();
+      viewerController.current = controller;
+      dispatchErrorLogViewer({ type: 'open', item });
 
-    try {
-      if (item.size && item.size > 2 * 1024 * 1024) throw new Error(t('logs.preview_too_large'));
-      const response = byRequestId
-        ? await logsApi.downloadRequestLogById(byRequestId)
-        : await logsApi.downloadErrorLog(item.name);
-      if (response.data instanceof Blob && response.data.size > 2 * 1024 * 1024) {
-        throw new Error(t('logs.preview_too_large'));
+      try {
+        const text = await logsApi.previewLog(item, byRequestId, controller.signal);
+        if (controller.signal.aborted) return;
+        dispatchErrorLogViewer({ type: 'ready', text });
+      } catch (err: unknown) {
+        if (controller.signal.aborted) return;
+        const message =
+          byRequestId &&
+          typeof err === 'object' &&
+          err !== null &&
+          'status' in err &&
+          err.status === 404
+            ? `${t('logs.request_log_missing')} ${getErrorMessage(err)}`
+            : err instanceof LogPreviewTooLargeError
+              ? t('logs.preview_too_large')
+              : getErrorMessage(err);
+        dispatchErrorLogViewer({
+          type: 'error',
+          message: message
+            ? `${t('logs.error_log_open_failed')}: ${message}`
+            : t('logs.error_log_open_failed'),
+        });
       }
-      const text = await responseDataToText(response.data);
-      if (!requests.viewer.isCurrent(requestId)) return;
-      dispatchErrorLogViewer({ type: 'ready', text });
-    } catch (err: unknown) {
-      if (!requests.viewer.isCurrent(requestId)) return;
-      const message =
-        byRequestId &&
-        typeof err === 'object' &&
-        err !== null &&
-        'status' in err &&
-        err.status === 404
-          ? `${t('logs.request_log_missing')} ${getErrorMessage(err)}`
-          : getErrorMessage(err);
-      dispatchErrorLogViewer({
-        type: 'error',
-        message: message
-          ? `${t('logs.error_log_open_failed')}: ${message}`
-          : t('logs.error_log_open_failed'),
-      });
-    }
-  };
+    },
+    [t]
+  );
 
   const closeErrorLogViewer = () => {
-    requests.viewer.invalidate();
+    viewerController.current?.abort();
     dispatchErrorLogViewer({ type: 'close' });
   };
 
@@ -229,7 +345,7 @@ export function LogsPage() {
     const invalidateSession = () => {
       requests.session.invalidate();
       requests.errors.invalidate();
-      requests.viewer.invalidate();
+      viewerController.current?.abort();
     };
 
     // Store subscriptions invalidate synchronously, before a response can beat effect cleanup.
@@ -345,14 +461,34 @@ export function LogsPage() {
     wrapLogs,
   });
 
-  const copyLogLine = async (raw: string) => {
-    const ok = await copyToClipboard(raw);
-    if (ok) {
-      showNotification(t('logs.copy_success', { defaultValue: 'Copied to clipboard' }), 'success');
-    } else {
-      showNotification(t('logs.copy_failed', { defaultValue: 'Copy failed' }), 'error');
-    }
-  };
+  const copyLogLine = useCallback(
+    async (raw: string) => {
+      const ok = await copyToClipboard(raw);
+      if (ok) {
+        showNotification(t('logs.copy_success', { defaultValue: 'Copied to clipboard' }), 'success');
+      } else {
+        showNotification(t('logs.copy_failed', { defaultValue: 'Copy failed' }), 'error');
+      }
+    },
+    [showNotification, t]
+  );
+
+  const handleCopyLogLine = useCallback(
+    (raw: string) => {
+      void copyLogLine(raw);
+    },
+    [copyLogLine]
+  );
+  const handleOpenRequestLog = useCallback(
+    (requestId: string) => {
+      void openErrorLog({ name: `request-${requestId}.log` }, requestId);
+    },
+    [openErrorLog]
+  );
+  const doubleClickCopyHint = t('logs.double_click_copy_hint', {
+    defaultValue: 'Double-click to copy',
+  });
+  const copyLineLabel = t('logs.copy_line');
 
   const downloadRequestLog = async (id: string) => {
     const session = requests.session.capture();
@@ -667,21 +803,24 @@ export function LogsPage() {
                     }
                   />
 
-                  <ToggleSwitch
-                    checked={showRawLogs}
-                    onChange={setShowRawLogs}
-                    label={
-                      <span
-                        className={styles.switchLabel}
-                        title={t('logs.show_raw_logs_hint', {
-                          defaultValue: 'Show original log text for easier multi-line copy',
-                        })}
-                      >
-                        <IconCode size={16} />
-                        {t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
-                      </span>
-                    }
-                  />
+                  <div className={styles.switchRow}>
+                    <ToggleSwitch
+                      checked={showRawLogs}
+                      onChange={setShowRawLogs}
+                      label={
+                        <span className={styles.switchLabel}>
+                          <IconCode size={16} />
+                          {t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
+                        </span>
+                      }
+                    />
+                    <InfoTip
+                      content={t('logs.show_raw_logs_hint', {
+                        defaultValue: 'Show original log text for easier multi-line copy',
+                      })}
+                      label={t('logs.show_raw_logs', { defaultValue: 'Show raw logs' })}
+                    />
+                  </div>
                 </div>
               </Modal>
 
@@ -804,117 +943,21 @@ export function LogsPage() {
                     </pre>
                   ) : (
                     <div className={styles.logList}>
-                      {parsedVisibleLines.map((line) => {
-                        const rowClassNames = [styles.logRow];
-                        if (line.level === 'warn') rowClassNames.push(styles.rowWarn);
-                        if (line.level === 'error' || line.level === 'fatal')
-                          rowClassNames.push(styles.rowError);
-                        return (
-                          <div
-                            key={line.id}
-                            data-log-id={line.id}
-                            className={rowClassNames.join(' ')}
-                            onDoubleClick={() => {
-                              void copyLogLine(line.raw);
-                            }}
-                            title={t('logs.double_click_copy_hint', {
-                              defaultValue: 'Double-click to copy',
-                            })}
-                          >
-                            <div className={styles.timestamp}>{line.timestamp || ''}</div>
-                            <div className={styles.rowMain}>
-                              {line.level && (
-                                <span
-                                  className={[
-                                    styles.badge,
-                                    line.level === 'info' ? styles.levelInfo : '',
-                                    line.level === 'warn' ? styles.levelWarn : '',
-                                    line.level === 'error' || line.level === 'fatal'
-                                      ? styles.levelError
-                                      : '',
-                                    line.level === 'debug' ? styles.levelDebug : '',
-                                    line.level === 'trace' ? styles.levelTrace : '',
-                                  ]
-                                    .filter(Boolean)
-                                    .join(' ')}
-                                >
-                                  {line.level.toUpperCase()}
-                                </span>
-                              )}
-
-                              {line.source && (
-                                <span className={styles.source} title={line.source}>
-                                  {line.source}
-                                </span>
-                              )}
-
-                              {line.requestId && (
-                                <button
-                                  type="button"
-                                  className={[styles.badge, styles.requestIdBadge].join(' ')}
-                                  title={t('logs.view_request', { id: line.requestId })}
-                                  aria-label={t('logs.view_request', { id: line.requestId })}
-                                  onClick={() =>
-                                    void openErrorLog(
-                                      { name: `request-${line.requestId}.log` },
-                                      line.requestId
-                                    )
-                                  }
-                                >
-                                  {line.requestId}
-                                </button>
-                              )}
-
-                              {typeof line.statusCode === 'number' && (
-                                <span
-                                  className={[
-                                    styles.badge,
-                                    styles.statusBadge,
-                                    line.statusCode >= 200 && line.statusCode < 300
-                                      ? styles.statusSuccess
-                                      : line.statusCode >= 300 && line.statusCode < 400
-                                        ? styles.statusInfo
-                                        : line.statusCode >= 400 && line.statusCode < 500
-                                          ? styles.statusWarn
-                                          : styles.statusError,
-                                  ].join(' ')}
-                                >
-                                  {line.statusCode}
-                                </span>
-                              )}
-
-                              {line.latency && <span className={styles.pill}>{line.latency}</span>}
-                              {line.ip && <span className={styles.pill}>{line.ip}</span>}
-
-                              {line.method && (
-                                <span className={[styles.badge, styles.methodBadge].join(' ')}>
-                                  {line.method}
-                                </span>
-                              )}
-
-                              {line.path && (
-                                <span className={styles.path} title={line.path}>
-                                  {line.path}
-                                </span>
-                              )}
-
-                              {line.message && (
-                                <span className={styles.message}>{line.message}</span>
-                              )}
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className={styles.copyButton}
-                                title={t('logs.copy_line')}
-                                onClick={() => void copyLogLine(line.raw)}
-                                aria-label={t('logs.copy_line')}
-                              >
-                                <IconCopy size={14} />
-                              </Button>
-                            </div>
-                          </div>
-                        );
-                      })}
+                      {parsedVisibleLines.map((line) => (
+                        <LogRow
+                          key={line.id}
+                          line={line}
+                          doubleClickCopyHint={doubleClickCopyHint}
+                          copyLineLabel={copyLineLabel}
+                          viewRequestLabel={
+                            line.requestId
+                              ? t('logs.view_request', { id: line.requestId })
+                              : undefined
+                          }
+                          onCopyLine={handleCopyLogLine}
+                          onOpenRequestLog={handleOpenRequestLog}
+                        />
+                      ))}
                     </div>
                   )}
                 </div>
@@ -946,7 +989,15 @@ export function LogsPage() {
         {activeTab === 'errors' && (
           <Card
             className={styles.errorCard}
-            title={t('logs.error_logs_modal_title')}
+            title={
+              <>
+                {t('logs.error_logs_modal_title')}
+                <InfoTip
+                  content={t('logs.error_logs_description')}
+                  label={t('logs.error_logs_modal_title')}
+                />
+              </>
+            }
             extra={
               <Button
                 variant="secondary"
@@ -960,8 +1011,6 @@ export function LogsPage() {
             }
           >
             <div className={styles.errorBody}>
-              <div className="hint">{t('logs.error_logs_description')}</div>
-
               {requestLogEnabled && (
                 <div>
                   <div className="status-badge warning">

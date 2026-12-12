@@ -2,9 +2,17 @@
 // 可视化仅提交 v8 字段差异，源码保留整份 YAML 保存。
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { parse as parseYaml, parseDocument } from 'yaml';
+import { parse as parseYaml } from 'yaml';
 import { useConfigStore, useNotificationStore } from '@/stores';
 import { configFileApi } from '@/services/api/configFile';
+import {
+  parseConfigDocument,
+  serializeConfigHead,
+  splitConfigStream,
+  validateConfigStream,
+} from '@/services/api/configYaml';
+import { configDraftErrorMessage } from '../configDraftError';
+import { readConfigBoolean } from '../visualConfigBoolean';
 import { apiClient } from '@/services/api/client';
 import {
   applyConfigPatch,
@@ -18,11 +26,11 @@ import type { ConfigEditorMode } from '../constants';
 
 export function readCommercialModeFromYaml(yamlContent: string): boolean {
   try {
-    const parsed = parseYaml(yamlContent);
+    const parsed = parseYaml(splitConfigStream(yamlContent).first);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
     const server: unknown = (parsed as Record<string, unknown>).server;
     if (!server || typeof server !== 'object' || Array.isArray(server)) return false;
-    return Boolean((server as Record<string, unknown>)['commercial-mode']);
+    return readConfigBoolean((server as Record<string, unknown>)['commercial-mode'], false);
   } catch {
     return false;
   }
@@ -31,7 +39,7 @@ export function readCommercialModeFromYaml(yamlContent: string): boolean {
 export function hasTrustedProxiesChange(beforeYaml: string, afterYaml: string): boolean {
   const read = (yaml: string): string[] => {
     try {
-      const parsed: unknown = parseYaml(yaml);
+      const parsed: unknown = parseYaml(splitConfigStream(yaml).first);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return [];
       const server: unknown = (parsed as Record<string, unknown>).server;
       if (!server || typeof server !== 'object' || Array.isArray(server)) return [];
@@ -48,8 +56,8 @@ export function hasTrustedProxiesChange(beforeYaml: string, afterYaml: string): 
 
 function normalizeYamlForVisualDiff(yamlContent: string): string {
   try {
-    const doc = parseDocument(yamlContent);
-    return doc.toString({ indent: 2, lineWidth: 120, minContentWidth: 0 });
+    const { first, tail } = splitConfigStream(yamlContent);
+    return serializeConfigHead(parseConfigDocument(first), first) + tail;
   } catch {
     return yamlContent;
   }
@@ -68,6 +76,15 @@ export type UseConfigDocumentArgs = {
   applyVisualChangesToYaml: (yaml: string) => string;
 };
 
+/** A user-edited source document replaces the failed visual baseline; validate it at preview. */
+export function blockingVisualParseError(
+  mode: ConfigEditorMode,
+  sourceDirty: boolean,
+  visualParseError: string | null
+) {
+  return mode === 'source' && sourceDirty ? null : visualParseError;
+}
+
 export function buildConfigSaveDraft(
   latestServerYaml: string,
   sourceDraftYaml: string,
@@ -76,8 +93,12 @@ export function buildConfigSaveDraft(
   applyVisualChanges: (yaml: string) => string
 ): string {
   if (sourceDirty) {
-    if (mode === 'source') return sourceDraftYaml;
-    throw new Error('Unsaved source edits must be saved or discarded before visual editing');
+    if (mode !== 'source') {
+      throw new Error('Unsaved source edits must be saved or discarded before visual editing');
+    }
+    // Validate the text being previewed (and later PUT), not the possibly broken server file.
+    validateConfigStream(sourceDraftYaml);
+    return sourceDraftYaml;
   }
   return applyVisualChanges(latestServerYaml);
 }
@@ -88,6 +109,31 @@ export function buildConfigSaveDraft(
  */
 export function shouldReloadVisualDraft(sourceDirty: boolean, visualParseError: string | null) {
   return sourceDirty || visualParseError !== null;
+}
+
+/** Confirm against the last read, never retry a rejected full-document write. */
+export async function confirmSourceDraft(
+  previewYaml: string,
+  previewEtag: string | null,
+  draft: string,
+  isCurrent: () => boolean,
+  invalidatePreview: () => void
+) {
+  const { yaml, etag, encoding } = await configFileApi.fetchConfigYamlSnapshot();
+  if (!isCurrent()) return null;
+  if (yaml !== previewYaml || etag !== previewEtag) return { yaml, etag, review: true };
+  try {
+    await configFileApi.saveConfigYaml(draft, etag, encoding);
+    return { yaml, etag, review: false };
+  } catch (error) {
+    if (!error || typeof error !== 'object' || !('status' in error) || error.status !== 412) {
+      throw error;
+    }
+    if (!isCurrent()) return null;
+    // If readback fails, the next Save must start a new preview, not reuse this one.
+    invalidatePreview();
+    return { ...(await configFileApi.fetchConfigYamlSnapshot()), review: true };
+  }
 }
 
 export function useConfigDocument({
@@ -106,7 +152,9 @@ export function useConfigDocument({
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [recoveryRequired, setRecoveryRequired] = useState(false);
-  const [error, setError] = useState('');
+  // Localize a generic read failure at render time, not inside the load effect.
+  const [loadError, setLoadError] = useState<Error | null>(null);
+  const error = loadError ? loadError.message || t('notification.refresh_failed') : '';
   // 仅表示用户在源码编辑器中改过草稿；可视化字段同步到 content 不得修改它。
   const [sourceDirty, setSourceDirty] = useState(false);
   const [diffModalOpen, setDiffModalOpen] = useState(false);
@@ -115,6 +163,7 @@ export function useConfigDocument({
   const [previewServerYaml, setPreviewServerYaml] = useState('');
   const [previewMode, setPreviewMode] = useState<ConfigEditorMode>('visual');
   const [previewPlan, setPreviewPlan] = useState<ConfigPatchPlan | null>(null);
+  const previewEtag = useRef<string | null>(null);
   const previewRevision = useRef<number | null>(null);
   const operationId = useRef(0);
 
@@ -133,7 +182,7 @@ export function useConfigDocument({
   const loadConfig = useCallback(async () => {
     const operation = beginOperation();
     setLoading(true);
-    setError('');
+    setLoadError(null);
     try {
       const data = await configFileApi.fetchConfigYaml();
       if (!operation.isCurrent()) return;
@@ -147,12 +196,11 @@ export function useConfigDocument({
       loadVisualValuesFromYaml(data);
     } catch (err: unknown) {
       if (!operation.isCurrent()) return;
-      const message = err instanceof Error ? err.message : t('notification.refresh_failed');
-      setError(message);
+      setLoadError(err instanceof Error ? err : new Error());
     } finally {
       if (operation.isCurrent()) setLoading(false);
     }
-  }, [beginOperation, loadVisualValuesFromYaml, t]);
+  }, [beginOperation, loadVisualValuesFromYaml]);
 
   useEffect(() => {
     void loadConfig();
@@ -184,12 +232,23 @@ export function useConfigDocument({
     if (!diffModalOpen || saving) return;
     const operation = beginOperation();
     if (previewRevision.current !== operation.revision) return;
-    let writeAttempted = false;
+    let visualWriteAttempted = false;
     setSaving(true);
     try {
-      const latestServerYaml = await configFileApi.fetchConfigYaml();
-      if (!operation.isCurrent()) return;
-      if (latestServerYaml !== previewServerYaml) {
+      const confirmed =
+        previewMode === 'source'
+          ? await confirmSourceDraft(
+              previewServerYaml,
+              previewEtag.current,
+              mergedYaml,
+              operation.isCurrent,
+              () => setDiffModalOpen(false)
+            )
+          : { ...(await configFileApi.fetchConfigYamlSnapshot()), review: false };
+      if (!confirmed || !operation.isCurrent()) return;
+      previewEtag.current = confirmed.etag;
+      const latestServerYaml = confirmed.yaml;
+      if (confirmed.review || latestServerYaml !== previewServerYaml) {
         const nextMergedYaml = !sourceDirty
           ? applyVisualChangesToYaml(latestServerYaml)
           : mergedYaml;
@@ -210,6 +269,8 @@ export function useConfigDocument({
           setContent(latestServerYaml);
           loadVisualValuesFromYaml(latestServerYaml);
           showNotification(t('config_management.diff.no_changes'), 'info');
+        } else {
+          setDiffModalOpen(true);
         }
         return;
       }
@@ -219,12 +280,10 @@ export function useConfigDocument({
       const commercialModeChanged = previousCommercialMode !== nextCommercialMode;
       const trustedProxiesChanged = hasTrustedProxiesChange(latestServerYaml, mergedYaml);
 
-      if (previewMode === 'visual' && !previewPlan) return;
-      writeAttempted = true;
-      if (previewMode === 'visual' && previewPlan) {
+      if (previewMode === 'visual') {
+        if (!previewPlan) return;
+        visualWriteAttempted = true;
         await applyConfigPatch(previewPlan, operation.revision);
-      } else {
-        await configFileApi.saveConfigYaml(mergedYaml);
       }
       if (!operation.isCurrent()) return;
       useConfigStore.getState().clearCache();
@@ -267,13 +326,8 @@ export function useConfigDocument({
       }
     } catch (err: unknown) {
       if (!operation.isCurrent()) return;
-      const message =
-        err instanceof ConfigDraftConflictError
-          ? t('config_management.concurrent_list_conflict', { path: err.path.join('.') })
-          : err instanceof Error
-            ? err.message
-            : '';
-      if (writeAttempted && previewMode === 'visual') {
+      const message = configDraftErrorMessage(t, err);
+      if (visualWriteAttempted) {
         // v8 field mutations are not a transaction. Never roll back with a full document.
         // Re-read immediately so changing an already-applied value back remains a dirty edit.
         setDiffModalOpen(false);
@@ -298,7 +352,7 @@ export function useConfigDocument({
           // recovery; reloading can explicitly replace the draft from the server.
           showNotification(
             recoveryError instanceof ConfigDraftConflictError
-              ? t('config_management.concurrent_list_conflict', {
+              ? t(`config_management.${recoveryError.reason}`, {
                   path: recoveryError.path.join('.'),
                 })
               : t('config_management.precise_save_recovery_required'),
@@ -312,7 +366,7 @@ export function useConfigDocument({
           // Keep the primary mutation/readback error; the cache is already invalidated.
         }
       } else {
-        showNotification(`${t('notification.save_failed')}: ${message}`, 'error');
+        showNotification(message, 'error');
       }
     } finally {
       if (operation.isCurrent()) setSaving(false);
@@ -339,7 +393,7 @@ export function useConfigDocument({
       showNotification(t('config_management.source_changes_before_visual'), 'warning');
       return;
     }
-    if (mode === 'visual' && visualParseError) {
+    if (blockingVisualParseError(mode, sourceDirty, visualParseError)) {
       showNotification(t('config_management.visual_mode_save_blocked'), 'error');
       return;
     }
@@ -347,16 +401,18 @@ export function useConfigDocument({
     const operation = beginOperation();
     setSaving(true);
     try {
-      const latestServerYaml = await configFileApi.fetchConfigYaml();
+      const { yaml: latestServerYaml, etag } = await configFileApi.fetchConfigYamlSnapshot();
       if (!operation.isCurrent()) return;
       if (mode === 'visual' || !sourceDirty) {
-        const latestDocument = parseDocument(latestServerYaml);
-        if (latestDocument.errors.length > 0) {
+        try {
+          validateConfigStream(latestServerYaml);
+        } catch (error) {
           showNotification(
             t('config_management.visual_mode_latest_yaml_invalid', {
               message:
-                latestDocument.errors[0]?.message ??
-                t('config_management.visual_mode_save_blocked'),
+                error instanceof Error
+                  ? error.message
+                  : t('config_management.visual_mode_save_blocked'),
             }),
             'error'
           );
@@ -364,8 +420,8 @@ export function useConfigDocument({
         }
       }
 
-      // Generated source still merges visual edits onto fresh YAML; a real source draft is
-      // preserved verbatim. The visible mode determines the wire protocol, not edit origin.
+      // Generated source merges visual edits onto fresh YAML; actual source edits bypass
+      // YAML serialization. The visible mode determines the wire protocol, not edit origin.
       const nextMergedYaml = recoveryRequired
         ? recoverVisualDraft(latestServerYaml)
         : buildConfigSaveDraft(
@@ -402,17 +458,12 @@ export function useConfigDocument({
       setPreviewServerYaml(latestServerYaml);
       setPreviewMode(mode);
       setPreviewPlan(nextPlan);
+      previewEtag.current = etag;
       previewRevision.current = operation.revision;
       setDiffModalOpen(true);
     } catch (err: unknown) {
       if (!operation.isCurrent()) return;
-      const message =
-        err instanceof ConfigDraftConflictError
-          ? t('config_management.concurrent_list_conflict', { path: err.path.join('.') })
-          : err instanceof Error
-            ? err.message
-            : '';
-      showNotification(`${t('notification.save_failed')}: ${message}`, 'error');
+      showNotification(configDraftErrorMessage(t, err), 'error');
     } finally {
       if (operation.isCurrent()) setSaving(false);
     }

@@ -11,10 +11,15 @@ import {
   type MouseEvent as ReactMouseEvent,
   type SyntheticEvent,
 } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { PageTransition } from '@/components/common/PageTransition';
+import {
+  collectPluginProviderLogos,
+  EMPTY_PROVIDER_LOGOS,
+  PluginProviderLogos,
+} from '@/features/plugins/providerLogos';
 import { MainRoutes } from '@/router/MainRoutes';
 import { authFilesApi, pluginsApi } from '@/services/api';
 import {
@@ -27,13 +32,14 @@ import {
   IconSidebarProviders,
   IconSidebarQuickStart,
   IconSidebarQuota,
-  IconSidebarStore,
+  IconSidebarRouting,
   IconSidebarSystem,
   IconChevronDown,
 } from '@/components/ui/icons';
 import { INLINE_LOGO_JPEG } from '@/assets/logoInline';
 import {
   useAuthStore,
+  useLoginTransitionStore,
   useConfigStore,
   useLanguageStore,
   useNotificationStore,
@@ -46,7 +52,8 @@ import {
   resolvePluginAssetURL,
   type PluginResourceEntry,
 } from '@/features/plugins/pluginResources';
-import { APIKEY_FUN_DISPLAY_NAME, hasApiKeyFunConfig } from '@/features/providers/sponsor';
+import { APIKEY_FUN_DISPLAY_NAME } from '@/features/providers/sponsor';
+import { hasApiKeyFunConfig } from '@/features/providers/sponsorBundle';
 import { triggerHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { LANGUAGE_LABEL_KEYS, LANGUAGE_ORDER } from '@/utils/constants';
 import { isSupportedLanguage } from '@/utils/language';
@@ -60,8 +67,8 @@ const sidebarIcons: Record<string, ReactNode> = {
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
   quota: <IconSidebarQuota size={18} />,
+  routing: <IconSidebarRouting size={18} />,
   plugins: <IconSidebarPlugins size={18} />,
-  pluginStore: <IconSidebarStore size={18} />,
   config: <IconSidebarConfig size={18} />,
   logs: <IconSidebarLogs size={18} />,
   system: <IconSidebarSystem size={18} />,
@@ -264,11 +271,11 @@ const THEME_CARDS: Array<{
     key: 'auto',
     labelKey: 'theme.auto',
     colors: {
-      bg: 'linear-gradient(135deg, #ffffff 0 50%, #111111 50% 100%)',
-      card: 'linear-gradient(135deg, #ffffff 0 50%, #1a1a1a 50% 100%)',
+      bg: 'linear-gradient(135deg, #ffffff 0 50%, #0e0f12 50% 100%)',
+      card: 'linear-gradient(135deg, #ffffff 0 50%, #16171b 50% 100%)',
       border: '#bdbdbd',
-      text: '#2d2a26',
-      textMuted: 'linear-gradient(135deg, #c9c9c9 0 50%, #5a5a5a 50% 100%)',
+      text: '#0e3f66',
+      textMuted: 'linear-gradient(135deg, #c9c9c9 0 50%, #565865 50% 100%)',
     },
   },
   {
@@ -277,38 +284,40 @@ const THEME_CARDS: Array<{
     colors: {
       bg: '#ffffff',
       card: '#ffffff',
-      border: '#e5e5e5',
-      text: '#2d2a26',
-      textMuted: '#a29c95',
+      border: '#e6e6e6',
+      text: '#0e3f66',
+      textMuted: '#a09ea4',
     },
   },
   {
     key: 'light',
     labelKey: 'theme.light',
     colors: {
-      bg: '#faf9f5',
-      card: '#f0eee8',
-      border: '#e3e1db',
-      text: '#2d2a26',
-      textMuted: '#a29c95',
+      bg: '#efece5',
+      card: '#fbfaf6',
+      border: '#e0dcd2',
+      text: '#0e3f66',
+      textMuted: '#a09ea4',
     },
   },
   {
     key: 'dark',
     labelKey: 'theme.dark',
     colors: {
-      bg: '#151412',
-      card: '#1d1b18',
-      border: '#3a3530',
-      text: '#f6f4f1',
-      textMuted: '#9c958d',
+      bg: '#0e0f12',
+      card: '#16171b',
+      border: '#2a2b32',
+      text: '#5fa8de',
+      textMuted: '#858794',
     },
   },
 ];
 
+const renderMainRoutes = (location: Location) => <MainRoutes location={location} />;
+
 export function MainLayout() {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const location = useLocation();
 
   const logout = useAuthStore((state) => state.logout);
@@ -337,7 +346,17 @@ export function MainLayout() {
   } | null>(null);
   const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
-  const [pluginResources, setPluginResources] = useState<PluginResourceEntry[]>([]);
+  const [pluginData, setPluginData] = useState<{
+    apiBase: string;
+    resources: PluginResourceEntry[];
+    logos: ReadonlyMap<string, string>;
+  } | null>(null);
+  const currentPluginData =
+    connectionStatus === 'connected' && supportsPlugin && pluginData?.apiBase === apiBase
+      ? pluginData
+      : null;
+  const pluginResources = currentPluginData?.resources ?? [];
+  const pluginRequestRef = useRef(0);
   const [expandedPluginResourceIDs, setExpandedPluginResourceIDs] = useState<Set<string>>(
     () => new Set()
   );
@@ -351,6 +370,7 @@ export function MainLayout() {
 
   const fullBrandName = 'CLI Proxy API Management Center';
   const abbrBrandName = t('title.abbr');
+  const arrivingFromLogin = useLoginTransitionStore((state) => state.phase === 'revealing');
   const isLogsPage = location.pathname.startsWith('/logs');
   const isPluginResourcePage = location.pathname.startsWith('/plugin-pages');
   const showSidebarLabels = !sidebarCollapsed || sidebarOpen;
@@ -485,18 +505,24 @@ export function MainLayout() {
   }, [fetchConfig]);
 
   const loadPluginResources = useCallback(async () => {
+    const requestID = ++pluginRequestRef.current;
     if (connectionStatus !== 'connected' || !supportsPlugin) {
-      setPluginResources([]);
+      setPluginData(null);
       return;
     }
 
     try {
       const plugins = await pluginsApi.list();
-      setPluginResources(collectPluginResourceEntries(plugins.plugins));
+      if (requestID !== pluginRequestRef.current) return;
+      setPluginData({
+        apiBase,
+        resources: collectPluginResourceEntries(plugins.plugins),
+        logos: collectPluginProviderLogos(plugins.plugins, apiBase),
+      });
     } catch {
-      setPluginResources([]);
+      if (requestID === pluginRequestRef.current) setPluginData(null);
     }
-  }, [connectionStatus, supportsPlugin]);
+  }, [apiBase, connectionStatus, supportsPlugin]);
 
   const loadAuthFilesCount = useCallback(async () => {
     const requestID = ++authFilesCountRequestRef.current;
@@ -525,6 +551,7 @@ export function MainLayout() {
     window.addEventListener(AUTH_FILES_CHANGED_EVENT, loadAuthFilesCount);
 
     return () => {
+      pluginRequestRef.current += 1;
       authFilesCountRequestRef.current += 1;
       window.clearTimeout(timer);
       window.removeEventListener(PLUGIN_RESOURCES_REFRESH_EVENT, loadPluginResources);
@@ -633,6 +660,12 @@ export function MainLayout() {
           metaKey: 'nav_meta.oauth',
           icon: sidebarIcons.oauth,
         },
+        {
+          path: '/routing',
+          labelKey: 'nav.routing',
+          metaKey: 'nav_meta.routing',
+          icon: sidebarIcons.routing,
+        },
         ...(isApiKeyFunConfigured ? [quickStartNavItem] : []),
       ],
     },
@@ -672,12 +705,6 @@ export function MainLayout() {
                 metaKey: 'nav_meta.plugins',
                 icon: sidebarIcons.plugins,
               },
-              {
-                path: '/plugin-store',
-                labelKey: 'nav.plugin_store',
-                metaKey: 'nav_meta.plugin_store',
-                icon: sidebarIcons.pluginStore,
-              },
             ]
           : []),
         {
@@ -700,12 +727,17 @@ export function MainLayout() {
   ];
   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
   const navOrder = navItems.map((item) => item.path);
-  const getRouteOrder = (pathname: string) => {
+  const navOrderRef = useRef(navOrder);
+  useLayoutEffect(() => {
+    navOrderRef.current = navOrder;
+  });
+  const getRouteOrder = useCallback((pathname: string) => {
+    const order = navOrderRef.current;
     const trimmedPath =
       pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
     const normalizedPath = trimmedPath === '/dashboard' ? '/' : trimmedPath;
 
-    const authFilesIndex = navOrder.indexOf('/auth-files');
+    const authFilesIndex = order.indexOf('/auth-files');
     if (authFilesIndex !== -1) {
       if (normalizedPath === '/auth-files') return authFilesIndex;
       if (normalizedPath.startsWith('/auth-files/')) {
@@ -715,13 +747,13 @@ export function MainLayout() {
       }
     }
 
-    const exactIndex = navOrder.indexOf(normalizedPath);
+    const exactIndex = order.indexOf(normalizedPath);
     if (exactIndex !== -1) return exactIndex;
-    const nestedIndex = navOrder.findIndex(
+    const nestedIndex = order.findIndex(
       (path) => path !== '/' && normalizedPath.startsWith(`${path}/`)
     );
     return nestedIndex === -1 ? null : nestedIndex;
-  };
+  }, []);
 
   const getTransitionVariant = useCallback((fromPathname: string, toPathname: string) => {
     const normalize = (pathname: string) => {
@@ -973,11 +1005,9 @@ export function MainLayout() {
   return (
     <div
       className={`app-shell ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''} ${
-        isPluginResourcePage ? 'plugin-resource-shell' : ''
+        arrivingFromLogin ? 'app-shell--arriving' : ''
       }`}
     >
-      <div className="top-gradient-blur" aria-hidden="true" />
-
       <header className="main-header" ref={headerRef}>
         <button
           type="button"
@@ -1156,7 +1186,6 @@ export function MainLayout() {
               {showSidebarLabels && (
                 <span className="sidebar-brand-text">
                   <span className="sidebar-brand-title">{abbrBrandName}</span>
-                  <span className="sidebar-brand-subtitle">{t('sidebar.subtitle')}</span>
                 </span>
               )}
             </div>
@@ -1202,12 +1231,14 @@ export function MainLayout() {
               isPluginResourcePage ? ' main-content-plugin-resource' : ''
             }`}
           >
-            <PageTransition
-              render={(location) => <MainRoutes location={location} />}
-              getRouteOrder={getRouteOrder}
-              getTransitionVariant={getTransitionVariant}
-              scrollContainerRef={contentRef}
-            />
+            <PluginProviderLogos.Provider value={currentPluginData?.logos ?? EMPTY_PROVIDER_LOGOS}>
+              <PageTransition
+                render={renderMainRoutes}
+                getRouteOrder={getRouteOrder}
+                getTransitionVariant={getTransitionVariant}
+                scrollContainerRef={contentRef}
+              />
+            </PluginProviderLogos.Provider>
           </main>
         </div>
       </div>

@@ -38,29 +38,49 @@ export const parseExcludedRulesText = (text: string): string[] =>
 
 export const formatExcludedRulesText = (rules: readonly string[]): string => rules.join('\n');
 
-export function matchesExcludedRule(rule: string, modelId: string): boolean {
-  const normalizedRule = ruleKey(rule);
-  const normalizedModel = ruleKey(modelId);
-  if (!normalizedRule || !normalizedModel) return false;
-  if (!isWildcardRule(normalizedRule)) return normalizedRule === normalizedModel;
+export interface RuleEditorDraft {
+  text: string;
+  baseRules: readonly string[];
+  baseCandidates: readonly string[];
+  published: readonly string[];
+}
+
+/** Keep raw input across our own updates, but never overwrite an external reset. */
+export function currentRuleEditorDraft(draft: RuleEditorDraft | null, rules: readonly string[]) {
+  return draft &&
+    draft.published.length === rules.length &&
+    draft.published.every((rule, i) => rule === rules[i])
+    ? draft
+    : null;
+}
+
+const MAX_WILDCARD_REGEX_CACHE = 512;
+const wildcardRegexCache = new Map<string, RegExp>();
+
+const getWildcardRegex = (normalizedRule: string): RegExp => {
+  const cached = wildcardRegexCache.get(normalizedRule);
+  if (cached) return cached;
 
   // 按 `*` 切开，逐段转义正则元字符，再用 `.*` 接回——只有 `*` 是通配符。
   const escaped = normalizedRule
     .split('*')
     .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('.*');
-  return new RegExp(`^${escaped}$`, 'i').test(normalizedModel);
-}
+  const regex = new RegExp(`^${escaped}$`, 'i');
+  if (wildcardRegexCache.size >= MAX_WILDCARD_REGEX_CACHE) {
+    wildcardRegexCache.clear();
+  }
+  wildcardRegexCache.set(normalizedRule, regex);
+  return regex;
+};
 
-/** 该模型是否被某条**通配符**规则命中（精确规则不算）。 */
-export const isMatchedByWildcardRule = (rules: Iterable<string>, modelId: string): boolean =>
-  Array.from(rules).some((rule) => isWildcardRule(rule) && matchesExcludedRule(rule, modelId));
+export function matchesExcludedRule(rule: string, modelId: string): boolean {
+  const normalizedRule = ruleKey(rule);
+  const normalizedModel = ruleKey(modelId);
+  if (!normalizedRule || !normalizedModel) return false;
+  if (!isWildcardRule(normalizedRule)) return normalizedRule === normalizedModel;
 
-/** 规则列表里是否存在与 candidate 字面相等（忽略大小写）的一条。不做通配符展开。 */
-export function hasExcludedRule(rules: Iterable<string>, candidate: string): boolean {
-  const candidateKey = ruleKey(candidate);
-  if (!candidateKey) return false;
-  return Array.from(rules).some((rule) => ruleKey(rule) === candidateKey);
+  return getWildcardRegex(normalizedRule).test(normalizedModel);
 }
 
 /**
@@ -187,11 +207,31 @@ export interface RuleMatchSummary {
 export const matchedModelsByRule = (
   rules: readonly string[],
   candidateIds: readonly string[]
-): RuleMatchSummary[] =>
-  rules.map((rule) => {
-    const matched = candidateIds.filter((id) => matchesExcludedRule(rule, id));
+): RuleMatchSummary[] => {
+  const normalizedCandidates = candidateIds.map((id) => ({ id, key: ruleKey(id) }));
+  return rules.map((rule) => {
+    const normalizedRule = ruleKey(rule);
+    if (!normalizedRule) {
+      return { rule, matched: [], matchCount: 0 };
+    }
+    const matched: string[] = [];
+    if (isWildcardRule(normalizedRule)) {
+      const regex = getWildcardRegex(normalizedRule);
+      for (const candidate of normalizedCandidates) {
+        if (candidate.key && regex.test(candidate.key)) {
+          matched.push(candidate.id);
+        }
+      }
+    } else {
+      for (const candidate of normalizedCandidates) {
+        if (candidate.key === normalizedRule) {
+          matched.push(candidate.id);
+        }
+      }
+    }
     return { rule, matched, matchCount: matched.length };
   });
+};
 
 export interface ExclusionStats {
   total: number;
@@ -211,9 +251,41 @@ export function summarizeExclusion(
   candidateIds: readonly string[]
 ): ExclusionStats {
   const total = candidateIds.length;
-  const excluded = candidateIds.reduce(
-    (count, id) => (isModelExcluded(rules, id) ? count + 1 : count),
-    0
-  );
+  if (total === 0 || rules.length === 0) {
+    return { total, excluded: 0, available: total };
+  }
+
+  const exactSet = new Set<string>();
+  const wildcardRegexes: RegExp[] = [];
+  for (const rule of rules) {
+    const normalizedRule = ruleKey(rule);
+    if (!normalizedRule) continue;
+    if (isWildcardRule(normalizedRule)) {
+      wildcardRegexes.push(getWildcardRegex(normalizedRule));
+    } else {
+      exactSet.add(normalizedRule);
+    }
+  }
+
+  if (exactSet.size === 0 && wildcardRegexes.length === 0) {
+    return { total, excluded: 0, available: total };
+  }
+
+  let excluded = 0;
+  for (const id of candidateIds) {
+    const key = ruleKey(id);
+    if (!key) continue;
+    if (exactSet.has(key)) {
+      excluded += 1;
+      continue;
+    }
+    for (let i = 0; i < wildcardRegexes.length; i += 1) {
+      if (wildcardRegexes[i].test(key)) {
+        excluded += 1;
+        break;
+      }
+    }
+  }
+
   return { total, excluded, available: total - excluded };
 }
