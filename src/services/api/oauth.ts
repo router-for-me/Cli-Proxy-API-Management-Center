@@ -7,6 +7,7 @@ import {
   isManagementOAuthProviderKey,
   normalizeManagementOAuthProviderKey,
 } from '@/utils/providerKeys';
+import { ANTIGRAVITY_ENTERPRISE_AUTH_MODE } from '@/utils/quota/constants';
 
 export type BuiltInOAuthProvider =
   | 'codex'
@@ -60,6 +61,11 @@ export interface OAuthStartOptions {
    * only in a POST body; blank values keep the original GET request.
    */
   proxyUrl?: string;
+  /**
+   * Antigravity only: sign in as a Google enterprise subscription licensed on this Google Cloud
+   * project. The backend then skips consumer onboarding and verifies the licence instead.
+   */
+  antigravityEnterpriseProject?: string;
 }
 
 export interface SiwcBindResponse {
@@ -81,11 +87,20 @@ export const oauthApi = {
       params.is_webui = true;
     }
     const proxyUrl = options.proxyUrl?.trim();
-    if (proxyUrl) {
+    const enterpriseProject =
+      providerKey === 'antigravity' ? options.antigravityEnterpriseProject?.trim() : undefined;
+    if (proxyUrl || enterpriseProject) {
       // The backend rejects proxy_url in the query string, so everything moves to the body.
+      // Enterprise options travel the same way to keep the project out of the URL.
       return apiClient.post<OAuthStartResponse>(
         '/oauth/auth-url',
-        { ...params, proxy_url: proxyUrl },
+        {
+          ...params,
+          ...(enterpriseProject
+            ? { auth_mode: ANTIGRAVITY_ENTERPRISE_AUTH_MODE, project_id: enterpriseProject }
+            : {}),
+          ...(proxyUrl ? { proxy_url: proxyUrl } : {}),
+        },
         signal ? { signal } : undefined
       );
     }
