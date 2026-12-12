@@ -194,6 +194,7 @@ export function buildForecastPools(
               candidate.droppedAt === null
           ),
         sessionShare: account.routing?.sessionShare ?? null,
+        subscriptionEndsAt: account.routing?.subscriptionEndsAt ?? null,
       });
     });
 

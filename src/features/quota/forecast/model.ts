@@ -36,6 +36,8 @@ export type ForecastAccountInput = {
   sessionLimited?: boolean;
   /** Weekly % one full 5-hour window allows (backend routing report), when measured. */
   sessionShare?: number | null;
+  /** Cancelled subscription end instant (epoch ms), when set. */
+  subscriptionEndsAt?: number | null;
 };
 
 export type FutureUsage = 'none' | 'half' | 'same' | 'more' | 'double';
@@ -353,6 +355,8 @@ type SimAccount = {
   share: number;
   nextReset: number | null;
   periodMs: number | null;
+  endsAt: number | null;
+  deadlineCap: number | null;
   sessionLimited: boolean;
   sessionShare: number | null;
   points: SeriesPoint[];
@@ -417,8 +421,14 @@ function allocateByDeadline(
   rate: number,
   ownRate: Map<SimAccount, number>
 ) {
+  const effectiveResetOf = (account: SimAccount): number | null => {
+    if (account.nextReset !== null && account.deadlineCap !== null) {
+      return Math.min(account.nextReset, account.deadlineCap);
+    }
+    return account.deadlineCap ?? account.nextReset;
+  };
   const deadlineOf = (account: SimAccount) => {
-    const reset = account.nextReset as number;
+    const reset = effectiveResetOf(account) as number;
     if (!account.sessionLimited || !account.sessionShare) return reset;
     const drain = rate / account.weight;
     const extra =
@@ -426,7 +436,7 @@ function allocateByDeadline(
     return reset - Math.max(0, extra) * HOUR_MS;
   };
   let left = rate;
-  let queue = accounts.filter((account) => account.nextReset !== null);
+  let queue = accounts.filter((account) => effectiveResetOf(account) !== null);
   const capOf = (account: SimAccount) =>
     account.sessionLimited && account.sessionShare
       ? (account.sessionShare / SESSION_WINDOW_HOURS) * account.weight
@@ -445,7 +455,7 @@ function allocateByDeadline(
   }
   if (left > EPSILON) {
     splitByShare(
-      accounts.filter((account) => account.nextReset === null),
+      accounts.filter((account) => effectiveResetOf(account) === null),
       left,
       ownRate
     );
@@ -473,23 +483,43 @@ export function projectPool(
     periodMs: number | null;
     sessionLimited?: boolean;
     sessionShare?: number | null;
+    subscriptionEndsAt?: number | null;
   }[],
   poolRate: number,
   start: number,
   end: number,
   routed = false
 ): Projection {
-  const sim: SimAccount[] = accounts.map((account) => ({
-    key: account.key,
-    weight: account.weight,
-    remaining: clampPercent(account.remaining),
-    share: Math.max(0, account.burnRate ?? 0) * account.weight,
-    nextReset: account.nextReset !== null && account.nextReset > start ? account.nextReset : null,
-    periodMs: account.periodMs,
-    sessionLimited: account.sessionLimited === true,
-    sessionShare: account.sessionShare && account.sessionShare > 0 ? account.sessionShare : null,
-    points: [{ t: start, v: clampPercent(account.remaining) }],
-  }));
+  const sim: SimAccount[] = accounts.map((account) => {
+    const deadlineCap =
+      account.subscriptionEndsAt && account.subscriptionEndsAt > 0
+        ? account.subscriptionEndsAt
+        : null;
+    const alreadyExpired = deadlineCap !== null && deadlineCap <= start;
+    const endsAt = deadlineCap !== null && deadlineCap > start ? deadlineCap : null;
+    const nextReset =
+      !alreadyExpired &&
+      account.nextReset !== null &&
+      account.nextReset > start &&
+      (endsAt === null || account.nextReset < endsAt)
+        ? account.nextReset
+        : null;
+    const weight = alreadyExpired ? 0 : account.weight;
+    const remaining = alreadyExpired ? 0 : clampPercent(account.remaining);
+    return {
+      key: account.key,
+      weight,
+      remaining,
+      share: alreadyExpired ? 0 : Math.max(0, account.burnRate ?? 0) * weight,
+      nextReset,
+      periodMs: account.periodMs,
+      endsAt,
+      deadlineCap: alreadyExpired ? null : deadlineCap,
+      sessionLimited: account.sessionLimited === true,
+      sessionShare: account.sessionShare && account.sessionShare > 0 ? account.sessionShare : null,
+      points: [{ t: start, v: remaining }],
+    };
+  });
   const poolValue = () => sim.reduce((sum, account) => sum + account.weight * account.remaining, 0);
   const pool: SeriesPoint[] = [{ t: start, v: poolValue() }];
   const resets: ProjectedReset[] = [];
@@ -497,14 +527,14 @@ export function projectPool(
   let firstEmpty: { key: string; t: number } | null = null;
   let poolEmptyAt: number | null = null;
 
-  const already = sim.find((account) => account.remaining <= EPSILON);
+  const already = sim.find((account) => account.weight > 0 && account.remaining <= EPSILON);
   if (already) firstEmpty = { key: already.key, t: start };
 
   const rate = Math.max(0, poolRate);
   let t = start;
   for (let guard = 0; guard < 5000 && t < end; guard += 1) {
     // Split the pool rate across accounts with quota left.
-    const nonEmpty = sim.filter((account) => account.remaining > EPSILON);
+    const nonEmpty = sim.filter((account) => account.weight > 0 && account.remaining > EPSILON);
     const ownRate = new Map<SimAccount, number>();
     if (rate > 0) {
       if (routed) allocateByDeadline(nonEmpty, rate, ownRate);
@@ -518,7 +548,12 @@ export function projectPool(
 
     // A window that has not started yet starts on first use.
     ownRate.forEach((own, account) => {
-      if (own > 0 && account.nextReset === null && account.periodMs) {
+      if (
+        own > 0 &&
+        account.nextReset === null &&
+        account.periodMs &&
+        (account.endsAt === null || t + account.periodMs < account.endsAt)
+      ) {
         account.nextReset = t + account.periodMs;
       }
     });
@@ -527,6 +562,7 @@ export function projectPool(
     let next = routed ? Math.min(end, t + HOUR_MS) : end;
     sim.forEach((account) => {
       if (account.nextReset !== null && account.nextReset < next) next = account.nextReset;
+      if (account.endsAt !== null && account.endsAt < next) next = account.endsAt;
     });
     ownRate.forEach((own, account) => {
       if (own <= 0) return;
@@ -547,13 +583,31 @@ export function projectPool(
     drain.push({ t, v: flowing });
 
     if (!firstEmpty) {
-      const emptied = sim.find((account) => account.remaining <= EPSILON);
+      const emptied = sim.find((account) => account.weight > 0 && account.remaining <= EPSILON);
       if (emptied) firstEmpty = { key: emptied.key, t };
     }
     if (poolEmptyAt === null && flowing > 0 && poolValue() <= EPSILON) poolEmptyAt = t;
 
+    // Drop cancelled accounts whose billing period ends now.
+    const expired = sim.filter((account) => account.endsAt !== null && account.endsAt <= t + 1);
+    if (expired.length > 0) {
+      expired.forEach((account) => {
+        account.remaining = 0;
+        account.weight = 0;
+        account.share = 0;
+        account.nextReset = null;
+        account.endsAt = null;
+        account.deadlineCap = null;
+        account.points.push({ t, v: 0 });
+      });
+      pool.push({ t, v: poolValue() });
+      if (poolEmptyAt === null && poolValue() <= EPSILON) poolEmptyAt = t;
+    }
+
     // Apply resets due now.
-    const due = sim.filter((account) => account.nextReset !== null && account.nextReset <= t + 1);
+    const due = sim.filter(
+      (account) => account.weight > 0 && account.nextReset !== null && account.nextReset <= t + 1
+    );
     if (due.length > 0) {
       let amount = 0;
       due.forEach((account) => {
@@ -562,7 +616,8 @@ export function projectPool(
         if (account.periodMs) {
           let following = (account.nextReset as number) + account.periodMs;
           while (following <= t) following += account.periodMs;
-          account.nextReset = following;
+          account.nextReset =
+            account.endsAt !== null && following >= account.endsAt ? null : following;
         } else {
           account.nextReset = null;
         }
@@ -645,8 +700,16 @@ export function buildPoolForecast(
     return { input, pooled, remaining, burnRate, nextReset };
   });
 
-  const capacity = accounts.reduce((sum, input) => sum + input.weight * 100, 0);
-  const remaining = prepared.reduce((sum, item) => sum + item.input.weight * item.remaining, 0);
+  const isExpired = (input: ForecastAccountInput) =>
+    input.subscriptionEndsAt != null &&
+    input.subscriptionEndsAt > 0 &&
+    input.subscriptionEndsAt <= now;
+  const activeAccounts = accounts.filter((input) => !isExpired(input));
+  const capacity = activeAccounts.reduce((sum, input) => sum + input.weight * 100, 0);
+  const remaining = prepared.reduce(
+    (sum, item) => (isExpired(item.input) ? sum : sum + item.input.weight * item.remaining),
+    0
+  );
   const rated = prepared.filter((item) => item.burnRate !== null);
   const burnRate =
     rated.length > 0
@@ -672,6 +735,7 @@ export function buildPoolForecast(
       periodMs: item.input.periodMs,
       sessionLimited: item.input.sessionLimited,
       sessionShare: item.input.sessionShare ?? null,
+      subscriptionEndsAt: item.input.subscriptionEndsAt ?? null,
     })),
     (burnRate ?? 0) * FUTURE_USAGE_MULTIPLIERS[futureUsage],
     now,
@@ -703,7 +767,7 @@ export function buildPoolForecast(
       key: item.input.key,
       name: item.input.name,
       weight: item.input.weight,
-      remaining: item.remaining,
+      remaining: isExpired(item.input) ? 0 : item.remaining,
       burnRate: item.burnRate,
       // Scaled to the current plan, so `weight × recorded` is the account's pool share.
       recorded:

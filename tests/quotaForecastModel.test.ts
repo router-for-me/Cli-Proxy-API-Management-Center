@@ -295,6 +295,94 @@ describe('projection', () => {
       expect(hoursToSpend(50, 2, 28)).toBeCloseTo(25);
       expect(hoursToSpend(100, 10, 28)).toBeCloseTo(16.6);
     });
+
+    test('drains a cancelled account before subscriptionEndsAt and drops any remainder on expiry', () => {
+      const projection = projectPool(
+        [
+          {
+            key: 'expiring',
+            weight: 1,
+            ...sim(144, 50, 1),
+            subscriptionEndsAt: T0 + 10 * H,
+          },
+          { key: 'active', weight: 1, ...sim(72, 100, 1) },
+        ],
+        4,
+        T0,
+        T0 + 200 * H,
+        true
+      );
+      // Routed burn drains expiring first (4%/h * 10h = 40% burned -> 10% left right before expiry).
+      expect(at(projection, 'expiring', 5)).toBeCloseTo(30);
+      expect(at(projection, 'active', 5)).toBeCloseTo(100);
+      // At t = 10h, expiring drops to 0 and never resets at t = 144h.
+      expect(at(projection, 'expiring', 11)).toBe(0);
+      expect(at(projection, 'expiring', 150)).toBe(0);
+      expect(projection.resets.every((reset) => !reset.keys.includes('expiring'))).toBe(true);
+      // Expiring is not quota depletion, so firstEmpty waits until active actually drains (10h + 100/4 = 35h).
+      expect(projection.firstEmpty).toEqual({ key: 'active', t: T0 + 35 * H });
+
+      // Single account expiring with zero burn: poolEmptyAt hits at expiry, firstEmpty stays null.
+      const sole = projectPool(
+        [{ key: 'sole', weight: 1, ...sim(144, 50, 0), subscriptionEndsAt: T0 + 11 * H }],
+        0,
+        T0,
+        T0 + 24 * H,
+        true
+      );
+      expect(sole.poolEmptyAt).toBe(T0 + 11 * H);
+      expect(sole.firstEmpty).toBeNull();
+    });
+
+    test('excludes already-expired subscriptions from resets, capacity, and current remaining while keeping recorded history', () => {
+      const projection = projectPool(
+        [{ key: 'expired', weight: 1, ...sim(4, 60, 0), subscriptionEndsAt: T0 }],
+        0,
+        T0,
+        T0 + 24 * H,
+        true
+      );
+      expect(at(projection, 'expired', 0)).toBe(0);
+      expect(at(projection, 'expired', 6)).toBe(0);
+      expect(projection.resets).toEqual([]);
+      expect(projection.firstEmpty).toBeNull();
+
+      const now = T0 + 3 * H;
+      const forecast = buildPoolForecast(
+        [
+          {
+            key: 'expired',
+            name: 'expired',
+            weight: 1,
+            periodMs: 7 * 24 * H,
+            samples: [point(0, 20, 10), point(3, 40, 10)],
+            subscriptionEndsAt: now,
+          },
+          {
+            key: 'active',
+            name: 'active',
+            weight: 1,
+            periodMs: 7 * 24 * H,
+            samples: [point(0, 10, 50), point(3, 10, 50)],
+          },
+        ],
+        {
+          now,
+          from: T0,
+          to: T0 + 24 * H,
+          burnWindowHours: 3,
+          futureUsage: 'none',
+          horizon: now + 24 * H,
+          weeklyResetRouting: true,
+        }
+      );
+      expect(forecast.capacity).toBe(100);
+      expect(forecast.remaining).toBeCloseTo(90);
+      expect(forecast.recorded.length).toBeGreaterThan(0);
+      expect(forecast.projectedResets).toEqual([]);
+      expect(forecast.accounts.find((a) => a.key === 'expired')?.remaining).toBe(0);
+      expect(forecast.accounts.find((a) => a.key === 'expired')?.recorded.length).toBeGreaterThan(0);
+    });
   });
 
   test('starts an unstarted window on first use', () => {
@@ -470,6 +558,7 @@ describe('quota history routing report', () => {
             session_limited: true,
             session_share: 28.2,
             drain: 3.87,
+            subscription_ends_at: 1800000500000,
           },
         },
         { auth_id: 'b', provider: 'claude', windows: [], routing: { session_limited: false } },
@@ -477,8 +566,20 @@ describe('quota history routing report', () => {
       ],
     });
     expect(history.accounts.map((account) => account.routing)).toEqual([
-      { deadline: 1800000000000, sessionLimited: true, sessionShare: 28.2, drain: 3.87 },
-      { deadline: null, sessionLimited: false, sessionShare: null, drain: null },
+      {
+        deadline: 1800000000000,
+        sessionLimited: true,
+        sessionShare: 28.2,
+        drain: 3.87,
+        subscriptionEndsAt: 1800000500000,
+      },
+      {
+        deadline: null,
+        sessionLimited: false,
+        sessionShare: null,
+        drain: null,
+        subscriptionEndsAt: null,
+      },
       null,
     ]);
   });

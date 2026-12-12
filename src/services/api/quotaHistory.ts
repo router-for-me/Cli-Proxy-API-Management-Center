@@ -44,6 +44,8 @@ export type QuotaHistoryRouting = {
   sessionShare: number | null;
   /** Weekly %/h the pool's daily traffic would spend if it all went here, when measured. */
   drain: number | null;
+  /** Exclusive end instant (epoch ms) of a cancelled subscription's final billing period, when set. */
+  subscriptionEndsAt: number | null;
 };
 
 export type QuotaHistoryAccount = {
@@ -118,6 +120,7 @@ const normalizeRouting = (raw: unknown): QuotaHistoryRouting | null => {
     sessionLimited: raw.session_limited === true,
     sessionShare: positiveOrNull(raw.session_share),
     drain: positiveOrNull(raw.drain),
+    subscriptionEndsAt: positiveOrNull(raw.subscription_ends_at),
   };
 };
 
