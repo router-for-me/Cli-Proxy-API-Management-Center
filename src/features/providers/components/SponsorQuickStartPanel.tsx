@@ -25,7 +25,7 @@ export function SponsorQuickStartPanel({
   mutationDisabled = false,
 }: SponsorQuickStartPanelProps) {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const formId = useId();
   const titleId = useId();
   const [submitting, setSubmitting] = useState(false);

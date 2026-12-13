@@ -11,7 +11,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type SyntheticEvent,
 } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, type Location } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/Button';
 import { PageTransition } from '@/components/common/PageTransition';
@@ -313,9 +313,11 @@ const THEME_CARDS: Array<{
   },
 ];
 
+const renderMainRoutes = (location: Location) => <MainRoutes location={location} />;
+
 export function MainLayout() {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const location = useLocation();
 
   const logout = useAuthStore((state) => state.logout);
@@ -725,12 +727,17 @@ export function MainLayout() {
   ];
   const navItems = navGroups.flatMap((group) => flattenNavItems(group.items));
   const navOrder = navItems.map((item) => item.path);
-  const getRouteOrder = (pathname: string) => {
+  const navOrderRef = useRef(navOrder);
+  useLayoutEffect(() => {
+    navOrderRef.current = navOrder;
+  });
+  const getRouteOrder = useCallback((pathname: string) => {
+    const order = navOrderRef.current;
     const trimmedPath =
       pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
     const normalizedPath = trimmedPath === '/dashboard' ? '/' : trimmedPath;
 
-    const authFilesIndex = navOrder.indexOf('/auth-files');
+    const authFilesIndex = order.indexOf('/auth-files');
     if (authFilesIndex !== -1) {
       if (normalizedPath === '/auth-files') return authFilesIndex;
       if (normalizedPath.startsWith('/auth-files/')) {
@@ -740,13 +747,13 @@ export function MainLayout() {
       }
     }
 
-    const exactIndex = navOrder.indexOf(normalizedPath);
+    const exactIndex = order.indexOf(normalizedPath);
     if (exactIndex !== -1) return exactIndex;
-    const nestedIndex = navOrder.findIndex(
+    const nestedIndex = order.findIndex(
       (path) => path !== '/' && normalizedPath.startsWith(`${path}/`)
     );
     return nestedIndex === -1 ? null : nestedIndex;
-  };
+  }, []);
 
   const getTransitionVariant = useCallback((fromPathname: string, toPathname: string) => {
     const normalize = (pathname: string) => {
@@ -1226,7 +1233,7 @@ export function MainLayout() {
           >
             <PluginProviderLogos.Provider value={currentPluginData?.logos ?? EMPTY_PROVIDER_LOGOS}>
               <PageTransition
-                render={(location) => <MainRoutes location={location} />}
+                render={renderMainRoutes}
                 getRouteOrder={getRouteOrder}
                 getTransitionVariant={getTransitionVariant}
                 scrollContainerRef={contentRef}

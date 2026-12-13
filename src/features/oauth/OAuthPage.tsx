@@ -141,6 +141,11 @@ export function OAuthPage() {
 
   const viewAuthFiles = () => navigate('/auth-files');
 
+  const configureProvider = (fieldId: string) => {
+    closeDialog();
+    void navigate(`/config?field=${encodeURIComponent(fieldId)}`);
+  };
+
   const dialogCard =
     dialog?.kind === 'oauth' ? providerCards.find((card) => card.id === dialog.id) : undefined;
   const providerCount = providerCards.length;
@@ -249,6 +254,7 @@ export function OAuthPage() {
           onCallbackChange={(value) => flows.setCallbackInput(dialogCard.id, value)}
           onCallbackSubmit={() => void flows.submitCallback(dialogCard.id)}
           onViewAuthFiles={viewAuthFiles}
+          onConfigure={configureProvider}
           onClose={closeDialog}
         />
       )}

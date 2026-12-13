@@ -10,6 +10,7 @@ import {
   ICE_PATH,
   goDurationSeconds,
 } from '@/features/config/visualConfigAdditions';
+import { normalizeConfigResponse } from '@/services/api/transformers';
 import { ConfigDraftConflictError } from '../src/services/api/configPatch';
 import { runVisualConfig } from './helpers/visualConfig';
 
@@ -39,6 +40,28 @@ api-keys: {codex: [{future: untouched}]}
 `;
 
 describe('visual config additions', () => {
+  test('Google(SIWG) directs login to the first missing setting until all three are saved', () => {
+    const yaml = 'oauth: {providers: {antigravity: {enabled: true}}}';
+    const firstMissing = (source: string) =>
+      normalizeConfigResponse(parseDocument(source).toJS()).googleUltraMissingField;
+    expect(firstMissing(yaml)).toBe('googleUltraClientId');
+    const partial = runVisualConfig(yaml, [
+      { googleUltraClientId: 'fixture-id' },
+    ]).applyVisualChangesToYaml(yaml);
+    expect(firstMissing(partial)).toBe('googleUltraClientSecret');
+    const complete = runVisualConfig(partial, [
+      {
+        googleUltraClientSecret: 'fixture-only',
+        googleUltraClientVersion: 'app/1',
+      },
+    ]).applyVisualChangesToYaml(partial);
+    expect(firstMissing(complete)).toBeUndefined();
+    const numeric = normalizeConfigResponse(parseDocument(complete.replace('app/1', '123')).toJS());
+    expect(numeric.googleUltraMissingField).toBeUndefined();
+    expect(numeric.googleUltraClientVersion).toBe('123');
+    expect(firstMissing(complete.replace('app/1', '"   "'))).toBe('googleUltraClientVersion');
+  });
+
   for (const { key, path, kind } of ADDITION_FIELDS) {
     test(`${key}: reads/writes exact v8 path and preserves unknown fields`, () => {
       const doc = parseDocument(

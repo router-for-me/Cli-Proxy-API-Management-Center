@@ -21,7 +21,7 @@ export function CopyButton({
   showLabel?: boolean;
 }) {
   const { t } = useTranslation();
-  const { showNotification } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
   const [copied, setCopied] = useState(false);
   const timerRef = useRef<number | null>(null);
 

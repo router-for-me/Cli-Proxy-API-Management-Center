@@ -1,8 +1,12 @@
 import { HTTP_METHODS, type HttpMethod, type LogLevel, type ParsedLogLine } from './logTypes';
 
 const HTTP_METHOD_REGEX = new RegExp(`\\b(${HTTP_METHODS.join('|')})\\b`);
+const HTTP_REQUEST_PREFIX_REGEX = new RegExp(
+  `^(?:${HTTP_METHODS.join('|')})\\s+(?:"[^"]*"|/\\S+)`
+);
 
 const LOG_TIMESTAMP_REGEX = /^\[?(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)\]?/;
+const LOG_REQUEST_ID_PREFIX_REGEX = /^\[([a-f0-9]{8}|--------)\]\s*/i;
 const LOG_LEVEL_REGEX =
   /^\[?(trace|debug|info|warn|warning|error|fatal|panic)\s*\]?(?=\s|\[|$)\s*/i;
 const LOG_SOURCE_REGEX = /^\[([^\]\s]+\.go:\d+)\]/;
@@ -12,6 +16,11 @@ const LOG_IPV4_REGEX = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
 const LOG_IPV6_REGEX = /(?<![\w:])(?:[a-f0-9]{0,4}:){2,7}[a-f0-9]{0,4}(?![\w:])/i;
 const LOG_REQUEST_ID_REGEX = /^([a-f0-9]{8}|--------)$/i;
 const LOG_NAMED_REQUEST_ID_REGEX = /\brequest[_-]?id=([A-Za-z0-9][A-Za-z0-9._:-]{0,127})\b/i;
+const LOG_NAMED_REQUEST_ID_ONLY_REGEX = /^request[_-]?id=\S+$/i;
+const LOG_DASH_ONLY_REGEX = /^-+$/;
+const LOG_STATUS_SEGMENT_REGEX = /^(\d{3})$/;
+const LOG_TIMESTAMP_SECONDS_REGEX = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/;
+const LOG_PATH_AFTER_METHOD_REGEX = /^"([^"]*)"|^(\/\S*)/;
 const LOG_TIME_OF_DAY_REGEX = /^\d{1,2}:\d{2}:\d{2}(?:\.\d{1,3})?$/;
 const GIN_TIMESTAMP_SEGMENT_REGEX =
   /^\[GIN\]\s+(\d{4})\/(\d{2})\/(\d{2})\s*-\s*(\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?)\s*$/;
@@ -55,7 +64,7 @@ const extractIp = (text: string): string | undefined => {
 
 const normalizeTimestampToSeconds = (value: string): string => {
   const trimmed = value.trim();
-  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);
+  const match = trimmed.match(LOG_TIMESTAMP_SECONDS_REGEX);
   if (!match) return trimmed;
   return `${match[1]} ${match[2]}`;
 };
@@ -93,7 +102,7 @@ const extractNamedRequestId = (text: string): string | undefined => {
   const match = text.match(LOG_NAMED_REQUEST_ID_REGEX);
   if (!match) return undefined;
   const id = match[1];
-  if (/^-+$/.test(id)) return undefined;
+  if (LOG_DASH_ONLY_REGEX.test(id)) return undefined;
   return id;
 };
 
@@ -104,7 +113,7 @@ const extractHttpMethodAndPath = (text: string): { method?: HttpMethod; path?: s
   const method = match[1] as HttpMethod;
   const index = match.index ?? 0;
   const after = text.slice(index + match[0].length).trim();
-  const pathMatch = after.match(/^"([^"]*)"|^(\/\S*)/);
+  const pathMatch = after.match(LOG_PATH_AFTER_METHOD_REGEX);
   const path = pathMatch ? (pathMatch[1] ?? pathMatch[2]) : undefined;
   return { method, path };
 };
@@ -136,10 +145,10 @@ export const parseLogLine = (raw: string): ParsedLogLine => {
   }
 
   let requestId: string | undefined;
-  const requestIdMatch = remaining.match(/^\[([a-f0-9]{8}|--------)\]\s*/i);
+  const requestIdMatch = remaining.match(LOG_REQUEST_ID_PREFIX_REGEX);
   if (requestIdMatch) {
     const id = requestIdMatch[1];
-    if (!/^-+$/.test(id)) {
+    if (!LOG_DASH_ONLY_REGEX.test(id)) {
       requestId = id;
     }
     remaining = remaining.slice(requestIdMatch[0].length).trim();
@@ -168,114 +177,121 @@ export const parseLogLine = (raw: string): ParsedLogLine => {
 
   if (remaining.includes('|')) {
     const segments = splitLogSegments(remaining);
-    const consumed = new Set<number>();
+    const consumed = new Uint8Array(segments.length);
+    let foundGin = false;
+    let foundRequestId = false;
+    let foundStatus = false;
+    let foundLatency = false;
+    let foundIp = false;
+    let foundMethod = false;
+    let foundSource = false;
 
-    const ginIndex = segments.findIndex((segment) => GIN_TIMESTAMP_SEGMENT_REGEX.test(segment));
-    if (ginIndex >= 0) {
-      const match = segments[ginIndex].match(GIN_TIMESTAMP_SEGMENT_REGEX);
-      if (match) {
-        const ginTimestamp = `${match[1]}-${match[2]}-${match[3]} ${match[4]}`;
-        const normalizedGin = normalizeTimestampToSeconds(ginTimestamp);
-        const normalizedParsed = timestamp ? normalizeTimestampToSeconds(timestamp) : undefined;
+    for (let index = 0; index < segments.length; index += 1) {
+      let segment = segments[index];
 
-        if (!timestamp) {
-          timestamp = ginTimestamp;
-          consumed.add(ginIndex);
-        } else if (normalizedParsed === normalizedGin) {
-          consumed.add(ginIndex);
-        }
-      }
-    }
-
-    // request id
-    const requestIdIndex = segments.findIndex(
-      (segment) => LOG_REQUEST_ID_REGEX.test(segment) || Boolean(extractNamedRequestId(segment))
-    );
-    if (requestIdIndex >= 0) {
-      const namedId = extractNamedRequestId(segments[requestIdIndex]);
-      if (namedId) {
-        requestId = namedId;
-        if (/^request[_-]?id=\S+$/i.test(segments[requestIdIndex])) {
-          consumed.add(requestIdIndex);
-        }
-      } else {
-        const match = segments[requestIdIndex].match(LOG_REQUEST_ID_REGEX);
+      if (!foundGin && segment.startsWith('[GIN]')) {
+        const match = segment.match(GIN_TIMESTAMP_SEGMENT_REGEX);
         if (match) {
-          const id = match[1];
-          if (!/^-+$/.test(id)) {
-            requestId = id;
+          foundGin = true;
+          const ginTimestamp = `${match[1]}-${match[2]}-${match[3]} ${match[4]}`;
+          const normalizedGin = normalizeTimestampToSeconds(ginTimestamp);
+          const normalizedParsed = timestamp ? normalizeTimestampToSeconds(timestamp) : undefined;
+
+          if (!timestamp) {
+            timestamp = ginTimestamp;
+            consumed[index] = 1;
+          } else if (normalizedParsed === normalizedGin) {
+            consumed[index] = 1;
           }
-          consumed.add(requestIdIndex);
+        }
+      }
+
+      if (!foundRequestId) {
+        const namedId = extractNamedRequestId(segment);
+        if (namedId) {
+          foundRequestId = true;
+          requestId = namedId;
+          if (LOG_NAMED_REQUEST_ID_ONLY_REGEX.test(segment)) {
+            consumed[index] = 1;
+          }
+        } else {
+          const match = segment.match(LOG_REQUEST_ID_REGEX);
+          if (match) {
+            foundRequestId = true;
+            const id = match[1];
+            if (!LOG_DASH_ONLY_REGEX.test(id)) {
+              requestId = id;
+            }
+            consumed[index] = 1;
+          }
+        }
+      }
+
+      if (!foundStatus && segment.length === 3) {
+        const match = segment.match(LOG_STATUS_SEGMENT_REGEX);
+        if (match) {
+          foundStatus = true;
+          const code = Number.parseInt(match[1], 10);
+          if (code >= 100 && code <= 599) {
+            statusCode = code;
+            consumed[index] = 1;
+          }
+        }
+      }
+
+      if (!foundLatency) {
+        const extracted = extractLatency(segment);
+        if (extracted) {
+          foundLatency = true;
+          latency = extracted;
+          if (segment.replace(/\s+/g, '') === extracted) {
+            consumed[index] = 1;
+          }
+        }
+      }
+
+      if (!foundIp) {
+        const extracted = extractIp(segment);
+        if (extracted) {
+          foundIp = true;
+          ip = extracted;
+          if (segment === extracted) consumed[index] = 1;
+        }
+      }
+
+      if (!foundMethod) {
+        const parsed = extractHttpMethodAndPath(segment);
+        if (parsed.method) {
+          foundMethod = true;
+          method = parsed.method;
+          path = parsed.path;
+          // Only remove the recognized request prefix; keep annotations and other text.
+          const requestPrefix = segment.match(HTTP_REQUEST_PREFIX_REGEX);
+          if (requestPrefix && path) {
+            segment = segment.slice(requestPrefix[0].length).trim();
+            segments[index] = segment;
+            if (!segment) consumed[index] = 1;
+          }
+        }
+      }
+
+      if (!foundSource && segment.startsWith('[')) {
+        const match = segment.match(LOG_SOURCE_REGEX);
+        if (match) {
+          foundSource = true;
+          source = match[1];
+          segment = segment.slice(match[0].length).trim();
+          segments[index] = segment;
+          if (!segment) consumed[index] = 1;
         }
       }
     }
 
-    // status code
-    const statusIndex = segments.findIndex((segment) => /^\d{3}$/.test(segment));
-    if (statusIndex >= 0) {
-      const match = segments[statusIndex].match(/^(\d{3})$/);
-      if (match) {
-        const code = Number.parseInt(match[1], 10);
-        if (code >= 100 && code <= 599) {
-          statusCode = code;
-          consumed.add(statusIndex);
-        }
-      }
+    const remainingSegments: string[] = [];
+    for (let index = 0; index < segments.length; index += 1) {
+      if (!consumed[index]) remainingSegments.push(segments[index]);
     }
-
-    // latency
-    const latencyIndex = segments.findIndex((segment) => LOG_LATENCY_REGEX.test(segment));
-    if (latencyIndex >= 0) {
-      const extracted = extractLatency(segments[latencyIndex]);
-      if (extracted) {
-        latency = extracted;
-        if (segments[latencyIndex].replace(/\s+/g, '') === extracted) {
-          consumed.add(latencyIndex);
-        }
-      }
-    }
-
-    // ip
-    const ipIndex = segments.findIndex((segment) => Boolean(extractIp(segment)));
-    if (ipIndex >= 0) {
-      const extracted = extractIp(segments[ipIndex]);
-      if (extracted) {
-        ip = extracted;
-        if (segments[ipIndex] === extracted) consumed.add(ipIndex);
-      }
-    }
-
-    // method + path
-    const methodIndex = segments.findIndex((segment) => {
-      const { method: parsedMethod } = extractHttpMethodAndPath(segment);
-      return Boolean(parsedMethod);
-    });
-    if (methodIndex >= 0) {
-      const parsed = extractHttpMethodAndPath(segments[methodIndex]);
-      method = parsed.method;
-      path = parsed.path;
-      // Only remove the recognized request prefix; keep annotations and other text.
-      const requestPrefix = segments[methodIndex].match(
-        new RegExp(`^(?:${HTTP_METHODS.join('|')})\\s+(?:"[^"]*"|/\\S+)`)
-      );
-      if (requestPrefix && path) {
-        segments[methodIndex] = segments[methodIndex].slice(requestPrefix[0].length).trim();
-        if (!segments[methodIndex]) consumed.add(methodIndex);
-      }
-    }
-
-    // source (e.g. [gin_logger.go:94])
-    const sourceIndex = segments.findIndex((segment) => LOG_SOURCE_REGEX.test(segment));
-    if (sourceIndex >= 0) {
-      const match = segments[sourceIndex].match(LOG_SOURCE_REGEX);
-      if (match) {
-        source = match[1];
-        segments[sourceIndex] = segments[sourceIndex].slice(match[0].length).trim();
-        if (!segments[sourceIndex]) consumed.add(sourceIndex);
-      }
-    }
-
-    message = segments.filter((_, index) => !consumed.has(index)).join(' | ');
+    message = remainingSegments.join(' | ');
   } else {
     statusCode = detectHttpStatusCode(remaining);
 

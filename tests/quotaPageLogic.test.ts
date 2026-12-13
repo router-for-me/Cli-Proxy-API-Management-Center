@@ -80,6 +80,7 @@ describe('buildTabCounts', () => {
       xai: 1,
       kimi: 1,
       devin: 0,
+      'google-ultra': 0,
       meta: 0,
       copilot: 0,
       plugin: 0,

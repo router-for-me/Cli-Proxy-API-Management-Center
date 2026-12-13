@@ -47,7 +47,8 @@ type LogStreamOptions = {
 /** Owns application-log requests and invalidates synchronously, including A→B→A switches. */
 export function useLogStream({ active, isFollowing, onFollow }: LogStreamOptions) {
   const { t } = useTranslation();
-  const { showNotification, showConfirmation } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const connectionStatus = useAuthStore((state) => state.connectionStatus);
   const apiBase = useAuthStore((state) => state.apiBase);
   const managementKey = useAuthStore((state) => state.managementKey);

@@ -1,8 +1,9 @@
-import { ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { memo, ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, type Location } from 'react-router-dom';
 import { animate } from 'motion/mini';
 import type { AnimationPlaybackControlsWithThen } from 'motion-dom';
 import {
+  PAGE_TRANSITION_LAYER_ANIMATING_CONTEXT_VALUES,
   PAGE_TRANSITION_LAYER_CONTEXT_VALUES,
   PageTransitionLayerContext,
   type LayerStatus,
@@ -70,7 +71,7 @@ type TransitionDirection = 'forward' | 'backward';
 
 type TransitionVariant = 'vertical' | 'ios';
 
-export function PageTransition({
+export const PageTransition = memo(function PageTransition({
   render,
   getRouteOrder,
   getTransitionVariant,
@@ -442,10 +443,11 @@ export function PageTransition({
               }
             >
               <PageTransitionLayerContext.Provider
-                value={{
-                  ...PAGE_TRANSITION_LAYER_CONTEXT_VALUES[layer.status],
-                  isAnimating,
-                }}
+                value={
+                  isAnimating
+                    ? PAGE_TRANSITION_LAYER_ANIMATING_CONTEXT_VALUES[layer.status]
+                    : PAGE_TRANSITION_LAYER_CONTEXT_VALUES[layer.status]
+                }
               >
                 {render(layer.location)}
               </PageTransitionLayerContext.Provider>
@@ -455,4 +457,4 @@ export function PageTransition({
       })()}
     </div>
   );
-}
+});

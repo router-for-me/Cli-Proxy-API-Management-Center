@@ -73,6 +73,19 @@ const ok = (config: InternalAxiosRequestConfig): AxiosResponse => ({
 });
 
 describe('oauthApi.startAuth login proxy contract', () => {
+  test('Google(SIWG) starts a web login and submits callbacks as google-ultra', async () => {
+    const { sent } = captureTransport(ok);
+    const redirectUrl = 'http://localhost:8787/oauth2callback?code=fixture&state=st';
+    await oauthApi.startAuth('google-ultra');
+    await oauthApi.submitCallback('google-ultra', redirectUrl);
+    expect(sent[0].params).toEqual({ provider: 'google-ultra', is_webui: true });
+    expect(sent[1]).toMatchObject({
+      method: 'POST',
+      uri: '/oauth/callback',
+      body: { provider: 'google-ultra', redirect_url: redirectUrl },
+    });
+  });
+
   test('a proxy moves the whole request into a POST body with a trimmed proxy_url', async () => {
     const signal = new AbortController().signal;
     const { sent, get, post } = captureTransport(ok);
@@ -459,6 +472,7 @@ describe('OAuth dialog proxy line', () => {
           onCallbackChange: () => {},
           onCallbackSubmit: () => {},
           onViewAuthFiles: () => {},
+          onConfigure: () => {},
           onClose: () => {},
         })
       )

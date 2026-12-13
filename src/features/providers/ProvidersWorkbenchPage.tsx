@@ -64,7 +64,8 @@ const errorMessageOf = (err: unknown): string => (err instanceof Error ? err.mes
 export function ProvidersWorkbenchPage({ fixedBrand }: ProvidersWorkbenchPageProps = {}) {
   const { t, i18n } = useTranslation();
   const connectionStatus = useAuthStore((s) => s.connectionStatus);
-  const { showNotification, showConfirmation } = useNotificationStore();
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const showConfirmation = useNotificationStore((state) => state.showConfirmation);
   const domId = useId();
 
   const pageTransitionLayer = usePageTransitionLayer();
