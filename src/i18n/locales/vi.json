@@ -120,7 +120,7 @@
     "plugins": "Plugin",
     "config_management": "Bảng cấu hình",
     "logs": "Trình xem Log",
-    "system_info": "Thông tin Trung tâm Quản lý"
+    "system_info": "Thông tin hệ thống"
   },
   "nav_groups": {
     "operate": "Vận hành",
@@ -1959,8 +1959,12 @@
     "models_catalog_refresh_hint": "Cập nhật danh mục mô hình dùng chung cho mọi người để lấy thông tin mô hình mới nhất.",
     "models_catalog_refresh_success": "Đã cập nhật danh mục mô hình.",
     "models_catalog_refresh_failed": "Cập nhật danh mục mô hình thất bại",
-    "title": "Thông tin Trung tâm Quản lý",
+    "title": "Thông tin hệ thống",
     "about_title": "Trung tâm Quản lý CLI Proxy API",
+    "models_search": "Tìm mô hình hoặc bí danh",
+    "models_no_matches": "Không có mô hình phù hợp",
+    "other_models": "Khác",
+    "copy_value": "Sao chép {{value}}",
     "models_title": "Model khả dụng",
     "models_desc": "Nhấn “Làm mới danh sách” để xem các mô hình khả dụng mới nhất. Nếu thiếu mô hình mới, hãy thử “Cập nhật danh mục mô hình”.",
     "models_loading": "Đang tải model khả dụng...",

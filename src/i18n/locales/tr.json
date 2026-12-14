@@ -120,7 +120,7 @@
     "plugins": "Eklentiler",
     "config_management": "Yapılandırma Paneli",
     "logs": "Günlük Görüntüleyici",
-    "system_info": "Yönetim Merkezi Bilgisi"
+    "system_info": "Sistem Bilgileri"
   },
   "nav_groups": {
     "operate": "İşlet",
@@ -2014,8 +2014,12 @@
     "models_catalog_refresh_hint": "En son model bilgilerini almak için tüm kullanıcıların paylaştığı model kataloğunu güncelleyin.",
     "models_catalog_refresh_success": "Model kataloğu güncellendi.",
     "models_catalog_refresh_failed": "Model kataloğu güncellenemedi",
-    "title": "Yönetim Merkezi Bilgisi",
+    "title": "Sistem Bilgileri",
     "about_title": "CLIProxyAPI Yönetim Merkezi",
+    "models_search": "Model veya takma ad ara",
+    "models_no_matches": "Eşleşen model yok",
+    "other_models": "Diğer",
+    "copy_value": "{{value}} değerini kopyala",
     "models_title": "Kullanılabilir Modeller",
     "models_desc": "“Listeyi yenile”ye tıklayarak güncel kullanılabilir modelleri görüntüleyin. Yeni bir model görünmüyorsa “Model kataloğunu güncelle”yi deneyin.",
     "models_loading": "Kullanılabilir Modeller Yükleniyor...",

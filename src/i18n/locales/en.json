@@ -120,7 +120,7 @@
     "plugins": "Plugins",
     "config_management": "Config Panel",
     "logs": "Logs Viewer",
-    "system_info": "Management Center Info"
+    "system_info": "System Information"
   },
   "nav_groups": {
     "operate": "Operate",
@@ -2014,8 +2014,12 @@
     "models_catalog_refresh_hint": "Update the shared model catalog to get the latest model information.",
     "models_catalog_refresh_success": "Model catalog updated.",
     "models_catalog_refresh_failed": "Model catalog update failed",
-    "title": "Management Center Info",
+    "title": "System Information",
     "about_title": "CLI Proxy API Management Center",
+    "models_search": "Search models or aliases",
+    "models_no_matches": "No matching models",
+    "other_models": "Other",
+    "copy_value": "Copy {{value}}",
     "models_title": "Available Models",
     "models_desc": "Click “Refresh list” to see the latest available models. If a new model is missing, try “Update model catalog”.",
     "models_loading": "Loading available models...",

@@ -72,3 +72,70 @@ test.skipIf(!origin || !playwright)(
   },
   30_000
 );
+
+test.skipIf(!origin || !playwright)(
+  'model search filters locally and copying an alias uses the actual model ID',
+  async () => {
+    const { chromium } = await import(playwright!);
+    const browser = await chromium.launch({ channel: 'chrome' });
+    try {
+      const page = await browser.newPage({ locale: 'en-US', reducedMotion: 'reduce' });
+      page.setDefaultTimeout(5_000);
+      // Keep the user's clipboard untouched, including when the test runs on a desktop.
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          value: {
+            writeText: async (text: string) => {
+              document.body.dataset.copied = text;
+            },
+          },
+        });
+      });
+      await page.route(
+        '**/v8/management/**',
+        (route: { fulfill(response: { json: unknown }): Promise<void> }) =>
+          route.fulfill({ json: {} })
+      );
+      let requests = 0;
+      await page.route(
+        '**/v1/models',
+        (route: { fulfill(response: { json: unknown }): Promise<void> }) => {
+          requests++;
+          return route.fulfill({
+            json: {
+              data: [
+                { id: 'gpt-example', alias: 'Writer' },
+                { id: 'claude-example', display_name: 'Reader' },
+              ],
+            },
+          });
+        }
+      );
+      await page.goto(`${origin}/#/system`);
+      await page.locator('input[type=password]').fill('fixture');
+      await page.getByRole('button', { name: 'Login', exact: true }).click();
+      const search = page.getByRole('searchbox', { name: 'Search models or aliases' });
+      const writer = page.getByRole('button', { name: 'Copy gpt-example' });
+      const reader = page.getByRole('button', { name: 'Copy claude-example' });
+      await writer.waitFor();
+      await reader.waitFor();
+      const initialRequests = requests;
+      await search.fill('  WRITER ');
+      expect(await reader.count()).toBe(0);
+      await writer.press('Enter');
+      expect(await page.locator('body').getAttribute('data-copied')).toBe('gpt-example');
+      await search.fill('read');
+      expect(await writer.count()).toBe(0);
+      expect(await reader.isVisible()).toBe(true);
+      await search.fill('missing');
+      expect(await page.getByText('No matching models').isVisible()).toBe(true);
+      await search.fill('');
+      expect(await writer.isVisible()).toBe(true);
+      expect(await reader.isVisible()).toBe(true);
+      expect(requests).toBe(initialRequests);
+    } finally {
+      await browser.close();
+    }
+  },
+  30_000
+);

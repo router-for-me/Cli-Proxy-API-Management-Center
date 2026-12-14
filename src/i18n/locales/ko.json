@@ -120,7 +120,7 @@
     "plugins": "플러그인",
     "config_management": "설정 패널",
     "logs": "로그 뷰어",
-    "system_info": "관리 센터 정보"
+    "system_info": "시스템 정보"
   },
   "nav_groups": {
     "operate": "운영",
@@ -2014,8 +2014,12 @@
     "models_catalog_refresh_hint": "모든 사용자가 공유하는 모델 카탈로그를 업데이트하여 최신 모델 정보를 가져옵니다.",
     "models_catalog_refresh_success": "모델 카탈로그가 업데이트되었습니다.",
     "models_catalog_refresh_failed": "모델 카탈로그 업데이트 실패",
-    "title": "관리 센터 정보",
+    "title": "시스템 정보",
     "about_title": "CLI Proxy API 관리 센터",
+    "models_search": "모델 또는 별칭 검색",
+    "models_no_matches": "일치하는 모델이 없습니다",
+    "other_models": "기타",
+    "copy_value": "{{value}} 복사",
     "models_title": "사용 가능한 모델",
     "models_desc": "“목록 새로고침”을 눌러 최신 사용 가능한 모델을 확인하세요. 새 모델이 보이지 않으면 “모델 카탈로그 업데이트”를 시도하세요.",
     "models_loading": "사용 가능한 모델을 불러오는 중...",
