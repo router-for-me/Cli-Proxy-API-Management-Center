@@ -122,6 +122,21 @@ export const accountDisplayName = (
   return showEmails ? name : maskEmails(name, email);
 };
 
+/** Whether any enabled forecast credential lacks recorded weekly samples in `history`. */
+export const hasUnrecordedForecastAccount = (
+  history: QuotaHistory,
+  files: readonly { provider: string; file: AuthFileItem }[]
+): boolean =>
+  files.some(({ provider, file }) => {
+    if (file.disabled) return false;
+    if (!(FORECAST_PROVIDERS as readonly string[]).includes(provider)) return false;
+    const account = history.accounts.find(
+      (candidate) => candidate.provider === provider && matchesFile(candidate, file)
+    );
+    const window = account?.windows.find((candidate) => candidate.id === FORECAST_WINDOW_ID);
+    return !account || !window || window.points.length === 0;
+  });
+
 /** `entries` are the page's classified quota files (disabled ones already removed). */
 export function buildForecastPools(
   history: QuotaHistory | null,

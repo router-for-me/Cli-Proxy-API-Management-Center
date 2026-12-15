@@ -11,6 +11,7 @@ import {
   liveWindowCells,
   remainingTone,
   sectionColumns,
+  settleLiveCells,
   weeklyResetMs,
   type CredentialStatus,
 } from '@/features/quota/accounts/rowModel';
@@ -275,6 +276,56 @@ describe('account row cells', () => {
       ],
     ]);
     expect(columns.map((column) => column.id)).toEqual(['weekly', 'five-hour']);
+  });
+
+  test('settles live cells to 100% and rolls reset forward once a reset instant passes', () => {
+    const settled = settleLiveCells(
+      [
+        {
+          id: 'gemini-models:gemini-weekly',
+          label: 'Weekly',
+          remaining: 15,
+          resetAtMs: NOW - 2 * H,
+          periodHours: 168,
+        },
+        {
+          id: 'gemini-models:gemini-5h',
+          label: '5h',
+          remaining: 60,
+          resetAtMs: NOW + 2 * H,
+          periodHours: 5,
+        },
+        {
+          id: 'custom',
+          label: 'Custom',
+          remaining: 20,
+          resetAtMs: NOW - H,
+        },
+      ],
+      NOW
+    );
+    expect(settled).toEqual([
+      {
+        id: 'gemini-models:gemini-weekly',
+        label: 'Weekly',
+        remaining: 100,
+        resetAtMs: NOW + 166 * H,
+        periodHours: 168,
+      },
+      {
+        id: 'gemini-models:gemini-5h',
+        label: '5h',
+        remaining: 60,
+        resetAtMs: NOW + 2 * H,
+        periodHours: 5,
+      },
+      {
+        id: 'custom',
+        label: 'Custom',
+        remaining: 100,
+        resetAtMs: null,
+      },
+    ]);
   });
 });
 

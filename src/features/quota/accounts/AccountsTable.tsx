@@ -30,6 +30,7 @@ import {
   routingPlacement,
   sectionColumns,
   SESSION_WINDOW_ID,
+  settleLiveCells,
   weeklyResetMs,
   type AccountWindowCell,
 } from './rowModel';
@@ -122,7 +123,9 @@ export function AccountsTable(props: AccountsTableProps) {
       groups.set(entry.type, group);
     });
     return Array.from(groups.entries()).map(([type, group]) => {
-      const liveByEntry = group.map((entry) => liveWindowCells(entry.type, quotaFor(entry), t));
+      const liveByEntry = group.map((entry) =>
+        settleLiveCells(liveWindowCells(entry.type, quotaFor(entry), t), now)
+      );
       const sectionLive = liveByEntry.flat();
       const rows = group.map((entry, index) => {
         const quota = quotaFor(entry);

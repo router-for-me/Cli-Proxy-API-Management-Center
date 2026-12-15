@@ -87,9 +87,14 @@ export function buildAntigravityQuotaGroups(
       const buckets = Array.isArray(group.buckets) ? group.buckets : [];
       const parsedBuckets = buckets
         .map((bucket, bucketIndex): AntigravityQuotaBucket | null => {
-          const remainingFraction = normalizeQuotaFraction(
+          const resetTime =
+            normalizeStringValue(bucket.resetTime ?? bucket.reset_time) ?? undefined;
+          const resetAtMs = resolveResetMs([resetTime]);
+          const rawRemainingFraction = normalizeQuotaFraction(
             bucket.remainingFraction ?? bucket.remaining_fraction
           );
+          // Proto3 JSON omits a zero remainingFraction; a bucket with a resetTime and no fraction is exhausted.
+          const remainingFraction = rawRemainingFraction ?? (resetAtMs !== null ? 0 : null);
           if (remainingFraction === null) return null;
 
           const window = normalizeStringValue(bucket.window) ?? undefined;
@@ -102,9 +107,6 @@ export function buildAntigravityQuotaGroups(
             window ??
             rawId;
 
-          const resetTime =
-            normalizeStringValue(bucket.resetTime ?? bucket.reset_time) ?? undefined;
-
           return {
             id: rawId,
             label,
@@ -112,7 +114,7 @@ export function buildAntigravityQuotaGroups(
             remainingFraction,
             resetTime,
             description: normalizeStringValue(bucket.description) ?? undefined,
-            resetAtMs: resolveResetMs([resetTime]),
+            resetAtMs,
             periodHours: antigravityPeriodHours(window),
           };
         })
@@ -467,12 +469,11 @@ export function resolveXaiSubscriptionPlan(
   const label = normalizeStringValue(display) ?? normalizeStringValue(tier);
   if (!label) return null;
   const key = `${display ?? ''} ${tier ?? ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '');
-  const planTier =
-    key.includes('heavy')
-      ? 'elite'
-      : key.includes('supergrok') || key.includes('premium')
-        ? 'premium'
-        : 'standard';
+  const planTier = key.includes('heavy')
+    ? 'elite'
+    : key.includes('supergrok') || key.includes('premium')
+      ? 'premium'
+      : 'standard';
   return { label, tier: planTier };
 }
 

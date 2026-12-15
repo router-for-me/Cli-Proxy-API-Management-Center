@@ -80,6 +80,21 @@ describe('recorded series', () => {
     const { series } = buildRecordedSeries([point(2, 40)], T0, T0 + 3 * H);
     expect(series[0]).toEqual({ t: T0, v: 60 });
   });
+
+  test('infers 100% after a passed reset even when the last sample had clock skew past resetAt', () => {
+    // Normal passed reset from an idle account sampled days earlier.
+    const { series, resets } = buildRecordedSeries([point(-200, 100, -100)], T0 - 72 * H, T0);
+    expect(valueAt(series, T0)).toBeCloseTo(100);
+    expect(resets).toEqual([]);
+
+    // Clock-skewed sample recorded 5s after resetAt still reports 90% used, then stays idle.
+    const skewed = buildRecordedSeries(
+      [{ t: T0 - 48 * H + 5000, used: 90, resetAt: T0 - 48 * H }],
+      T0 - 72 * H,
+      T0
+    );
+    expect(valueAt(skewed.series, T0)).toBeCloseTo(100);
+  });
 });
 
 describe('series arithmetic', () => {
@@ -381,7 +396,9 @@ describe('projection', () => {
       expect(forecast.recorded.length).toBeGreaterThan(0);
       expect(forecast.projectedResets).toEqual([]);
       expect(forecast.accounts.find((a) => a.key === 'expired')?.remaining).toBe(0);
-      expect(forecast.accounts.find((a) => a.key === 'expired')?.recorded.length).toBeGreaterThan(0);
+      expect(forecast.accounts.find((a) => a.key === 'expired')?.recorded.length).toBeGreaterThan(
+        0
+      );
     });
   });
 

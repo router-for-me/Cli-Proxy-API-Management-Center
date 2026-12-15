@@ -198,4 +198,29 @@ describe('Antigravity partial quota fallback', () => {
     mockResponses([new Error('offline'), new Error('offline'), new Error('offline')]);
     await expect(ANTIGRAVITY_CONFIG.fetchQuota(file, t)).rejects.toThrow('offline');
   });
+
+  test('treats an omitted remainingFraction with a valid resetTime as 0% remaining', async () => {
+    mockResponses([
+      response([
+        {
+          displayName: 'Gemini Models',
+          buckets: [
+            {
+              bucketId: 'gemini-weekly',
+              window: 'weekly',
+              resetTime: '2026-12-20T10:00:00Z',
+            },
+          ],
+        },
+      ]),
+    ]);
+    const result = await ANTIGRAVITY_CONFIG.fetchQuota(file, t);
+    expect(result.groups).toHaveLength(1);
+    expect(result.groups[0].buckets[0]).toMatchObject({
+      id: 'gemini-weekly',
+      remainingFraction: 0,
+      resetAtMs: Date.parse('2026-12-20T10:00:00Z'),
+      periodHours: 168,
+    });
+  });
 });

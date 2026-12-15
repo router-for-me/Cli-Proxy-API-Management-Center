@@ -192,6 +192,15 @@ export function buildRecordedSeries(
       series.push({ t: last.resetAt, v: 100 });
       resets.push({ t: last.resetAt, amount: 100 - lastRemaining });
       series.push({ t: to, v: 100 });
+    } else if (
+      last.resetAt !== null &&
+      last.resetAt <= last.t &&
+      lastRemaining < 100 &&
+      to > last.resetAt + STALE_AFTER_RESET_MS
+    ) {
+      series.push({ t: last.t, v: 100 });
+      resets.push({ t: last.t, amount: 100 - lastRemaining });
+      series.push({ t: to, v: 100 });
     } else {
       series.push({ t: to, v: lastRemaining });
     }

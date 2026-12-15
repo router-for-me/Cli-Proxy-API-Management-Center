@@ -5,9 +5,11 @@ import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
   commitIfQuotaCacheCurrent,
+  useAuthStore,
   useNotificationStore,
   useQuotaStore,
 } from '@/stores';
+import { extractManualQuotaSnapshot } from '@/features/quota/forecast/manualQuotaCache';
 import type { AuthFileItem, ClaudeQuotaState } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
@@ -82,10 +84,17 @@ export function AuthFileQuotaSection(props: AuthFileQuotaSectionProps) {
     try {
       const data = await adapter.fetchQuota(file, t);
       commitIfQuotaCacheCurrent(cacheGeneration, () => {
+        const successState = adapter.buildSuccessState(data);
         updateQuotaState((prev) => ({
           ...prev,
-          [cacheKey]: adapter.buildSuccessState(data),
+          [cacheKey]: successState,
         }));
+        const snapshot = extractManualQuotaSnapshot(adapter.type, file, successState);
+        if (snapshot) {
+          useQuotaStore
+            .getState()
+            .recordManualQuotaSnapshot(useAuthStore.getState().apiBase, snapshot);
+        }
         showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
       });
     } catch (err: unknown) {

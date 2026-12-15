@@ -57,11 +57,14 @@ export function liveWindowCells(
   if (!state || state.status !== 'success') return [];
 
   if (type === 'claude' || type === 'codex') {
-    return ((quota as { windows?: UsedWindow[] }).windows ?? []).map((window, index) => ({
+    return (
+      (quota as { windows?: (UsedWindow & { periodHours?: number | null })[] }).windows ?? []
+    ).map((window, index) => ({
       id: window.id || `window-${index}`,
       label: window.label ?? '',
       remaining: finite(window.usedPercent) ? clamp(100 - window.usedPercent) : null,
       resetAtMs: finite(window.resetAtMs) ? window.resetAtMs : null,
+      ...(finite(window.periodHours) && { periodHours: window.periodHours }),
     }));
   }
 
@@ -157,6 +160,22 @@ export function liveWindowCells(
   }
 
   return [];
+}
+
+/**
+ * Infers 100% remaining (and rolls the reset forward when window length is known)
+ * for any live cell whose reset instant has passed since it was fetched.
+ */
+export function settleLiveCells(cells: AccountWindowCell[], nowMs: number): AccountWindowCell[] {
+  return cells.map((cell) => {
+    if (cell.resetAtMs === null || cell.resetAtMs > nowMs) return cell;
+    const periodMs =
+      finite(cell.periodHours) && cell.periodHours > 0 ? cell.periodHours * HOUR_MS : null;
+    const resetAtMs = periodMs
+      ? cell.resetAtMs + Math.ceil((nowMs - cell.resetAtMs + 1) / periodMs) * periodMs
+      : null;
+    return { ...cell, remaining: 100, resetAtMs };
+  });
 }
 
 /** Backend window ids → the ids and labels the live Claude/Codex states use. */

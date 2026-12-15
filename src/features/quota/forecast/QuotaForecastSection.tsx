@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { getTypeLabel, type ResolvedTheme } from '@/features/authFiles/constants';
 import { useNow } from '@/hooks/useNow';
 import type { QuotaHistory } from '@/services/api/quotaHistory';
+import { useQuotaStore } from '@/stores';
 import type { QuotaFileEntry } from '../logic';
 import type { QuotaTabId } from '../constants';
 import { ForecastToolbar, type WeightRow } from './ForecastToolbar';
@@ -23,12 +24,18 @@ import { PoolForecastCard } from './PoolForecastCard';
 import {
   FORECAST_PROVIDERS,
   buildForecastPools,
+  hasUnrecordedForecastAccount,
   summarizePools,
   type ForecastPool,
   type ForecastProvider,
   type PoolSummary,
 } from './pools';
 import type { ForecastPrefs } from './prefs';
+import {
+  MAX_HISTORY_LOOKBACK_DAYS,
+  historyFetchFrom,
+  mergeQuotaHistoryWithSnapshots,
+} from './manualQuotaCache';
 import { useQuotaHistory } from './useQuotaHistory';
 import styles from './QuotaForecastSection.module.scss';
 
@@ -60,12 +67,11 @@ export function QuotaForecastSection(props: QuotaForecastSectionProps) {
   const activeDay = anchorDay ?? today;
 
   const range = useMemo(() => forecastRange(activeDay), [activeDay]);
-  // History must cover the burn window and the sample just before the range.
-  const burnDays = Math.ceil(prefs.burnWindowHours / 24);
   const fetchFrom = useMemo(
-    () => addLocalDays(Math.min(range.from, addLocalDays(today, -1)), -burnDays),
-    [burnDays, range.from, today]
+    () => historyFetchFrom(range.from, today, prefs.burnWindowHours),
+    [prefs.burnWindowHours, range.from, today]
   );
+  const backfillFrom = useMemo(() => addLocalDays(today, -MAX_HISTORY_LOOKBACK_DAYS), [today]);
 
   const providersInTab = useMemo(
     () =>
@@ -76,10 +82,33 @@ export function QuotaForecastSection(props: QuotaForecastSectionProps) {
     [entries, tab]
   );
   const active = enabled && providersInTab.length > 0;
-  const { history, loading, error, unsupported } = useQuotaHistory(fetchFrom, active, refreshKey);
+  const manualQuotaSnapshots = useQuotaStore((state) => state.manualQuotaSnapshots);
+  const hasMissing = useCallback(
+    (candidate: QuotaHistory) =>
+      hasUnrecordedForecastAccount(
+        candidate,
+        entries.map((entry) => ({ provider: entry.type, file: entry.file }))
+      ),
+    [entries]
+  );
+  const backfill = useMemo(
+    () => ({ fromMs: backfillFrom, hasMissing }),
+    [backfillFrom, hasMissing]
+  );
+  const { history, loading, error, unsupported } = useQuotaHistory(
+    fetchFrom,
+    active,
+    refreshKey,
+    backfill
+  );
+
+  const effectiveHistory = useMemo(
+    () => mergeQuotaHistoryWithSnapshots(history, manualQuotaSnapshots, now),
+    [history, manualQuotaSnapshots, now]
+  );
   useEffect(() => {
-    onHistory?.(history);
-  }, [history, onHistory]);
+    onHistory?.(effectiveHistory);
+  }, [effectiveHistory, onHistory]);
 
   const providerLabel = useCallback((provider: ForecastProvider) => getTypeLabel(t, provider), [t]);
   const planLabel = useCallback(
@@ -94,11 +123,11 @@ export function QuotaForecastSection(props: QuotaForecastSectionProps) {
 
   const pools = useMemo(
     () =>
-      buildForecastPools(history, entries, {
+      buildForecastPools(effectiveHistory, entries, {
         planWeights: prefs.planWeights,
         showEmails: prefs.showEmails,
       }).filter((pool) => providersInTab.includes(pool.provider)),
-    [entries, history, prefs.planWeights, prefs.showEmails, providersInTab]
+    [effectiveHistory, entries, prefs.planWeights, prefs.showEmails, providersInTab]
   );
 
   const horizon = useMemo(() => addLocalDays(now, PROJECTION_HORIZON_DAYS), [now]);

@@ -160,6 +160,7 @@ export const useAuthStore = create<AuthStoreState>()(
             rememberPassword,
             connectionStatus: 'connected',
           });
+          useQuotaStore.getState().syncManualQuotaApiBase(apiBase);
           if (rememberPassword) {
             optionalLocalStorage.setItem('isLoggedIn', 'true');
           } else {
@@ -180,6 +181,7 @@ export const useAuthStore = create<AuthStoreState>()(
         useConfigStore.getState().clearCache();
         useModelsStore.getState().clearCache();
         useQuotaStore.getState().clearQuotaCache();
+        useQuotaStore.getState().clearManualQuotaSnapshots();
         useQuotaStore.getState().clearCodexCreditOverageOperations();
         set({
           isAuthenticated: false,
@@ -213,6 +215,7 @@ export const useAuthStore = create<AuthStoreState>()(
             isAuthenticated: true,
             connectionStatus: 'connected',
           });
+          useQuotaStore.getState().syncManualQuotaApiBase(apiBase);
 
           return true;
         } catch {

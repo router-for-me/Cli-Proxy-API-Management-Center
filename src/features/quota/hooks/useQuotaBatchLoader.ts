@@ -10,7 +10,13 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { captureQuotaCacheGeneration, commitIfQuotaCacheCurrent } from '@/stores';
+import {
+  captureQuotaCacheGeneration,
+  commitIfQuotaCacheCurrent,
+  useAuthStore,
+  useQuotaStore,
+} from '@/stores';
+import { extractManualQuotaSnapshot } from '../forecast/manualQuotaCache';
 import { getStatusFromError } from '@/utils/quota';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import type { QuotaFileEntry } from '../logic';
@@ -99,9 +105,18 @@ export function useQuotaBatchLoader() {
               });
               return nextState;
             });
+            const apiBase = useAuthStore.getState().apiBase;
             results.forEach((result, index) => {
               const state = committedStates.get(result.cacheKey);
               if (result.status === 'success' && state) {
+                const snapshot = extractManualQuotaSnapshot(
+                  adapter.type,
+                  entries[index].file,
+                  state
+                );
+                if (snapshot) {
+                  useQuotaStore.getState().recordManualQuotaSnapshot(apiBase, snapshot);
+                }
                 void enrichQuotaInBackground(adapter, entries[index].file, result.data, state, t);
               }
             });

@@ -316,6 +316,8 @@ export function QuotaPage() {
         return next;
       });
     });
+    const survivorFileNames = new Set(entries.map((entry) => entry.file.name));
+    useQuotaStore.getState().pruneManualQuotaSnapshots(survivorFileNames);
   }, [entries, error, filesGeneration, loading, sessionGeneration]);
 
   /* ---------- 加载与操作 ---------- */

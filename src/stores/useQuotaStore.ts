@@ -3,6 +3,16 @@
  */
 
 import { create } from 'zustand';
+import {
+  clearStoredManualQuotaSnapshots,
+  manualSnapshotKey,
+  omitManualQuotaSnapshots,
+  pruneManualQuotaSnapshots as pruneSnapshotsMap,
+  readManualQuotaSnapshots,
+  writeManualQuotaSnapshots,
+  type ManualQuotaSnapshot,
+} from '@/features/quota/forecast/manualQuotaCache';
+import { normalizeApiBase } from '@/utils/connection';
 import { getQuotaCacheFileName } from '@/utils/quota/identity';
 import type {
   AntigravityQuotaState,
@@ -41,6 +51,12 @@ interface QuotaStoreState {
   metaQuota: Record<string, MetaQuotaState>;
   pluginQuota: Record<string, PluginQuotaState>;
   xaiQuota: Record<string, XaiQuotaState>;
+  manualQuotaApiBase: string;
+  manualQuotaSnapshots: Record<string, ManualQuotaSnapshot>;
+  syncManualQuotaApiBase: (apiBase: string) => void;
+  recordManualQuotaSnapshot: (apiBase: string, snapshot: ManualQuotaSnapshot) => void;
+  pruneManualQuotaSnapshots: (survivorFileNames: ReadonlySet<string>) => void;
+  clearManualQuotaSnapshots: () => void;
   setCodexCreditOverage: (key: string, entry: CodexCreditOverageEntry | undefined) => void;
   setCodexCreditOverageOperation: (
     accountId: string,
@@ -82,6 +98,46 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
   metaQuota: {},
   pluginQuota: {},
   xaiQuota: {},
+  manualQuotaApiBase: '',
+  manualQuotaSnapshots: {},
+  syncManualQuotaApiBase: (apiBase) => {
+    const normalized = normalizeApiBase(apiBase);
+    const snapshots = normalized ? readManualQuotaSnapshots(normalized) : {};
+    if (!normalized || Object.keys(snapshots).length === 0) {
+      clearStoredManualQuotaSnapshots();
+    }
+    set({ manualQuotaApiBase: normalized, manualQuotaSnapshots: snapshots });
+  },
+  recordManualQuotaSnapshot: (apiBase, snapshot) =>
+    set((state) => {
+      const normalized = normalizeApiBase(apiBase);
+      const baseSnapshots =
+        normalized && normalized !== state.manualQuotaApiBase
+          ? readManualQuotaSnapshots(normalized)
+          : state.manualQuotaSnapshots;
+      const key = manualSnapshotKey(snapshot.provider, snapshot.fileName);
+      const manualQuotaSnapshots = { ...baseSnapshots, [key]: snapshot };
+      if (normalized) {
+        writeManualQuotaSnapshots(normalized, manualQuotaSnapshots);
+      }
+      return {
+        manualQuotaApiBase: normalized || state.manualQuotaApiBase,
+        manualQuotaSnapshots,
+      };
+    }),
+  pruneManualQuotaSnapshots: (survivorFileNames) =>
+    set((state) => {
+      const next = pruneSnapshotsMap(state.manualQuotaSnapshots, survivorFileNames);
+      if (next === state.manualQuotaSnapshots) return state;
+      if (state.manualQuotaApiBase) {
+        writeManualQuotaSnapshots(state.manualQuotaApiBase, next);
+      }
+      return { manualQuotaSnapshots: next };
+    }),
+  clearManualQuotaSnapshots: () => {
+    clearStoredManualQuotaSnapshots();
+    set({ manualQuotaApiBase: '', manualQuotaSnapshots: {} });
+  },
   setCodexCreditOverage: (key, entry) =>
     set((state) => {
       if (state.codexCreditOverage[key] === entry) return state;
@@ -182,6 +238,10 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
           keysToDelete.forEach((key) => delete next[key]);
           return next;
         };
+        const manualQuotaSnapshots = omitManualQuotaSnapshots(state.manualQuotaSnapshots, names);
+        if (manualQuotaSnapshots !== state.manualQuotaSnapshots && state.manualQuotaApiBase) {
+          writeManualQuotaSnapshots(state.manualQuotaApiBase, manualQuotaSnapshots);
+        }
         return {
           fileGenerations,
           antigravityQuota: omitNames(state.antigravityQuota),
@@ -194,6 +254,7 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
           metaQuota: omitNames(state.metaQuota),
           pluginQuota: omitNames(state.pluginQuota),
           xaiQuota: omitNames(state.xaiQuota),
+          manualQuotaSnapshots,
         };
       }
       return {
@@ -210,6 +271,8 @@ export const useQuotaStore = create<QuotaStoreState>((set) => ({
         metaQuota: {},
         pluginQuota: {},
         xaiQuota: {},
+        manualQuotaApiBase: '',
+        manualQuotaSnapshots: {},
       };
     }),
 }));

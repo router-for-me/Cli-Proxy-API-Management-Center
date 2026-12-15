@@ -9,8 +9,11 @@ import { useTranslation } from 'react-i18next';
 import {
   captureQuotaCacheGeneration,
   commitIfQuotaCacheCurrent,
+  useAuthStore,
   useNotificationStore,
+  useQuotaStore,
 } from '@/stores';
+import { extractManualQuotaSnapshot } from '../forecast/manualQuotaCache';
 import { confirmResetCredit } from '../providers/codex/confirmResetCredit';
 import type { AuthFileItem } from '@/types';
 import { getStatusFromError } from '@/utils/quota';
@@ -48,6 +51,12 @@ export function useQuotaActions(disableControls: boolean) {
             ...prev,
             [cacheKey]: successState,
           }));
+          const snapshot = extractManualQuotaSnapshot(adapter.type, file, successState);
+          if (snapshot) {
+            useQuotaStore
+              .getState()
+              .recordManualQuotaSnapshot(useAuthStore.getState().apiBase, snapshot);
+          }
           void enrichQuotaInBackground(adapter, file, data, successState, t);
           showNotification(t('auth_files.quota_refresh_success', { name: file.name }), 'success');
         });
@@ -94,6 +103,14 @@ export function useQuotaActions(disableControls: boolean) {
               ...prev,
               [cacheKey]: state,
             }));
+            if (state.status === 'success') {
+              const snapshot = extractManualQuotaSnapshot(adapter.type, file, state);
+              if (snapshot) {
+                useQuotaStore
+                  .getState()
+                  .recordManualQuotaSnapshot(useAuthStore.getState().apiBase, snapshot);
+              }
+            }
             if (state.status === 'error') {
               showNotification(state.error ?? t('common.unknown_error'), 'warning');
             } else {
