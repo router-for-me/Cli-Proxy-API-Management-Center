@@ -102,11 +102,13 @@ describe('system page', () => {
     const cards = quickLinks.match(/<a href="https:[\s\S]*?<\/a>/g) ?? [];
     expect(cards).toHaveLength(3);
     for (const card of cards) {
-      // Icon, then a content block holding only the title line.
-      expect(card).toMatch(/<div[^>]*><svg\/><\/div><div><div>[^<]+<svg\/><\/div><\/div><\/a>$/);
+      // Icon, then the title, then the external-link affordance: nothing else.
+      expect(card).toMatch(
+        /^<a href="https:[^"]*"[^>]*><span><svg\/><\/span><span>[^<]+<\/span><span aria-hidden="true"><svg\/><\/span><\/a>$/
+      );
     }
     // The title row directly precedes the links: no description paragraph between them.
-    expect(quickLinks).toMatch(/^[^<]*<\/div><\/div><div><a href=/);
+    expect(quickLinks).toMatch(/^[^<]*<\/h2><\/header><div><a href=/);
     expect(html).toMatch(new RegExp(`<p[^>]*>${i18n.t('system_info.clear_login_desc')}</p>`));
   });
 });

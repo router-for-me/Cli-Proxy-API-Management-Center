@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 144" fill="black">
+  <defs>
+    <pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 0h2v2H0zM3 3h2v2H3z"/>
+    </pattern>
+    <pattern id="checkers" width="6" height="6" patternUnits="userSpaceOnUse">
+      <path d="M0 0h3v3H0zM3 3h3v3H3z"/>
+    </pattern>
+    <path id="star" d="M-1-6h2v4h1v1h4v2H2v1H1v4h-2V2h-1V1h-4v-2h4v-1h1z"/>
+    <path id="planet" d="M306 15h18v3h9v3h6v3h3v3h3v3h3v6h3v6h3v21h-3v6h-3v6h-3v3h-3v3h-3v3h-6v3h-9v3h-18v-3h-9v-3h-6v-3h-3v-3h-3v-3h-3v-6h-3v-6h-3V42h3v-6h3v-6h3v-3h3v-3h3v-3h6v-3h9z"/>
+    <clipPath id="disc"><use href="#planet"/></clipPath>
+    <linearGradient id="fade" gradientUnits="userSpaceOnUse" x2="480">
+      <stop stop-opacity="0"/>
+      <stop offset=".16" stop-opacity=".35"/>
+      <stop offset=".53"/>
+    </linearGradient>
+    <path id="ring" d="M406 28V30H404V32H402V34H400V36H396V38H392V40H388V42H384V44H380V46H376V48H370V50H364V52H358V54H354V56H348V58H342V60H334V62H328V64H320V66H312V68H304V70H296V72H288V74H278V76H266V78H252V80H228V78H224V76"/>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="260" y="5" width="110" height="100">
+      <path fill="white" d="M260 5h110v100H260z"/>
+      <use href="#ring" fill="none" stroke="black" stroke-width="6"/>
+    </mask>
+  </defs>
+  <g opacity=".78">
+    <use href="#star" x="179" y="45"/>
+    <use href="#star" x="370" y="14"/>
+    <use href="#star" x="449" y="41"/>
+    <path d="M243 19h3v3h-3zM150 37h2v2h-2zM233 56h2v2h-2zM263 32h2v2h-2zM433 11h2v2h-2zM366 73h2v2h-2zM422 57h2v2h-2zM468 23h3v3h-3zM87 34h2v2h-2zM123 18h3v3h-3zM201 61h2v2h-2zM215 29h2v2h-2zM185 12h2v2h-2zM141 39h2v2h-2zM420 37h2v2h-2zM235 45h3v3h-3z"/>
+  </g>
+  <g mask="url(#cut)">
+    <g clip-path="url(#disc)">
+      <use href="#planet" opacity=".14"/>
+      <use href="#planet" fill="url(#dots)"/>
+      <path fill="url(#checkers)" d="M297 15h60v78h-78V69h18v-6h9v-6h6v-9h3V33h-3v-6h-6v-6h-9z"/>
+      <path d="M318 15h33v6h6v63h-45v-6h6v-6h6v-6h6v-9h3V36h-3v-6h-3v-6h-9z"/>
+      <path d="M276 42h6v-9h6v-6h6v-3h9v-3h18v-3h-9v-6h-39z"/>
+    </g>
+    <use href="#planet" fill="none" stroke="black" stroke-width="2"/>
+  </g>
+  <g fill="none" stroke="black" stroke-width="2">
+    <path opacity=".56" d="M224 76V74H226V72H228V70H230V68H234V66H238V64H242V62H246V60H250V58H254V56H260V54H266V52H272V50M352 30V28H364V26H378V24H402V26H406V28"/>
+    <use href="#ring"/>
+    <path opacity=".52" stroke-dasharray="2 4" d="M406 28V32H404V34H402V36H400V38H398V40H394V42H392V44H388V46H384V48H380V50H376V52H370V54H366V56H362V58H356V60H350V62H344V64H338V66H332V68H324V70H318V72H310V74H300V76H292V78H280V80H268V82H230V80H226V78H224V76"/>
+  </g>
+  <!-- ASCII ridges on a 6 x 9 grid. Explicit positions preserve the valleys across fonts. -->
+  <g font-family="monospace" font-size="10" font-weight="bold" fill="url(#fade)">
+    <text x="126" y="53">/\</text>
+    <text x="396" y="53">/\</text>
+    <text x="120" y="62">//\\</text>
+    <text x="390" y="62">//\\</text>
+    <text x="114" y="71" textLength="48" lengthAdjust="spacingAndGlyphs">/ ..#\/\</text>
+    <text x="378" y="71" textLength="60" lengthAdjust="spacingAndGlyphs">// ::\\ /\</text>
+    <text x="72" y="80">:</text>
+    <text x="96" y="80" textLength="72" lengthAdjust="spacingAndGlyphs">. /. :=#+#x\</text>
+    <text x="192" y="80">/</text>
+    <text x="348" y="80">/\</text>
+    <text x="372" y="80" textLength="72" lengthAdjust="spacingAndGlyphs">/./-=:+#\:.\</text>
+    <text x="474" y="80">/</text>
+    <text x="96" y="89" textLength="114" lengthAdjust="spacingAndGlyphs">//.*=-=##x#/\\//.\\</text>
+    <text x="336" y="89" textLength="120" lengthAdjust="spacingAndGlyphs">//..\//::--*#x**:#\\</text>
+    <text x="468" y="89">//</text>
+    <text x="60" y="98">\\</text>
+    <text x="90" y="98" textLength="126" lengthAdjust="spacingAndGlyphs">/.:=*:==;+/###/=:+#*\</text>
+    <text x="324" y="98" textLength="156" lengthAdjust="spacingAndGlyphs">//../.x*-+:==;###+==xx\/.*</text>
+    <text x="30" y="107">/ /:</text>
+    <text x="66" y="107" textLength="162" lengthAdjust="spacingAndGlyphs">#\\/=####+=+%@#%%#@@/;;**\\</text>
+    <text x="246" y="107">/.</text>
+    <text x="312" y="107" textLength="168" lengthAdjust="spacingAndGlyphs">//./:*:;+/@#/*:=:x#+####+@#@</text>
+    <text x="24" y="116">/</text>
+    <text x="42" y="116" textLength="408" lengthAdjust="spacingAndGlyphs">. *+ #=@####XX==#%####@#=#/+##*\///\ ////\\\/./=#/**#%@=##@#*:+@X##%</text>
+    <text x="6" y="125">:</text>
+    <text x="111" y="125">+==**##*=:</text>
+    <text x="42" y="125" textLength="66" lengthAdjust="spacingAndGlyphs">=@##%=#@#=@</text>
+    <text x="174" y="125" textLength="228" lengthAdjust="spacingAndGlyphs">#%#X@#=/==+*=##x.../x#+##=####=#X=#%@@</text>
+    <text x="192" y="134" textLength="156" lengthAdjust="spacingAndGlyphs">#%#@###@X==+*==+//###=@##@</text>
+    <text x="192" y="143" textLength="156" lengthAdjust="spacingAndGlyphs">%#X=##XX#%#@@X@=###@##@#=#</text>
+  </g>
+  <g fill="url(#fade)">
+    <path fill="url(#dots)" opacity=".55" d="M12 144v-6h18v-3h12v-3h15v-3h9v-3h12v-3h18v3h12v-3h12v-3h12v-3h18v3h9v3h12v3h9v3h15v3h12v3h12v3h15v3h18v3z"/>
+    <path d="M66 144v-3h12v-3h9v-3h9v-3h18v-3h12v-3h9v-3h12v3h9v3h12v3h12v3h15v3h12v3h12v3z"/>
+    <path d="M291 144v-3h12v-3h18v-3h15v-3h9v-3h6v-3h9v-3h9v-3h9v-3h6v-3h9v-3h15v-3h9v3h6v3h9v-3h6v-3h6v-3h6v-3h6v-3h6v-3h6v-3H480V144z"/>
+  </g>
+</svg>
