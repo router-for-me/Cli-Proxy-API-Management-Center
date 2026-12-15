@@ -1,13 +1,18 @@
 /**
- * 手动回调输入 → 提交给后端的 redirect_url。
+ * Manual callback input -> `redirect_url` submitted to the backend.
  *
- * 只有 xAI 需要拼装：Grok 有时只在页面显示 code，此时用本次登录的 state
- * 拼回固定的回环地址。其余提供商原样提交（Devin 另有严格校验，见 devinOAuth.ts）。
+ * Absolute `http(s)` callback URLs pass through verbatim. Providers whose
+ * authorization callback page only displays a bare code (or strips query
+ * parameters from the address bar, such as xAI and OAuth plugins) are wrapped
+ * with the active attempt `state` so the backend can match the pending session.
+ * Devin enforces strict full-URL validation in `devinOAuth.ts` and is never
+ * synthesized here.
  */
 
 export const XAI_CALLBACK_URL = 'http://127.0.0.1:56121/callback';
+export const MANUAL_CALLBACK_URL = 'http://127.0.0.1/callback';
 
-// 只认 http(s)：`code: xyz` 这类页面展示文本也能被 URL 解析（`code:` 是合法 scheme）。
+// Only accept http(s): displayed text such as `code: xyz` parses as a URL with scheme `code:`.
 const isAbsoluteHttpUrl = (value: string): boolean => {
   try {
     return ['http:', 'https:'].includes(new URL(value).protocol);
@@ -32,13 +37,13 @@ const readQueryLikeCallbackInput = (value: string) => {
   return new URLSearchParams(rawParams.replace(/^[?#]/, ''));
 };
 
-const extractDisplayedXaiCode = (value: string): string => {
+const extractDisplayedCode = (value: string): string => {
   const trimmed = value.trim();
   const codeMatch = trimmed.match(/\bcode\s*[:=]\s*([^\s&]+)/i);
   return (codeMatch?.[1] ?? trimmed).trim();
 };
 
-const buildXaiCallbackUrl = (input: string, state?: string): string | null => {
+const buildCallbackUrl = (baseUrl: string, input: string, state?: string): string | null => {
   const trimmed = input.trim();
   if (!trimmed) return null;
   if (isAbsoluteHttpUrl(trimmed)) return trimmed;
@@ -51,7 +56,7 @@ const buildXaiCallbackUrl = (input: string, state?: string): string | null => {
     const callbackState = params.get('state')?.trim() || state?.trim();
     if (!callbackState) return null;
 
-    const callbackUrl = new URL(XAI_CALLBACK_URL);
+    const callbackUrl = new URL(baseUrl);
     callbackUrl.searchParams.set('state', callbackState);
     if (code) callbackUrl.searchParams.set('code', code);
     if (error) callbackUrl.searchParams.set('error', error);
@@ -59,11 +64,11 @@ const buildXaiCallbackUrl = (input: string, state?: string): string | null => {
     return callbackUrl.toString();
   }
 
-  const code = extractDisplayedXaiCode(trimmed);
+  const code = extractDisplayedCode(trimmed);
   const callbackState = state?.trim();
   if (!code || !callbackState) return null;
 
-  const callbackUrl = new URL(XAI_CALLBACK_URL);
+  const callbackUrl = new URL(baseUrl);
   callbackUrl.searchParams.set('code', code);
   callbackUrl.searchParams.set('state', callbackState);
   return callbackUrl.toString();
@@ -74,6 +79,7 @@ export const resolveCallbackUrl = (
   input: string,
   state?: string
 ): string | null => {
-  if (provider !== 'xai') return input.trim();
-  return buildXaiCallbackUrl(input, state);
+  if (provider === 'devin') return input.trim();
+  const baseUrl = provider === 'xai' ? XAI_CALLBACK_URL : MANUAL_CALLBACK_URL;
+  return buildCallbackUrl(baseUrl, input, state);
 };
