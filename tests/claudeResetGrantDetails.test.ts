@@ -40,7 +40,8 @@ describe('Claude reset grant details', () => {
     expect(markup).toContain('class="codexResetCredits"');
     expect(markup).toContain('class="codexResetCreditRow"');
     expect(markup).toContain(resolveTimeZoneLabel());
-    expect(markup).toContain('Launch · 2 / 3 resets remaining');
+    expect(markup).toContain('5-hour reset · 2 / 3 resets remaining');
+    expect(markup).toContain('title="Launch"');
     expect(markup).toContain(formatInstantShort(expiry));
     expect(markup).toContain('class="quotaResetRelative"');
     expect(markup).toContain('in 11 days');
@@ -75,8 +76,48 @@ describe('Claude reset grant details', () => {
     expect(markup).not.toContain('<button');
   });
 
+  test('names weekly and Fable grants by the windows they clear', () => {
+    const markup = render([
+      grant({
+        id: 'weekly',
+        label: 'One full limit reset (November 2026)',
+        resetsTotal: 1,
+        resetsLeft: 1,
+        clears: ['seven_day', 'seven_day_overage_included'],
+        resetType: 'full',
+      }),
+      grant({
+        id: 'fable',
+        label: 'New model launch: one Fable reset',
+        resetsTotal: 1,
+        resetsLeft: 1,
+        clears: ['seven_day_overage_included'],
+        endsAt: new Date(expiry + 90 * 86400_000).toISOString(),
+      }),
+    ]);
+    expect(markup).toContain('>Weekly reset</span>');
+    expect(markup).toContain('>Fable reset</span>');
+    expect(markup.indexOf('Weekly reset')).toBeLessThan(markup.indexOf('Fable reset'));
+    // A single-use grant needs no count; the provider's wording stays in the tooltip.
+    expect(markup).not.toContain('resets remaining');
+    expect(markup).toContain('title="One full limit reset (November 2026)"');
+    expect(markup).toContain('title="New model launch: one Fable reset"');
+  });
+
+  test('a Fable give-back grant stays a Fable reset whatever else it lists', () => {
+    const markup = render([grant({ clears: ['seven_day'], givesBackWeekly: true })]);
+    expect(markup).toContain('Fable reset');
+    expect(markup).not.toContain('Weekly reset');
+  });
+
+  test('falls back to the declared type, then to the provider label', () => {
+    expect(render([grant({ clears: [], resetType: 'full' })])).toContain('Full reset');
+    const markup = render([grant({ clears: [], label: 'Mystery grant' })]);
+    expect(markup).toContain('Mystery grant · 2 / 3 resets remaining');
+  });
+
   test('translates fallback labels', () => {
-    const markup = render([grant({ label: '', endsAt: null })]);
+    const markup = render([grant({ label: '', clears: [], endsAt: null })]);
     expect(markup).toContain(i18n.t('claude_reset.grant_number', { index: 1 }));
     expect(markup).toContain(i18n.t('claude_reset.expiry_unknown'));
     expect(markup).not.toContain('claude_reset.');

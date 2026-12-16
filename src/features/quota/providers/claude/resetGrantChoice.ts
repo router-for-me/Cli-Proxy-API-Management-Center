@@ -9,6 +9,20 @@ export function resetGrantKind(grant?: AnthropicResetGrant) {
   return grant?.resetType ?? 'unknown';
 }
 
+/**
+ * Name a grant by the limit it restores, judged from the windows it clears: a grant that
+ * clears the weekly window is a weekly reset even when its declared type says "full".
+ * The declared type is only a fallback.
+ */
+export function resetGrantScope(grant?: AnthropicResetGrant) {
+  if (grant?.givesBackWeekly) return 'fable';
+  const clears = grant?.clears ?? [];
+  if (clears.includes('seven_day')) return 'weekly';
+  if (clears.includes('seven_day_overage_included')) return 'fable';
+  if (clears.includes('five_hour')) return 'session';
+  return resetGrantKind(grant);
+}
+
 /** Never substitute the recommendation or another grant for an explicit choice. */
 export function canChooseResetGrant(
   status: AnthropicResetGrantStatus | null,
