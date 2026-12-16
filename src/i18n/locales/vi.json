@@ -2104,6 +2104,7 @@
     },
     "providerNames": {
       "aiCodeMirror": "AIcodemirror",
+      "modelGo": "ModelGo",
       "gemini": "Gemini",
       "interactions": "Interactions API",
       "codex": "Codex",

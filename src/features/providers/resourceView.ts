@@ -25,11 +25,12 @@ import type {
 } from './types';
 
 /** Brands that live in the "quick fill" partner section of the brand strip, in display order. */
-export const QUICK_FILL_BRAND_ORDER = ['fennoAI', 'qiniuCloud', 'aiCodeMirror'] as const;
+export const QUICK_FILL_BRAND_ORDER = ['modelGo', 'fennoAI', 'qiniuCloud', 'aiCodeMirror'] as const;
 
 const QUICK_FILL_BRANDS: ReadonlySet<string> = new Set(QUICK_FILL_BRAND_ORDER);
 
-export const isQuickFillBrand = (brand: string): boolean => QUICK_FILL_BRANDS.has(brand);
+export const isQuickFillBrand = (brand: string): brand is (typeof QUICK_FILL_BRAND_ORDER)[number] =>
+  QUICK_FILL_BRANDS.has(brand);
 
 /** Splits groups into the regular provider strip and the quick-fill partner strip. */
 export const partitionProviderGroups = (

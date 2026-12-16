@@ -6,6 +6,7 @@ import { buildApiKeyFunRaw } from './sponsor';
 import { buildAiCodeMirrorRaw } from './aiCodeMirror';
 import { buildQiniuCloudRaw } from './qiniuCloud';
 import { buildFennoAIRaw } from './fennoAI';
+import { buildModelGoRaw } from './modelGo';
 import { buildKimiRaw } from './kimi';
 
 const candidates = {
@@ -13,6 +14,7 @@ const candidates = {
   aiCodeMirror: buildAiCodeMirrorRaw,
   qiniuCloud: buildQiniuCloudRaw,
   fennoAI: buildFennoAIRaw,
+  modelGo: buildModelGoRaw,
   kimi: buildKimiRaw,
 };
 

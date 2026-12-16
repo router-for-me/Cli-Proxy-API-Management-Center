@@ -95,6 +95,7 @@ describe('resource view logic', () => {
 
   test('quick-fill partners are split out and ordered after regular providers', () => {
     const { providers, quickFill } = partitionProviderGroups([
+      group('modelGo'),
       group('aiCodeMirror'),
       group('gemini'),
       group('fennoAI'),
@@ -102,7 +103,12 @@ describe('resource view logic', () => {
       group('qiniuCloud'),
     ]);
     expect(providers.map((g) => g.id)).toEqual(['gemini', 'kimi']);
-    expect(quickFill.map((g) => g.id)).toEqual(['fennoAI', 'qiniuCloud', 'aiCodeMirror']);
+    expect(quickFill.map((g) => g.id)).toEqual([
+      'modelGo',
+      'fennoAI',
+      'qiniuCloud',
+      'aiCodeMirror',
+    ]);
   });
 
   test('sponsor bundles carry no request health; others always resolve a status bar', () => {
@@ -246,6 +252,7 @@ describe('provider picker', () => {
     group('fennoAI'),
     group('qiniuCloud'),
     group('aiCodeMirror'),
+    group('modelGo'),
   ];
 
   test('features quick-connect partners first with connect and register actions', () => {
@@ -254,13 +261,16 @@ describe('provider picker', () => {
     const official = html.indexOf(en.providersPage.picker.official);
     expect(featured).toBeGreaterThanOrEqual(0);
     expect(featured).toBeLessThan(official);
-    for (const name of ['FennoAI', en.providersPage.providerNames.qiniuCloud]) {
+    for (const name of ['FennoAI', en.providersPage.providerNames.qiniuCloud, 'ModelGo']) {
       expect(html).toContain(`aria-label="${en.providersPage.picker.connect} ${name}"`);
       expect(html.indexOf(name)).toBeLessThan(official);
     }
     const links = [...html.matchAll(/<a[^>]*target="_blank"[^>]*>/g)];
-    // Three partners plus the Kimi registration link.
-    expect(links).toHaveLength(4);
+    // Four partners plus the Kimi registration link.
+    expect(links).toHaveLength(5);
+    expect(html).toContain(
+      'https://modelgo.ai/?utm_source=cliproxyapi&amp;utm_medium=sponsorship&amp;utm_content=app&amp;campaign_id=cliproxyapi&amp;ad_group_id=app'
+    );
     expect(html).toContain(en.providersPage.picker.oneKey.replace('{{count}}', '2'));
   });
 

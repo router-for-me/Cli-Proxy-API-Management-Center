@@ -4,7 +4,7 @@ import { IconExternalLink, IconPencil, IconPlus } from '@/components/ui/icons';
 import type { ProviderRecentUsageMap } from '@/components/providers/utils';
 import { connectionCardSummary } from '../connectionCardSummary';
 import { getKimiAffiliateUrl } from '../kimi';
-import { getConnectionFormTarget, resolveResourceUsage } from '../resourceView';
+import { getConnectionFormTarget, isQuickFillBrand, resolveResourceUsage } from '../resourceView';
 import { getSponsorProviderDefinition } from '../sponsorDefinitions';
 import type {
   NativeSection,
@@ -60,7 +60,7 @@ interface BrandPanelProps {
 
 const resolveRegistrationUrl = (group: ProviderGroup, language: string): string | null => {
   if (group.id === 'kimi') return getKimiAffiliateUrl(language);
-  if (group.id === 'fennoAI' || group.id === 'qiniuCloud' || group.id === 'aiCodeMirror') {
+  if (isQuickFillBrand(group.id)) {
     return getSponsorProviderDefinition(group.id).affiliateUrl ?? null;
   }
   return null;
