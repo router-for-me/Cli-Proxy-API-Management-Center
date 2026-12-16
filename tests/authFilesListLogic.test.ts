@@ -42,6 +42,12 @@ describe('resolveAuthFileQuotaType', () => {
     expect(resolveAuthFileQuotaType(authFile({ type: 'kimi' }), 'all')).toBe('kimi');
   });
 
+  test('uses Kimi quota for international credentials on both all and kimi-ai tabs', () => {
+    const file = authFile({ type: 'kimi-ai', provider: 'kimi-ai' });
+    expect(resolveAuthFileQuotaType(file, 'all')).toBe('kimi');
+    expect(resolveAuthFileQuotaType(file, 'kimi-ai')).toBe('kimi');
+  });
+
   test('does not expose quota for unsupported or mismatched providers', () => {
     expect(resolveAuthFileQuotaType(authFile({ type: 'gemini' }), 'all')).toBeNull();
     expect(resolveAuthFileQuotaType(authFile({ type: 'codex' }), 'claude')).toBeNull();

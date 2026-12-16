@@ -5,7 +5,10 @@
 import type { AuthFileItem } from '@/types';
 
 export function resolveAuthProvider(file: AuthFileItem): string {
-  const raw = file.provider ?? file.type ?? '';
+  return normalizeQuotaProviderKey(file.provider ?? file.type ?? '');
+}
+
+export function normalizeQuotaProviderKey(raw: string): string {
   const key = String(raw).trim().toLowerCase().replace(/_/g, '-');
   if (key === 'x-ai' || key === 'grok') return 'xai';
   // Kimi International (kimi.ai) accounts share Kimi's quota API on another host.
