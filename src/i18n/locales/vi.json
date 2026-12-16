@@ -482,6 +482,7 @@
     "fetch_all": "Lấy tất cả"
   },
   "google_ultra_quota": {
+    "monthly": "Hạn mức chung hằng tháng",
     "empty_title": "Không có File OAuth Google(SIWG)",
     "empty_desc": "Đăng nhập bằng Google(SIWG) OAuth để xem quota.",
     "idle": "Kiểm tra quota",

@@ -659,6 +659,7 @@
     "remaining": "Осталось {{percent}}%"
   },
   "google_ultra_quota": {
+    "monthly": "Общая месячная квота",
     "empty_title": "Файлы авторизации Google(SIWG) OAuth отсутствуют",
     "empty_desc": "Войдите через Google(SIWG) OAuth, чтобы увидеть квоту.",
     "idle": "Проверить квоту",

@@ -9,20 +9,30 @@ test('SIWG uses its built-in quota adapter unless disabled', () => {
   expect(resolveQuotaProviderType({ ...file, disabled: true })).toBeNull();
 });
 
-test('keeps fractional remaining quota, reset instant and proto3 zero', () => {
+test('uses the shared remaining percentage and reset instead of per-model usage', () => {
   const resetTime = '2026-12-09T08:00:00Z';
-  const group = parseGoogleUltraGroup('example', {
-    quotaItems: [{ type: 'TOKENS', resetTime, remainingPercentage: 99.9 }, { type: 'REQUESTS' }],
+  const group = parseGoogleUltraGroup({
+    remainingPercentage: 99.9,
+    resetTime,
+    modelUsages: [{ modelId: 'example', usedPercentage: 0.1 }],
   });
+  expect(group?.buckets).toHaveLength(1);
   expect(group?.buckets[0]?.remainingFraction).toBeCloseTo(0.999);
   expect(group?.buckets[0]?.resetAtMs).toBe(Date.parse(resetTime));
-  expect(group?.buckets[1]?.remainingFraction).toBe(0);
+});
+
+test('handles snake case, explicit zero and omitted proto3 zero', () => {
+  const reset_time = '2026-12-09T08:00:00Z';
+  const group = parseGoogleUltraGroup({ remaining_percentage: 42, reset_time });
+  expect(group?.buckets[0]?.remainingFraction).toBe(0.42);
+  expect(group?.buckets[0]?.resetTime).toBe(reset_time);
+  for (const body of [{ remainingPercentage: 0 }, { resetTime: reset_time }]) {
+    expect(parseGoogleUltraGroup(body)?.buckets[0]?.remainingFraction).toBe(0);
+  }
 });
 
 test('SIWG quota resets do not appear on the timeline', () => {
-  const group = parseGoogleUltraGroup('example', {
-    quotaItems: [{ type: 'TOKENS', resetTime: '2026-12-09T08:00:00Z' }],
-  });
+  const group = parseGoogleUltraGroup({ resetTime: '2026-12-09T08:00:00Z' });
   const quota = { status: 'success', groups: [group] };
   const lanes = buildTimelineLanes({
     name: 'fixture',
@@ -37,10 +47,13 @@ test('missing or malformed items do not report a depleted quota', () => {
   for (const body of [
     null,
     {},
-    { quotaItems: [] },
-    { quotaItems: [{}] },
-    { quotaItems: [{ type: 'TOKENS', remainingPercentage: null }] },
-    { quotaItems: [{ type: 'TOKENS', remainingPercentage: 101 }] },
+    { quotaItems: [{ type: 'TOKENS' }] },
+    { resetTime: 'invalid' },
+    { resetTime: '2026' },
+    { remainingPercentage: null },
+    { remainingPercentage: '0', resetTime: '2026-12-09T08:00:00Z' },
+    { remainingPercentage: -1 },
+    { remainingPercentage: 101 },
   ])
-    expect(parseGoogleUltraGroup('example', body)).toBeNull();
+    expect(parseGoogleUltraGroup(body)).toBeNull();
 });

@@ -653,6 +653,7 @@
     "remaining": "剩余 {{percent}}%"
   },
   "google_ultra_quota": {
+    "monthly": "每月共享额度",
     "empty_title": "暂无 Google(SIWG) OAuth 认证",
     "empty_desc": "使用 Google(SIWG) OAuth 登录后即可查看额度。",
     "idle": "查询额度",

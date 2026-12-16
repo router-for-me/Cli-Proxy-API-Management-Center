@@ -15,7 +15,7 @@ export function GoogleUltraQuotaBody({ quota, classes }: QuotaBodyProps<GoogleUl
             return (
               <div key={bucket.id} className={classes.quotaRow}>
                 <div className={classes.quotaRowHeader}>
-                  <span className={classes.quotaModel}>{bucket.label}</span>
+                  <span className={classes.quotaModel}>{t(bucket.label)}</span>
                   <div className={classes.quotaMeta}>
                     <span className={classes.quotaPercent}>
                       {t('plugin_quota.remaining_percent', { percent })}
@@ -31,11 +31,6 @@ export function GoogleUltraQuotaBody({ quota, classes }: QuotaBodyProps<GoogleUl
               </div>
             );
           })}
-        </div>
-      ))}
-      {quota.modelErrors?.map((message) => (
-        <div key={message} className={classes.quotaMessage}>
-          {t('google_ultra_quota.load_failed', { message })}
         </div>
       ))}
     </>
