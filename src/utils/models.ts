@@ -10,7 +10,38 @@ export interface ModelInfo {
   alias?: string;
   displayName?: string;
   description?: string;
+  /** Reasoning efforts advertised by the endpoint (OpenRouter `reasoning.supported_efforts`). */
+  reasoningLevels?: string[];
 }
+
+const REASONING_LEVEL_SET = new Set([
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'auto',
+]);
+
+/** Parse an endpoint's advertised reasoning efforts, if any. */
+const readReasoningLevels = (entry: Record<string, unknown>): string[] | undefined => {
+  const reasoning = entry.reasoning;
+  if (!reasoning || typeof reasoning !== 'object' || Array.isArray(reasoning)) return undefined;
+  const efforts = (reasoning as Record<string, unknown>).supported_efforts;
+  if (!Array.isArray(efforts)) return undefined;
+  const seen = new Set<string>();
+  const levels: string[] = [];
+  for (const raw of efforts) {
+    if (typeof raw !== 'string') continue;
+    const level = raw.trim().toLowerCase();
+    if (!REASONING_LEVEL_SET.has(level) || seen.has(level)) continue;
+    seen.add(level);
+    levels.push(level);
+  }
+  return levels.length ? levels : undefined;
+};
 
 const MODEL_CATEGORIES = [
   { id: 'devin', label: 'Devin', patterns: [] },
@@ -68,6 +99,10 @@ export function normalizeModelList(payload: unknown, { dedupe = false } = {}): M
     }
     if (description) {
       model.description = String(description);
+    }
+    const reasoningLevels = readReasoningLevels(entry);
+    if (reasoningLevels) {
+      model.reasoningLevels = reasoningLevels;
     }
     return model;
   };

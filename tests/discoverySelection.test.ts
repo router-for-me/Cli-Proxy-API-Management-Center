@@ -199,3 +199,52 @@ test('panel renders existing names as selected editable checkboxes and disables 
   expect(html).toContain('Selection sync hint');
   expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Apply \+0 \/ -0<\/button>/);
 });
+
+describe('endpoint reasoning efforts', () => {
+  test('normalizeModelList parses OpenRouter supported_efforts only', () => {
+    const models = normalizeModelList({
+      data: [
+        {
+          id: 'meta/muse-ember-1.1:free',
+          reasoning: {
+            mandatory: true,
+            supported_efforts: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+            default_effort: 'max',
+          },
+        },
+        { id: 'plain-model' },
+        { id: 'bad-efforts', reasoning: { supported_efforts: ['bogus', 3, ' HIGH '] } },
+        { id: 'empty-efforts', reasoning: { supported_efforts: [] } },
+      ],
+    });
+    expect(models).toEqual([
+      {
+        name: 'meta/muse-ember-1.1:free',
+        reasoningLevels: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+      },
+      { name: 'plain-model' },
+      { name: 'bad-efforts', reasoningLevels: ['high'] },
+      { name: 'empty-efforts' },
+    ]);
+  });
+
+  test('new rows carry discovered levels as thinking config; existing rows are untouched', () => {
+    const existing: ModelEntryInput = { name: 'meta/muse-ember-1.1:free', alias: 'mine' };
+    const discovered: ModelInfo[] = [
+      {
+        name: 'meta/muse-ember-1.1:free',
+        reasoningLevels: ['max', 'xhigh', 'high', 'medium', 'low', 'minimal'],
+      },
+      { name: 'b', reasoningLevels: ['low', 'high'] },
+    ];
+    const result = syncDiscoveredModels([existing], discovered, discovered);
+    expect(result[0]).toBe(existing);
+    expect(result[1]).toEqual({
+      name: 'b',
+      alias: '',
+      thinkingJson: '{"levels":["low","high"]}',
+      thinkingLevels: ['low', 'high'],
+      thinkingLevelsTouched: true,
+    });
+  });
+});
