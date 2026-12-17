@@ -16,6 +16,7 @@ export type VaultHeaderProps = {
   uploading: boolean;
   disableControls: boolean;
   onUpload: () => void;
+  onPasteImport?: () => void;
   onRefresh: () => void;
   refreshingCredentials?: boolean;
   credentialRefreshDisabled?: boolean;
@@ -39,6 +40,7 @@ export function VaultHeader(props: VaultHeaderProps) {
     uploading,
     disableControls,
     onUpload,
+    onPasteImport,
     onRefresh,
     refreshingCredentials = false,
     credentialRefreshDisabled = false,
@@ -119,6 +121,16 @@ export function VaultHeader(props: VaultHeaderProps) {
           {uploading ? <LoadingSpinner size={14} /> : <IconUpload size={15} />}
           {t('auth_files.upload_button')}
         </button>
+        {onPasteImport && (
+          <button
+            type="button"
+            className={styles.ghostAction}
+            onClick={onPasteImport}
+            disabled={disableControls || uploading}
+          >
+            粘贴导入 / Paste
+          </button>
+        )}
       </div>
     </header>
   );

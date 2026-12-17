@@ -23,9 +23,11 @@ import {
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
 import { apiClient } from '@/services/api/client';
+import { pluginsApi } from '@/services/api/plugins';
 import { CredentialRecoveryDialog } from './components/CredentialRecoveryDialog';
 import { AuthFileCard } from '@/features/authFiles/components/AuthFileCard';
 import { AuthFileDetailsSheet } from '@/features/authFiles/components/AuthFileDetailsSheet';
+import { PasteCredentialDialog } from '@/features/authFiles/components/PasteCredentialDialog';
 import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { AuthFileRefreshResults } from '@/features/authFiles/components/AuthFileRefreshResults';
 import { AuthFileModelsModal } from '@/features/authFiles/components/AuthFileModelsModal';
@@ -108,6 +110,8 @@ export function AuthFilesPage() {
   const [pageSizeInput, setPageSizeInput] = useState('9');
   const [sortMode, setSortMode] = useState<AuthFilesSortMode>('default');
   const [uiStateHydrated, setUiStateHydrated] = useState(false);
+  const [pasteImportOpen, setPasteImportOpen] = useState(false);
+  const [pasteImporterAvailable, setPasteImporterAvailable] = useState(false);
 
   const {
     modelsModalOpen,
@@ -194,6 +198,32 @@ export function AuthFilesPage() {
   });
 
   const disableControls = connectionStatus !== 'connected' || refreshingAllCredentials;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (connectionStatus !== 'connected') {
+      setPasteImporterAvailable(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+    void pluginsApi
+      .list()
+      .then((response) => {
+        if (cancelled) return;
+        setPasteImporterAvailable(
+          response.plugins.some(
+            (plugin) => plugin.id === 'cpa-credential-splitter' && plugin.effectiveEnabled
+          )
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setPasteImporterAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [connectionStatus]);
   const normalizedFilter = normalizeProviderKey(String(filter));
   const quotaFilterType: QuotaProviderType | null = QUOTA_PROVIDER_TYPES.has(
     normalizedFilter as QuotaProviderType
@@ -612,6 +642,7 @@ export function AuthFilesPage() {
         uploading={uploading}
         disableControls={disableControls}
         onUpload={handleUploadClick}
+        onPasteImport={pasteImporterAvailable ? () => setPasteImportOpen(true) : undefined}
         onRefresh={() => void handleHeaderRefresh()}
         refreshingCredentials={refreshingAllCredentials}
         credentialRefreshDisabled={Object.keys(manualRefreshing).length > 0}
@@ -797,6 +828,15 @@ export function AuthFilesPage() {
         onCopyText={copyTextWithNotification}
         onSave={handlePrefixProxySave}
         onChange={handlePrefixProxyChange}
+      />
+
+      <PasteCredentialDialog
+        open={pasteImportOpen}
+        onClose={() => setPasteImportOpen(false)}
+        onImported={() => {
+          invalidateDerivedCaches();
+          void loadFiles({ background: true });
+        }}
       />
 
       <BatchActionBar
