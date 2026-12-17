@@ -9,6 +9,7 @@
  */
 
 import { afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import axios, { type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import type { TFunction } from 'i18next';
 import { createElement } from 'react';
@@ -16,7 +17,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/i18n';
 import { apiClient } from '@/services/api/client';
-import { oauthApi } from '@/services/api/oauth';
+import { EnterpriseLoginUnsupportedError, oauthApi } from '@/services/api/oauth';
 import { normalizeAuthFilesResponse } from '@/services/api/authFiles';
 import {
   antigravitySubscriptionApi,
@@ -99,7 +100,8 @@ describe('enterprise project ID validation mirrors the backend', () => {
 });
 
 describe('oauthApi.startAuth enterprise contract', () => {
-  const capture = () => {
+  const ACKNOWLEDGED = { auth_mode: ENTERPRISE, project_id: PROJECT };
+  const capture = (extra: Record<string, unknown> = ACKNOWLEDGED) => {
     const sent: Array<{ method: string; uri: string; body: unknown }> = [];
     const adapter = async (config: InternalAxiosRequestConfig): Promise<AxiosResponse> => {
       sent.push({
@@ -109,7 +111,12 @@ describe('oauthApi.startAuth enterprise contract', () => {
       });
       return {
         config,
-        data: { status: 'ok', url: 'https://accounts.google.com/o/oauth2/auth', state: 'st' },
+        data: {
+          status: 'ok',
+          url: 'https://accounts.google.com/o/oauth2/auth',
+          state: 'st',
+          ...extra,
+        },
         status: 200,
         statusText: 'OK',
         headers: {},
@@ -123,9 +130,14 @@ describe('oauthApi.startAuth enterprise contract', () => {
     const post = spyOn(apiClient, 'post').mockImplementation((url, data, config) =>
       realPost(url, data, { ...config, adapter })
     );
+    const realDelete = apiClient.delete.bind(apiClient);
+    const del = spyOn(apiClient, 'delete').mockImplementation((url, config) =>
+      realDelete(url, { ...config, adapter })
+    );
     restorers.push(
       () => get.mockRestore(),
-      () => post.mockRestore()
+      () => post.mockRestore(),
+      () => del.mockRestore()
     );
     return sent;
   };
@@ -175,6 +187,50 @@ describe('oauthApi.startAuth enterprise contract', () => {
       ['GET', '/oauth/auth-url?provider=antigravity&is_webui=true', undefined],
       ['GET', '/oauth/auth-url?provider=codex&is_webui=true', undefined],
     ]);
+  });
+
+  // A backend that predates enterprise login answers 200, ignores the options and would run a
+  // consumer login. Without its acknowledgment the session is cancelled and the login refused.
+  test.each([
+    ['ignores the options', {}],
+    ['acknowledges a consumer login', { auth_mode: 'personal_consumer' }],
+    ['returns a malformed acknowledgment', { auth_mode: 42 }],
+  ])('a backend that %s is refused and its session cancelled', async (_name, extra) => {
+    const sent = capture(extra);
+    await expect(
+      oauthApi.startAuth('antigravity', undefined, { antigravityEnterpriseProject: PROJECT })
+    ).rejects.toBeInstanceOf(EnterpriseLoginUnsupportedError);
+    expect(sent.map(({ method, uri }) => [method, uri])).toEqual([
+      ['POST', '/oauth/auth-url'],
+      ['DELETE', '/oauth/session?state=st'],
+    ]);
+  });
+
+  test('the acknowledgment is matched without regard to case or padding', async () => {
+    capture({ auth_mode: ' Business_Licensed_Enterprise ' });
+    const res = await oauthApi.startAuth('antigravity', undefined, {
+      antigravityEnterpriseProject: PROJECT,
+    });
+    expect(res.state).toBe('st');
+  });
+
+  test('a login that asked for no enterprise mode needs no acknowledgment', async () => {
+    const sent = capture({});
+    await oauthApi.startAuth('antigravity', undefined, {
+      proxyUrl: 'http://proxy.example.com:8080',
+    });
+    await oauthApi.startAuth('antigravity');
+    expect(sent.map(({ method }) => method)).toEqual(['POST', 'GET']);
+  });
+
+  test('the refusal is shown as a translated message in every locale', () => {
+    const hook = readFileSync('src/features/oauth/hooks/useOAuthFlows.ts', 'utf8');
+    expect(hook).toContain('isEnterpriseLoginUnsupportedError(err)');
+    expect(hook).toContain("t('auth_login.antigravity_enterprise_unsupported')");
+    for (const locale of ['en', 'zh-CN', 'zh-TW', 'ru', 'vi', 'ko', 'tr']) {
+      const messages = JSON.parse(readFileSync(`src/i18n/locales/${locale}.json`, 'utf8'));
+      expect(messages.auth_login.antigravity_enterprise_unsupported?.trim()).toBeTruthy();
+    }
   });
 });
 

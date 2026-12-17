@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore, useConfigStore, useNotificationStore } from '@/stores';
 import { oauthApi, pluginsApi } from '@/services/api';
+import { isEnterpriseLoginUnsupportedError } from '@/services/api/oauth';
 import { getErrorMessage, isRecord } from '@/utils/helpers';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import { createOAuthAttempts, type OAuthAttempt } from '../oauthAttempts';
@@ -358,7 +359,9 @@ export function useOAuthFlows({ providerCards, isFocused }: UseOAuthFlowsOptions
         ? t('auth_login.login_proxy_invalid')
         : projectRejected
           ? t('auth_login.antigravity_enterprise_project_invalid')
-          : getErrorMessage(err);
+          : isEnterpriseLoginUnsupportedError(err)
+            ? t('auth_login.antigravity_enterprise_unsupported')
+            : getErrorMessage(err);
       updateProviderState(provider, { status: 'error', error: message, polling: false });
       notify(
         provider,

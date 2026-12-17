@@ -927,6 +927,7 @@
     "antigravity_enterprise_project_hint": "貴組織企業授權所綁定的專案。登入時會驗證該專案的授權。",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "請輸入有效的專案 ID：6-30 個小寫字母、數字或連字號，並以字母開頭。",
+    "antigravity_enterprise_unsupported": "此伺服器不支援企業登入，登入已取消。請更新 CLI Proxy API 後再試。",
     "antigravity_enterprise_continue": "繼續登入",
     "antigravity_enterprise_in_use": "企業專案",
     "copilot_oauth_title": "GitHub Copilot OAuth",

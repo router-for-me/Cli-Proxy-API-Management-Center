@@ -948,6 +948,7 @@
     "antigravity_enterprise_project_hint": "Проект, к которому привязана корпоративная лицензия вашей организации. Лицензия проверяется для этого проекта при входе.",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "Введите корректный ID проекта: 6-30 строчных букв, цифр или дефисов, начиная с буквы.",
+    "antigravity_enterprise_unsupported": "Этот сервер не поддерживает корпоративный вход, поэтому вход отменён. Обновите CLI Proxy API и повторите попытку.",
     "antigravity_enterprise_continue": "Перейти ко входу",
     "antigravity_enterprise_in_use": "Корпоративный проект",
     "copilot_oauth_title": "GitHub Copilot OAuth",

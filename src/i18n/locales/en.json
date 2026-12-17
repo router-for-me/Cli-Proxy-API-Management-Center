@@ -934,6 +934,7 @@
     "antigravity_enterprise_project_hint": "The project your organization's enterprise licence is attached to. The licence is checked for this project when you sign in.",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "Enter a valid project ID: 6-30 lowercase letters, digits or hyphens, starting with a letter.",
+    "antigravity_enterprise_unsupported": "This server does not support enterprise sign-in, so the login was cancelled. Update CLI Proxy API and try again.",
     "antigravity_enterprise_continue": "Continue to sign-in",
     "antigravity_enterprise_in_use": "Enterprise project",
     "copilot_oauth_title": "GitHub Copilot OAuth",

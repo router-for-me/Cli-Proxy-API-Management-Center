@@ -927,6 +927,7 @@
     "antigravity_enterprise_project_hint": "贵组织企业许可所绑定的项目。登录时会校验该项目的许可。",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "请输入有效的项目 ID：6-30 位小写字母、数字或连字符，并以字母开头。",
+    "antigravity_enterprise_unsupported": "此服务器不支持企业登录，登录已取消。请更新 CLI Proxy API 后重试。",
     "antigravity_enterprise_continue": "继续登录",
     "antigravity_enterprise_in_use": "企业项目",
     "copilot_oauth_title": "GitHub Copilot OAuth",

@@ -862,6 +862,7 @@
     "antigravity_enterprise_project_hint": "Dự án gắn với giấy phép doanh nghiệp của tổ chức bạn. Giấy phép được kiểm tra cho dự án này khi đăng nhập.",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "Nhập ID dự án hợp lệ: 6-30 chữ thường, chữ số hoặc dấu gạch nối, bắt đầu bằng chữ cái.",
+    "antigravity_enterprise_unsupported": "Máy chủ này không hỗ trợ đăng nhập doanh nghiệp nên phiên đăng nhập đã bị hủy. Hãy cập nhật CLI Proxy API rồi thử lại.",
     "antigravity_enterprise_continue": "Tiếp tục đăng nhập",
     "antigravity_enterprise_in_use": "Dự án doanh nghiệp",
     "kimi_oauth_title": "Kimi OAuth",

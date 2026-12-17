@@ -934,6 +934,7 @@
     "antigravity_enterprise_project_hint": "Kuruluşunuzun kurumsal lisansının bağlı olduğu proje. Giriş yaparken lisans bu proje için doğrulanır.",
     "antigravity_enterprise_project_placeholder": "my-company-project",
     "antigravity_enterprise_project_invalid": "Geçerli bir proje kimliği girin: harfle başlayan 6-30 küçük harf, rakam veya kısa çizgi.",
+    "antigravity_enterprise_unsupported": "Bu sunucu kurumsal oturum açmayı desteklemediği için oturum açma iptal edildi. CLI Proxy API'yi güncelleyip yeniden deneyin.",
     "antigravity_enterprise_continue": "Girişe devam et",
     "antigravity_enterprise_in_use": "Kurumsal proje",
     "copilot_oauth_title": "GitHub Copilot OAuth",

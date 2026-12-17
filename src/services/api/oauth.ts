@@ -27,7 +27,22 @@ export interface OAuthStartResponse {
   user_code?: string;
   flow?: string;
   expires_in?: number;
+  /** Antigravity only: the account type the backend will complete this session as. */
+  auth_mode?: string;
+  /** Antigravity enterprise only: the project whose licence the backend will verify. */
+  project_id?: string;
 }
+
+/** The backend started a login without acknowledging the enterprise mode that was requested. */
+export class EnterpriseLoginUnsupportedError extends Error {
+  constructor() {
+    super('The server did not acknowledge the enterprise login');
+    this.name = 'EnterpriseLoginUnsupportedError';
+  }
+}
+
+export const isEnterpriseLoginUnsupportedError = (error: unknown): boolean =>
+  error instanceof EnterpriseLoginUnsupportedError;
 
 export interface OAuthCallbackResponse {
   status: 'ok';
@@ -68,6 +83,24 @@ export interface OAuthStartOptions {
   antigravityEnterpriseProject?: string;
 }
 
+/**
+ * A backend that predates enterprise login accepts auth_mode and project_id, ignores them and
+ * starts a consumer login. Only a response that echoes the enterprise mode is an enterprise
+ * session; any other session is cancelled and the login refused.
+ */
+const requireEnterpriseAcknowledgment = async (
+  response: OAuthStartResponse
+): Promise<OAuthStartResponse> => {
+  const mode = typeof response?.auth_mode === 'string' ? response.auth_mode : '';
+  if (mode.trim().toLowerCase() === ANTIGRAVITY_ENTERPRISE_AUTH_MODE) return response;
+  const state = typeof response?.state === 'string' ? response.state.trim() : '';
+  if (state) {
+    // Best effort: the refusal stands whether or not the cancel succeeds.
+    await apiClient.delete('/oauth/session', { params: { state } }).catch(() => {});
+  }
+  throw new EnterpriseLoginUnsupportedError();
+};
+
 export interface SiwcBindResponse {
   status: 'ok';
   url: string;
@@ -92,7 +125,7 @@ export const oauthApi = {
     if (proxyUrl || enterpriseProject) {
       // The backend rejects proxy_url in the query string, so everything moves to the body.
       // Enterprise options travel the same way to keep the project out of the URL.
-      return apiClient.post<OAuthStartResponse>(
+      const started = apiClient.post<OAuthStartResponse>(
         '/oauth/auth-url',
         {
           ...params,
@@ -103,6 +136,7 @@ export const oauthApi = {
         },
         signal ? { signal } : undefined
       );
+      return enterpriseProject ? started.then(requireEnterpriseAcknowledgment) : started;
     }
     return apiClient.get<OAuthStartResponse>('/oauth/auth-url', {
       params,
