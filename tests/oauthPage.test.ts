@@ -18,7 +18,11 @@ import {
 } from '@/features/oauth/components/OAuthFlowDialog';
 import { VertexImportDialog } from '@/features/oauth/components/VertexImportDialog';
 import type { ProviderFlowState } from '@/features/oauth/hooks/useOAuthFlows';
-import { resolveCallbackUrl, XAI_CALLBACK_URL } from '@/features/oauth/callbackUrl';
+import {
+  MANUAL_CALLBACK_URL,
+  resolveCallbackUrl,
+  XAI_CALLBACK_URL,
+} from '@/features/oauth/callbackUrl';
 import { resolveFlowView, splitAuthUrl } from '@/features/oauth/flowView';
 import { buildPluginOAuthProviderCards, OAUTH_PROVIDERS } from '@/features/oauth/providers';
 import { getTypeColor } from '@/features/authFiles/constants';
@@ -58,7 +62,7 @@ describe('OAuth dialog view resolution', () => {
 });
 
 describe('manual callback input', () => {
-  test('submits non-xAI input verbatim (trimmed)', () => {
+  test('passes absolute non-xAI callback URLs through verbatim (trimmed)', () => {
     expect(resolveCallbackUrl('codex', '  http://localhost:1455/auth/callback?code=c  ')).toBe(
       'http://localhost:1455/auth/callback?code=c'
     );
@@ -79,6 +83,19 @@ describe('manual callback input', () => {
     );
   });
 
+  test('builds a loopback callback URL from a bare code and attempt state for plugins and other providers', () => {
+    const built = new URL(resolveCallbackUrl('acme', 'oauth-code-123', 'st-plugin')!);
+    expect(`${built.origin}${built.pathname}`).toBe(MANUAL_CALLBACK_URL);
+    expect(built.searchParams.get('code')).toBe('oauth-code-123');
+    expect(built.searchParams.get('state')).toBe('st-plugin');
+    expect(
+      new URL(resolveCallbackUrl('acme', 'code: xyz', 'st-plugin')!).searchParams.get('code')
+    ).toBe('xyz');
+    const errUrl = new URL(resolveCallbackUrl('acme', '?error=access_denied', 'st-plugin')!);
+    expect(errUrl.searchParams.get('state')).toBe('st-plugin');
+    expect(errUrl.searchParams.get('error')).toBe('access_denied');
+  });
+
   test('prefers the pasted query state and keeps provider errors', () => {
     const built = new URL(
       resolveCallbackUrl('xai', '?error=access_denied&error_description=no&state=pasted', 'st')!
@@ -88,10 +105,17 @@ describe('manual callback input', () => {
     expect(built.searchParams.get('error_description')).toBe('no');
   });
 
-  test('refuses to invent a state for xAI', () => {
+  test('refuses to invent a state when bare code or query lacks one', () => {
     expect(resolveCallbackUrl('xai', 'abc123')).toBeNull();
     expect(resolveCallbackUrl('xai', 'code=abc123')).toBeNull();
     expect(resolveCallbackUrl('xai', '   ', 'st')).toBeNull();
+    expect(resolveCallbackUrl('acme', 'oauth-code-123')).toBeNull();
+    expect(resolveCallbackUrl('acme', 'code=abc123')).toBeNull();
+    expect(resolveCallbackUrl('acme', '   ', 'st')).toBeNull();
+  });
+
+  test('never synthesizes a callback URL for Devin', () => {
+    expect(resolveCallbackUrl('devin', '  abc123  ', 'st-1')).toBe('abc123');
   });
 });
 
