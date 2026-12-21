@@ -1708,13 +1708,13 @@
     "hide_details": "세부 정보 숨기기"
   },
   "quota_management": {
-    "cooldown_update": "모든 모델 대기 시간 업데이트",
-    "cooldown_hint": "초기화 카드 없이 Codex 한도가 조기에 초기화된 경우 모델 대기 시간을 직접 갱신해야 CPA 요청 오류를 방지할 수 있습니다.",
-    "cooldown_help": "언제 업데이트해야 하나요?",
-    "cooldown_confirm": "모든 페이지의 Codex 계정을 확인합니다. 한도가 복구되면 소량의 한도를 사용해 관련 모델을 테스트합니다. 모두 통과한 경우에만 로컬 대기 시간을 해제합니다. 초기화 카드는 사용하지 않습니다.",
+    "cooldown_update": "모든 모델 쿨다운 갱신",
+    "cooldown_hint": "Codex 한도가 초기화 카드 없이 예정보다 일찍 초기화되면 모델 쿨다운을 직접 갱신하세요. 그렇지 않으면 CPA 요청이 실패할 수 있습니다.",
+    "cooldown_help": "언제 쿨다운을 갱신해야 하나요?",
+    "cooldown_confirm": "모든 페이지의 Codex 계정을 확인합니다. 한도가 남아 있으면 제한된 모델마다 짧은 테스트 요청을 보내 소량의 한도를 사용합니다. 모든 테스트를 통과한 계정만 로컬 쿨다운을 해제합니다. 초기화 카드는 사용하지 않습니다.",
     "cooldown_start": "확인 시작",
     "cooldown_busy": "확인 중…",
-    "cooldown_empty": "갱신할 Codex 대기 시간이 없습니다.",
+    "cooldown_empty": "갱신할 Codex 쿨다운이 없습니다.",
     "cooldown_result": "갱신 {{updated}}개, 유지 {{kept}}개, 미확인 {{failed}}개.",
     "open_verification_link": "인증 링크 열기",
     "search_label": "계정 검색",

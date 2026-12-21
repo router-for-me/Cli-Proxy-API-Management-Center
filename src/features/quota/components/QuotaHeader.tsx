@@ -56,6 +56,7 @@ export function QuotaHeader(props: QuotaHeaderProps) {
         </p>
       </div>
       <div className={styles.actions} data-reveal>
+        {props.cooldownAction}
         <button
           type="button"
           className={styles.primaryAction}
@@ -65,7 +66,6 @@ export function QuotaHeader(props: QuotaHeaderProps) {
           <IconRefreshCw size={14} className={refreshing ? styles.spinning : undefined} />
           {t('quota_management.refresh_page_quotas')}
         </button>
-        {props.cooldownAction}
       </div>
     </header>
   );

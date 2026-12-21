@@ -76,6 +76,8 @@
 
 .actions {
   display: flex;
+  margin-inline-start: auto;
+  justify-content: flex-end;
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
@@ -141,6 +143,8 @@
   }
 
   .actions {
+    margin-inline-start: 0;
+    flex-wrap: wrap-reverse;
     justify-content: flex-start;
   }
 }
