@@ -19,6 +19,7 @@ import {
 import { bindQuotaClasses } from '../types';
 import { QUOTA_ADAPTERS, type QuotaCardState } from '../providers';
 import { isQuotaRefreshDisabled, type QuotaFileEntry } from '../logic';
+import { getQuotaTeamBadge } from '../teamBadge';
 import { useClaudeResetGrants } from '../providers/claude/ClaudeResetGrants';
 import { ClaudeResetGrantDialog } from '../providers/claude/ClaudeResetGrantDialog';
 import { ClaudeResetGrantDetails } from '../providers/claude/ClaudeResetGrantDetails';
@@ -72,6 +73,7 @@ export function QuotaCard(props: QuotaCardProps) {
   const retainedClaudeUsage =
     entry.type === 'claude' && hasClaudeUsageData(quota as ClaudeQuotaState | undefined);
   const displayName = getQuotaDisplayName(file);
+  const teamBadge = getQuotaTeamBadge(file.team);
 
   // Capture the entrance delay only at mount, without a render-time ref read.
   const [mountEntranceDelayMs] = useState<number | null>(entranceDelayMs ?? null);
@@ -160,6 +162,18 @@ export function QuotaCard(props: QuotaCardProps) {
         <span className={styles.fileName} title={displayName}>
           {displayName}
         </span>
+        {teamBadge && (
+          <span
+            className={`${styles.teamBadge} ${teamBadge.shared ? styles.teamBadgeShared : ''}`}
+            title={t('quota_management.team_badge_title', {
+              team: teamBadge.shared ? t('quota_management.shared_pool_badge') : teamBadge.team,
+            })}
+          >
+            {teamBadge.shared
+              ? t('quota_management.shared_pool_badge')
+              : t('quota_management.team_pool_badge', { team: teamBadge.team })}
+          </span>
+        )}
         {glance !== undefined && (
           <button
             type="button"

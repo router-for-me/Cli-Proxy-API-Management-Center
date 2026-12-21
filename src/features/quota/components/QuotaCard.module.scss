@@ -76,6 +76,7 @@
 }
 
 .fileName {
+  flex: 1 1 auto;
   min-width: 0;
   font-family: $font-mono;
   font-size: 12.5px;
@@ -83,6 +84,29 @@
   letter-spacing: 0.01em;
   color: var(--text-primary);
   @include text-ellipsis;
+}
+
+.teamBadge {
+  flex: 0 1 auto;
+  max-width: 9rem;
+  padding: 3px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--border-color) 85%, var(--text-secondary));
+  border-radius: $radius-full;
+  background: color-mix(in srgb, var(--bg-tertiary) 72%, transparent);
+  color: var(--text-secondary);
+  font-family: $font-mono;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.teamBadgeShared {
+  border-color: color-mix(in srgb, var(--primary-color) 35%, var(--border-color));
+  color: var(--primary-color);
 }
 
 /* ---------- Compact layout: glance card and its details toggle ---------- */

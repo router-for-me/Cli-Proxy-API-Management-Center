@@ -60,6 +60,8 @@ export interface AuthFileItem {
   siwcExpiresAt?: string;
   type?: AuthFileType | string;
   provider?: string;
+  /** Optional server-side account pool assignment exposed by the v8 credentials API. */
+  team?: string;
   /**
    * Account email supplied by the file scanner or credential registry.
    * Never display or search account/account_type: API-key credentials may expose
