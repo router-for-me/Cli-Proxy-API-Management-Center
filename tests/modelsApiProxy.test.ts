@@ -65,6 +65,30 @@ describe('model discovery explicit proxy', () => {
     }
   }
 
+  it('includes insecure only when provided to OpenAI-compatible discovery', async () => {
+    const post = spyOn(apiClient, 'post').mockResolvedValue(response);
+    await modelsApi.fetchModelsViaApiCall('https://upstream.invalid');
+    expect(post.mock.calls[0][1]).not.toHaveProperty('insecure');
+    await modelsApi.fetchModelsViaApiCall(
+      'https://upstream.invalid',
+      undefined,
+      {},
+      undefined,
+      undefined,
+      false
+    );
+    expect(post.mock.calls[1][1]).toMatchObject({ insecure: false });
+    await modelsApi.fetchModelsViaApiCall(
+      'https://upstream.invalid',
+      undefined,
+      {},
+      undefined,
+      undefined,
+      true
+    );
+    expect(post.mock.calls[2][1]).toMatchObject({ insecure: true });
+  });
+
   for (const method of ['fetchClaudeModelsViaApiCall', 'fetchGeminiModelsViaApiCall'] as const) {
     it(`${method} never reuses an old management connection's discovery`, async () => {
       let release!: (value: typeof response) => void;

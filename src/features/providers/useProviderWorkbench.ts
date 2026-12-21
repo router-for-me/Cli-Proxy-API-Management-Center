@@ -322,6 +322,9 @@ export const buildOpenAIConfig = (
       }))
       .filter((entry) => entry.apiKey) ?? [];
 
+  const insecure =
+    input.insecure === true ? true : existing?.insecure === true ? false : existing?.insecure;
+
   return {
     ...(existing ?? {}),
     name: input.name.trim(),
@@ -329,6 +332,7 @@ export const buildOpenAIConfig = (
     prefix: input.prefix.trim() || undefined,
     apiKeyEntries,
     disabled: input.disabled,
+    ...(insecure !== undefined ? { insecure } : {}),
     ...pickProviderBehavior(input, 'openaiCompatibility'),
     disableCooling: input.disableCooling,
     ...(input.runtimePolicy ? buildRuntimePolicy(input.runtimePolicy) : {}),

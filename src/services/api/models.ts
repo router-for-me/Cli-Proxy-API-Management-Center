@@ -171,7 +171,8 @@ export const modelsApi = {
     apiKey?: string,
     headers: Record<string, string> = {},
     authIndex?: string,
-    proxyUrl?: string
+    proxyUrl?: string,
+    insecure?: boolean
   ) {
     const endpoint = buildModelsEndpoint(baseUrl);
     if (!endpoint) {
@@ -189,6 +190,7 @@ export const modelsApi = {
     const result = await apiCallApi.request({
       authIndex: trimmedAuthIndex,
       proxy_url: proxyUrl?.trim() || undefined,
+      ...(insecure !== undefined ? { insecure } : {}),
       method: 'GET',
       url: endpoint,
       header: Object.keys(resolvedHeaders).length ? resolvedHeaders : undefined,

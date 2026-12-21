@@ -203,6 +203,18 @@
   gap: 4px;
 }
 
+.insecureWarning {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: 8px;
+  padding: 7px 10px;
+  overflow-wrap: anywhere;
+}
+
 /* 连续的开关行：比字段间距更紧，读作一组 */
 .switchList {
   display: flex;

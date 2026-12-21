@@ -197,6 +197,67 @@ describe('provider probe proxy forwarding', () => {
     expect(requests[1].header).toBeUndefined();
     expect(requests[1].authIndex).toBeUndefined();
   });
+
+  test.each([true, false])(
+    'OpenAI discovery sends insecure=%s on the authenticated call and fallback retry',
+    async (insecure) => {
+      const requests: ApiCallRequest[] = [];
+      requestSpy = spyOn(apiCallApi, 'request').mockImplementation(async (request) => {
+        requests.push(request);
+        return requests.length === 1 ? { ...success, statusCode: 401 } : success;
+      });
+      const hook = captureHook(() =>
+        useModelDiscovery({
+          ...args,
+          brand: 'openaiCompatibility',
+          insecure,
+          apiKeyEntries: [{ apiKey: 'fixture-key', proxyUrl: ' direct ' }],
+        })
+      );
+      await hook.fetch();
+      expect(requests).toHaveLength(2);
+      expect(requests.map((request) => request.insecure)).toEqual([insecure, insecure]);
+    }
+  );
+
+  test('non-OpenAI discovery omits insecure', async () => {
+    requestSpy = spyOn(apiCallApi, 'request').mockResolvedValue(success);
+    await captureHook(() =>
+      useModelDiscovery({ ...args, brand: 'codex', insecure: false })
+    ).fetch();
+    expect(requestSpy.mock.calls[0][0]).not.toHaveProperty('insecure');
+  });
+});
+
+describe('OpenAI connectivity insecure TLS forwarding', () => {
+  test.each([true, false])(
+    'OpenAI connectivity probe sends the current insecure=%s value',
+    async (insecure) => {
+      requestSpy = spyOn(apiCallApi, 'request').mockResolvedValue(success);
+      const hook = captureHook(() =>
+        useConnectivityTest(
+          {
+            ...args,
+            brand: 'openaiCompatibility',
+            insecure,
+            apiKeyEntries: [{ apiKey: 'fixture-key', proxyUrl: ' direct ' }],
+          },
+          messages
+        )
+      );
+      expect(await hook.runOpenAIKey(0)).toBe(true);
+      expect(requestSpy.mock.calls[0][0].insecure).toBe(insecure);
+      expect(requestSpy.mock.calls[0][0].proxy_url).toBe('direct');
+    }
+  );
+
+  test('non-OpenAI connectivity probe omits insecure', async () => {
+    requestSpy = spyOn(apiCallApi, 'request').mockResolvedValue(success);
+    await captureHook(() =>
+      useConnectivityTest({ ...args, brand: 'codex', insecure: false }, messages)
+    ).runCodex();
+    expect(requestSpy.mock.calls[0][0]).not.toHaveProperty('insecure');
+  });
 });
 
 describe('OpenAI connectivity token limits (#572)', () => {

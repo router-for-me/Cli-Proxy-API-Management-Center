@@ -2232,6 +2232,8 @@
       "apiKeyCreatePlaceholder": "Nhập API key",
       "apiKeyEditPlaceholder": "Để trống nếu không đổi",
       "baseUrl": "Base URL",
+      "insecure": "Bỏ qua xác minh chứng chỉ TLS",
+      "insecureWarning": "Xác minh chứng chỉ TLS đã bị tắt. Kết nối đến nhà cung cấp này dễ bị tấn công xen giữa.",
       "proxyUrl": "URL Proxy",
       "prefix": "Tiền tố",
       "priority": "Ưu tiên",

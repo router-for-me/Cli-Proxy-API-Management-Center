@@ -9,6 +9,7 @@ import { isRecord } from '@/utils/helpers';
 export interface ApiCallRequest {
   authIndex?: string;
   proxy_url?: string;
+  insecure?: boolean;
   method: string;
   url: string;
   header?: Record<string, string>;

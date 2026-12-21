@@ -117,6 +117,36 @@ test('OpenAI prompt cache key can be enabled on create and explicitly disabled o
   expect(groups()[0]['support-prompt-cache-key']).toBe(false);
   expect(key(groups())).toEqual({ 'api-key': 'fixture-key' });
 });
+test('OpenAI insecure TLS option creates, round-trips and persists explicit false on edit', async () => {
+  const groups = backend('openai-compatibility');
+  await providersApi.createOpenAIProvider({
+    name: 'fixture',
+    baseUrl: 'https://example.invalid',
+    apiKeyEntries: [{ apiKey: 'fixture-key' }],
+    insecure: true,
+  });
+  expect(groups()[0].insecure).toBe(true);
+  let config = normalizeProviderGroups(groups(), 'openai-compatibility')[0] as OpenAIProviderConfig;
+  expect(config.insecure).toBe(true);
+  await providersApi.updateOpenAIProvider(config.name, 0, { ...config, insecure: false });
+  expect(groups()[0].insecure).toBe(false);
+  config = normalizeProviderGroups(groups(), 'openai-compatibility')[0] as OpenAIProviderConfig;
+  expect(config.insecure).toBe(false);
+  await providersApi.updateOpenAIProvider(config.name, 0, { ...config, priority: 2 });
+  expect(groups()[0]).toMatchObject({ insecure: false, priority: 2 });
+});
+
+test('OpenAI insecure false is serialized when explicitly created false', async () => {
+  const groups = backend('openai-compatibility');
+  await providersApi.createOpenAIProvider({
+    name: 'fixture',
+    baseUrl: 'https://example.invalid',
+    apiKeyEntries: [{ apiKey: 'fixture-key' }],
+    insecure: false,
+  });
+  expect(groups()[0].insecure).toBe(false);
+});
+
 test('UI and form projection gate behavior by actual provider or sponsor protocol', () => {
   const options = {
     alphaSearch: true,

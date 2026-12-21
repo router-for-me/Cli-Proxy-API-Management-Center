@@ -129,6 +129,7 @@ function buildInitialForm(
       proxyUrl: '',
       prefix: '',
       disabled: false,
+      insecure: brand === 'openaiCompatibility' ? false : undefined,
       disableCooling: undefined,
       runtimePolicy: readRuntimePolicy(),
       priority: undefined,
@@ -172,6 +173,7 @@ function buildInitialForm(
       proxyUrl: '',
       prefix: cfg.prefix ?? '',
       disabled: cfg.disabled === true,
+      insecure: cfg.insecure === true,
       disableCooling: cfg.disableCooling,
       runtimePolicy: readRuntimePolicy(cfg),
       ...pickProviderBehavior(cfg, brand),
@@ -380,6 +382,7 @@ function ProviderFields({
       baseUrl: probeBaseUrl ?? form.baseUrl,
       proxyUrl: probeProxyUrl ?? form.proxyUrl,
       savedProxyUrl: resource?.proxyUrl ?? undefined,
+      insecure: brand === 'openaiCompatibility' ? form.insecure === true : undefined,
       testModel: form.testModel,
       models: probeModels,
       formHeaders: probeHeaders ?? form.headers,
@@ -396,6 +399,7 @@ function ProviderFields({
     baseUrl: probeBaseUrl ?? form.baseUrl,
     proxyUrl: probeProxyUrl ?? form.proxyUrl,
     savedProxyUrl: resource?.proxyUrl ?? undefined,
+    insecure: brand === 'openaiCompatibility' ? form.insecure === true : undefined,
     formHeaders: probeHeaders ?? form.headers,
     apiKeyEntries: form.apiKeyEntries,
     apiKey: probeApiKey ?? form.apiKey,
@@ -612,6 +616,23 @@ function ProviderFields({
               aria-required={descriptor.baseUrlRequired || undefined}
               disabled={mutating}
             />
+          </div>
+        ) : null}
+
+        {brand === 'openaiCompatibility' ? (
+          <div className={styles.field}>
+            <CheckboxField
+              label={t('providersPage.form.insecure')}
+              checked={form.insecure === true}
+              disabled={mutating}
+              onChange={(checked) => updateField('insecure', checked)}
+              describedBy={form.insecure === true ? `${fid}-insecure-warning` : undefined}
+            />
+            {form.insecure === true ? (
+              <p id={`${fid}-insecure-warning`} className={styles.insecureWarning} role="note">
+                {t('providersPage.form.insecureWarning')}
+              </p>
+            ) : null}
           </div>
         ) : null}
 

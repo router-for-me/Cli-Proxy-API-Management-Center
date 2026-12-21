@@ -2407,6 +2407,8 @@
       "apiKeyCreatePlaceholder": "Введите API-ключ",
       "apiKeyEditPlaceholder": "Оставьте пустым, чтобы не менять",
       "baseUrl": "Base URL",
+      "insecure": "Пропускать проверку TLS-сертификата",
+      "insecureWarning": "Проверка TLS-сертификата отключена. Соединения с этим провайдером уязвимы к атакам «человек посередине».",
       "proxyUrl": "Proxy URL",
       "prefix": "Префикс",
       "priority": "Приоритет",

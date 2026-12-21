@@ -36,6 +36,14 @@ describe('provider credential weight normalization', () => {
     expect(provider?.apiKeyEntries[1]?.weight).toBeUndefined();
   });
 
+  test('reads the OpenAI-compatible insecure TLS flag only when boolean', () => {
+    const base = { name: 'example', 'base-url': 'https://example.com/v1' };
+    expect(normalizeOpenAIProvider({ ...base, insecure: true })?.insecure).toBe(true);
+    expect(normalizeOpenAIProvider({ ...base, insecure: false })?.insecure).toBe(false);
+    expect(normalizeOpenAIProvider(base)).not.toHaveProperty('insecure');
+    expect(normalizeOpenAIProvider({ ...base, insecure: 'true' })).not.toHaveProperty('insecure');
+  });
+
   test('removes a cleared Vertex weight while preserving unknown fields', async () => {
     let written: unknown;
     apiClient.get = (async () => ({

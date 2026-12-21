@@ -25,6 +25,7 @@ export interface UseModelDiscoveryArgs {
   baseUrl: string;
   proxyUrl?: string;
   savedProxyUrl?: string;
+  insecure?: boolean;
   formHeaders: Array<{ key: string; value: string }>;
   apiKeyEntries?: ApiKeyEntryInput[];
   apiKey?: string;
@@ -70,6 +71,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     baseUrl,
     proxyUrl,
     savedProxyUrl,
+    insecure,
     formHeaders,
     apiKeyEntries,
     apiKey,
@@ -141,7 +143,8 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
               key,
               baseHeaders,
               transport.authIndex,
-              transport.proxyUrl
+              transport.proxyUrl,
+              insecure
             );
           } catch (firstErr) {
             if (!isCurrent()) throw firstErr;
@@ -155,7 +158,8 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
                 undefined,
                 undefined,
                 undefined,
-                transport.proxyUrl
+                transport.proxyUrl,
+                insecure
               );
             } catch {
               throw firstErr;
@@ -176,6 +180,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     brand,
     fallbackApiKey,
     formHeaders,
+    insecure,
     savedProxyUrl,
     proxyUrl,
   ]);
@@ -192,6 +197,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
         baseUrl,
         proxyUrl,
         savedProxyUrl,
+        insecure === undefined ? null : insecure,
         apiKey,
         fallbackApiKey,
         authIndex,
@@ -209,6 +215,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
       baseUrl,
       proxyUrl,
       savedProxyUrl,
+      insecure,
       apiKey,
       fallbackApiKey,
       authIndex,
