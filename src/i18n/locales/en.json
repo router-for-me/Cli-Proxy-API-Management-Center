@@ -1708,6 +1708,14 @@
     "hide_details": "Hide details"
   },
   "quota_management": {
+    "cooldown_update": "Update all model cooldowns",
+    "cooldown_hint": "If Codex resets your quota early without using a reset credit, update model cooldowns manually to prevent CPA requests from failing.",
+    "cooldown_help": "When should I update cooldowns?",
+    "cooldown_confirm": "Check Codex accounts across all pages. For accounts with available quota, CPA sends a short test request to each affected model. This uses a small amount of quota. CPA clears local cooldowns only if all tests pass. No reset credits are used.",
+    "cooldown_start": "Check now",
+    "cooldown_busy": "Checking cooldowns…",
+    "cooldown_empty": "No Codex cooldowns need updating.",
+    "cooldown_result": "Codex accounts updated {{updated}} · Unchanged {{kept}} · Unconfirmed {{failed}}",
     "open_verification_link": "Open verification link",
     "search_label": "Search accounts",
     "search_placeholder": "Search by filename or email",

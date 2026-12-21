@@ -1701,6 +1701,14 @@
     "hide_details": "隱藏詳情"
   },
   "quota_management": {
+    "cooldown_update": "更新全部模型冷卻期",
+    "cooldown_hint": "若 Codex 提前強制重設額度（未使用重設卡），請手動更新模型冷卻期，否則 CPA 可能無法呼叫模型。",
+    "cooldown_help": "何時更新冷卻期？",
+    "cooldown_confirm": "檢查所有分頁的 Codex 帳號。額度恢復後，將用少量額度測試觸發限制的模型。全部通過才會清除本機冷卻，不會使用重設卡。",
+    "cooldown_start": "開始檢查",
+    "cooldown_busy": "正在檢查冷卻期…",
+    "cooldown_empty": "沒有需要更新冷卻期的 Codex 帳號。",
+    "cooldown_result": "Codex 帳號已更新 {{updated}} 個，保留 {{kept}} 個，未能確認 {{failed}} 個。",
     "open_verification_link": "開啟驗證連結",
     "search_label": "搜尋帳號",
     "search_placeholder": "依檔案名稱或電子郵件搜尋",

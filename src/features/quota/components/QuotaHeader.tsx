@@ -4,6 +4,7 @@ import { useCountUp } from '@/hooks/motion';
 import styles from './QuotaHeader.module.scss';
 
 export type QuotaHeaderProps = {
+  cooldownAction: React.ReactNode;
   totalCount: number;
   loadedCount: number;
   attentionCount: number;
@@ -55,6 +56,7 @@ export function QuotaHeader(props: QuotaHeaderProps) {
         </p>
       </div>
       <div className={styles.actions} data-reveal>
+        {props.cooldownAction}
         <button
           type="button"
           className={styles.primaryAction}

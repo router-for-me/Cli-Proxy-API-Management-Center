@@ -385,6 +385,7 @@ export function Tooltip({ content, children, delay = OPEN_DELAY }: TooltipProps)
 /* ------------------------------------------------------------------------------------- */
 
 export type InfoTipProps = {
+  icon?: ReactNode;
   content: ReactNode;
   /** Visible label being explained; used for the accessible name. */
   label?: string;
@@ -393,7 +394,7 @@ export type InfoTipProps = {
   className?: string;
 };
 
-export function InfoTip({ content, label, descriptionId, className }: InfoTipProps) {
+export function InfoTip({ content, label, descriptionId, className, icon }: InfoTipProps) {
   const { t } = useTranslation();
   const ownDescriptionId = useId();
   const tooltip = useTooltipController(content, OPEN_DELAY);
@@ -431,7 +432,7 @@ export function InfoTip({ content, label, descriptionId, className }: InfoTipPro
         onClick={handleClick}
         {...triggerHandlers}
       >
-        <IconInfo size={14} />
+        {icon ?? <IconInfo size={14} />}
       </button>
       {descriptionId ? null : (
         // `hidden` keeps it out of layout and the reading order; aria-describedby still
