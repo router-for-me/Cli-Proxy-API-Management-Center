@@ -12,14 +12,24 @@ interface CheckboxFieldProps {
    * hidden copy, so assistive tech hears it on the checkbox itself.
    */
   hint?: ReactNode;
+  /** Additional visible description rendered by the caller, associated with the control. */
+  describedBy?: string;
 }
 
 /**
  * Switch row for the provider forms (a checkbox presented as a switch); the InfoTip sits
  * outside the `<label>` so it never leaks into the control's accessible name.
  */
-export function CheckboxField({ label, checked, disabled, onChange, hint }: CheckboxFieldProps) {
+export function CheckboxField({
+  label,
+  checked,
+  disabled,
+  onChange,
+  hint,
+  describedBy,
+}: CheckboxFieldProps) {
   const hintId = useId();
+  const descriptionIds = [describedBy, hint ? hintId : undefined].filter(Boolean).join(' ');
   const row = (
     <label className={styles.checkboxRow}>
       <input
@@ -28,7 +38,7 @@ export function CheckboxField({ label, checked, disabled, onChange, hint }: Chec
         className={styles.checkboxBox}
         checked={checked}
         disabled={disabled}
-        aria-describedby={hint ? hintId : undefined}
+        aria-describedby={descriptionIds || undefined}
         onChange={(event) => onChange(event.target.checked)}
       />
       <span className={styles.checkboxText}>{label}</span>

@@ -227,6 +227,8 @@ export interface ProviderEntryFormInput extends ProviderBehaviorOptions, NativeK
   proxyUrl: string;
   prefix: string;
   disabled: boolean;
+  /** Skip TLS certificate verification for OpenAI-compatible providers. */
+  insecure?: boolean;
   disableCooling?: boolean;
   runtimePolicy?: RuntimePolicyDraft;
   priority?: number;

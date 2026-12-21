@@ -80,6 +80,7 @@ export interface UseConnectivityTestArgs {
   baseUrl: string;
   proxyUrl?: string;
   savedProxyUrl?: string;
+  insecure?: boolean;
   testModel?: string;
   models: ModelEntryInput[];
   formHeaders: Array<{ key: string; value: string }>;
@@ -138,6 +139,7 @@ export function useConnectivityTest(
     baseUrl,
     proxyUrl,
     savedProxyUrl,
+    insecure,
     testModel,
     models,
     formHeaders,
@@ -199,6 +201,7 @@ export function useConnectivityTest(
     return [
       baseUrl,
       proxyUrl ?? '',
+      insecure === undefined ? '' : String(insecure),
       (testModel ?? '').trim(),
       apiKey ?? '',
       fallbackApiKey ?? '',
@@ -206,7 +209,17 @@ export function useConnectivityTest(
       h,
       m,
     ].join('||');
-  }, [apiKey, authIndex, baseUrl, proxyUrl, fallbackApiKey, testModel, formHeaders, models]);
+  }, [
+    apiKey,
+    authIndex,
+    baseUrl,
+    proxyUrl,
+    insecure,
+    fallbackApiKey,
+    testModel,
+    formHeaders,
+    models,
+  ]);
 
   const lastSignatureRef = useRef(signature);
   useEffect(() => {
@@ -285,6 +298,7 @@ export function useConnectivityTest(
           {
             authIndex: resolvedAuthIndex,
             proxy_url: entry?.proxyUrl,
+            insecure: insecure === true,
             method: 'POST',
             url: endpoint,
             header: headerObj,
@@ -320,6 +334,7 @@ export function useConnectivityTest(
       baseUrl,
       brand,
       formHeaders,
+      insecure,
       messages,
       models,
       testModel,

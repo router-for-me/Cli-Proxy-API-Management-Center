@@ -9,6 +9,7 @@ import { SponsorProviderForm } from '@/features/providers/sheets/forms/SponsorPr
 import { CheckboxField } from '@/features/providers/sheets/forms/CheckboxField';
 import { ResourceDetailView } from '@/features/providers/sheets/ResourceDetailView';
 import { getSponsorProviderDefinition } from '@/features/providers/sponsorDefinitions';
+import { openaiToResource } from '@/features/providers/adapters';
 import type { NativeProviderFamily } from '@/services/api/providers';
 import type {
   ProviderResource,
@@ -221,4 +222,74 @@ test('sponsor forms explain blocked protocols and default to an available altern
   const blocked = renderSponsor('fennoAI', ['codex', 'claude']);
   expect(blocked).toContain('role="alert"');
   expect(blocked).not.toContain('<input');
+});
+
+test('OpenAI-compatible form renders insecure TLS toggle and warning only for its brand', () => {
+  const renderOpenAI = (mode: 'create' | 'edit', insecure = false, mutating = false) =>
+    render(
+      createElement(BaseProviderForm, {
+        brand: 'openaiCompatibility',
+        resource:
+          mode === 'edit'
+            ? openaiToResource(
+                {
+                  name: 'fixture',
+                  baseUrl: 'https://example.invalid',
+                  apiKeyEntries: [{ apiKey: 'fixture-key' }],
+                  insecure,
+                },
+                0
+              )
+            : null,
+        mode,
+        mutating,
+        formId: 'f',
+        onSubmit: async () => {},
+      })
+    );
+  const insecureLabel = (html: string) =>
+    [...html.matchAll(/<label\b[^>]*>[\s\S]*?<\/label>/g)]
+      .map((match) => match[0])
+      .find((label) => label.includes(form.insecure)) ?? '';
+
+  const createHtml = renderOpenAI('create');
+  const createLabel = insecureLabel(createHtml);
+  expect(createLabel).toContain(form.insecure);
+  expect(createLabel).not.toContain('checked=""');
+  expect(createHtml).not.toContain(form.insecureWarning);
+
+  const editOn = renderOpenAI('edit', true);
+  const editOnLabel = insecureLabel(editOn);
+  expect(editOnLabel).toContain('checked=""');
+  expect(editOn).toContain(form.insecureWarning);
+  const warning = new RegExp(
+    `<p[^>]*id="([^"]+)"[^>]*>${escapeHtml(form.insecureWarning)}</p>`
+  ).exec(editOn);
+  expect(warning).not.toBeNull();
+  expect(editOnLabel).toContain(`aria-describedby="${warning![1]}"`);
+
+  const locked = renderOpenAI('edit', true, true);
+  expect(insecureLabel(locked)).toContain('disabled=""');
+
+  const editOff = renderOpenAI('edit', false);
+  expect(insecureLabel(editOff)).not.toContain('checked=""');
+  expect(editOff).not.toContain(form.insecureWarning);
+
+  for (const brand of ['gemini', 'codex', 'claude'] as const) {
+    const html = renderBase(brand);
+    expect(html).not.toContain(form.insecure);
+    expect(html).not.toContain(form.insecureWarning);
+  }
+  const otherStandard = render(
+    createElement(BaseProviderForm, {
+      brand: 'apikeyFun',
+      resource: null,
+      mode: 'create',
+      mutating: false,
+      formId: 'f',
+      onSubmit: async () => {},
+    })
+  );
+  expect(otherStandard).not.toContain(form.insecure);
+  expect(otherStandard).not.toContain(form.insecureWarning);
 });

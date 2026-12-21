@@ -2389,6 +2389,8 @@
       "apiKeyCreatePlaceholder": "API Anahtarını Gir",
       "apiKeyEditPlaceholder": "Değişmeden Tutmak için Boş Bırak",
       "baseUrl": "Temel URL",
+      "insecure": "TLS Sertifika Doğrulamasını Atla",
+      "insecureWarning": "TLS sertifika doğrulaması devre dışı. Bu sağlayıcıya yapılan bağlantılar ortadaki adam saldırılarına karşı savunmasızdır.",
       "proxyUrl": "Proxy URL",
       "prefix": "Önek",
       "priority": "Öncelik",

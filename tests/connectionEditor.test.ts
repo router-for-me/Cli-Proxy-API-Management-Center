@@ -106,18 +106,41 @@ test('on/off switches travel with their key without marking it edited', () => {
   expect(members).toEqual([{ originalKeyIndex: 0, disabled: true }, { originalKeyIndex: 1 }]);
 });
 
+test('OpenAI insecure form state persists only when enabled or overriding a saved true value', () => {
+  const base = {
+    ...input,
+    name: 'fixture',
+    baseUrl: 'https://example.invalid',
+    apiKeyEntries: [{ apiKey: 'fixture-key', proxyUrl: '' }],
+  };
+  expect(buildOpenAIConfig({ ...base, insecure: false })).not.toHaveProperty('insecure');
+  expect(buildOpenAIConfig({ ...base, insecure: true }).insecure).toBe(true);
+  const savedFalse = { ...base, insecure: false };
+  expect(buildOpenAIConfig({ ...base, insecure: false }, savedFalse).insecure).toBe(false);
+  const savedTrue = { ...base, insecure: true };
+  expect(buildOpenAIConfig({ ...base, insecure: false }, savedTrue).insecure).toBe(false);
+  expect(buildOpenAIConfig({ ...base, insecure: true }, savedTrue).insecure).toBe(true);
+  const savedMissing = { ...base };
+  expect(buildOpenAIConfig({ ...base, insecure: false }, savedMissing)).not.toHaveProperty(
+    'insecure'
+  );
+});
+
 test('blank OpenAI rows do not restore removed credentials at the same position', () => {
   const existing = {
     name: 'fixture',
     baseUrl: 'https://example.invalid',
     apiKeyEntries: ['fixture-a', 'fixture-b'].map((apiKey) => ({ apiKey })),
   };
-  const config = buildOpenAIConfig({
-    ...input,
-    apiKeyEntries: [
-      { apiKey: '', existingApiKey: 'fixture-a', sourceIndex: 0, proxyUrl: '' },
-      { apiKey: ' ', proxyUrl: '' },
-    ],
-  }, existing);
+  const config = buildOpenAIConfig(
+    {
+      ...input,
+      apiKeyEntries: [
+        { apiKey: '', existingApiKey: 'fixture-a', sourceIndex: 0, proxyUrl: '' },
+        { apiKey: ' ', proxyUrl: '' },
+      ],
+    },
+    existing
+  );
   expect(config.apiKeyEntries).toEqual([{ apiKey: 'fixture-a', sourceIndex: 0 }]);
 });

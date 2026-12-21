@@ -307,6 +307,8 @@ const normalizeOpenAIProvider = (
   if (supportPromptCacheKey !== undefined) result.supportPromptCacheKey = supportPromptCacheKey;
   const disabled = normalizeBoolean(provider.disabled);
   if (disabled !== undefined) result.disabled = disabled;
+  const insecure = normalizeBoolean(provider.insecure);
+  if (insecure !== undefined) result.insecure = insecure;
   const disableCooling = normalizeBoolean(provider['disable-cooling']);
   if (disableCooling !== undefined) result.disableCooling = disableCooling;
   const prefix = normalizePrefix(provider.prefix);

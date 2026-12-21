@@ -2380,6 +2380,8 @@
       "apiKeyCreatePlaceholder": "输入 API 密钥",
       "apiKeyEditPlaceholder": "留空表示不修改",
       "baseUrl": "服务地址",
+      "insecure": "跳过 TLS 证书验证",
+      "insecureWarning": "已禁用 TLS 证书验证，连接该提供商时容易受到中间人攻击。",
       "proxyUrl": "代理 URL",
       "prefix": "前缀",
       "priority": "优先级",

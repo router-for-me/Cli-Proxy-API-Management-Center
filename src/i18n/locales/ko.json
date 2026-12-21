@@ -2389,6 +2389,8 @@
       "apiKeyCreatePlaceholder": "API 키를 입력하세요",
       "apiKeyEditPlaceholder": "변경하지 않으려면 비워 두세요",
       "baseUrl": "기본 URL",
+      "insecure": "TLS 인증서 검증 건너뛰기",
+      "insecureWarning": "TLS 인증서 검증이 비활성화되어 있습니다. 이 공급자와의 연결은 중간자 공격에 취약합니다.",
       "proxyUrl": "프록시 URL",
       "prefix": "접두사",
       "priority": "우선순위",

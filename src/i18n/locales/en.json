@@ -2389,6 +2389,8 @@
       "apiKeyCreatePlaceholder": "Enter API key",
       "apiKeyEditPlaceholder": "Leave empty to keep unchanged",
       "baseUrl": "Base URL",
+      "insecure": "Skip TLS Certificate Verification",
+      "insecureWarning": "TLS certificate verification is disabled. Connections to this provider are vulnerable to man-in-the-middle attacks.",
       "proxyUrl": "Proxy URL",
       "prefix": "Prefix",
       "priority": "Priority",
