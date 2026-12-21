@@ -72,6 +72,12 @@ describe('sponsor custom endpoint isolation', () => {
     expect(bundle.gemini).toEqual([]);
   });
 
+  test('APIKEY.FUN defaults to global acceleration and resolves the mainland endpoint', () => {
+    const definition = getSponsorProviderDefinition('apikeyFun');
+    expect(definition.resolveBaseUrl(undefined)).toBe('https://ai.api.tm');
+    expect(definition.resolveBaseUrl('https://slb.api.tm/v1')).toBe('https://slb.api.tm');
+  });
+
   test('keeps APIKEY.FUN-named custom endpoints in the generic OpenAI group', () => {
     expect(buildApiKeyFunRaw(customOpenAIConfig(APIKEY_FUN_PROVIDER_NAME)).openai).toEqual([]);
   });
