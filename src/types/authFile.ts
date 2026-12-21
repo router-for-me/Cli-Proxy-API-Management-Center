@@ -68,6 +68,8 @@ export interface AuthFileItem {
   email?: string;
   /** GCP / Vertex project ID, used when account email is absent. */
   projectId?: string;
+  /** Antigravity account kind (`auth_mode`), e.g. `business_licensed_enterprise`. */
+  authMode?: string;
   size?: number;
   authIndex?: string | number | null;
   /** Generic plugin quota capability advertised by CPA's auth-files API. */
