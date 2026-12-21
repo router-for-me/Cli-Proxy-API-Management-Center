@@ -26,6 +26,7 @@ import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
+import { CooldownAction } from './components/CooldownAction';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
 import { QuotaTimeline } from './components/QuotaTimeline';
@@ -93,7 +94,8 @@ export function QuotaPage() {
   // 页头 + tabs 的入场级联（标题 → meta → 动作 → tabs，级差 70ms）
   const revealRef = useRevealGroup<HTMLDivElement>();
 
-  const disableControls = connectionStatus !== 'connected';
+  const [checkingCooldowns, setCheckingCooldowns] = useState(false);
+  const disableControls = connectionStatus !== 'connected' || checkingCooldowns;
 
   /* ---------- 文件列表 ---------- */
 
@@ -391,6 +393,16 @@ export function QuotaPage() {
   return (
     <div className={styles.page} ref={revealRef}>
       <QuotaHeader
+        cooldownAction={
+          <CooldownAction
+            disabled={
+              !canUseActions || batchLoading || resettingQuotaName !== null || Boolean(error)
+            }
+            busy={checkingCooldowns}
+            setBusy={setCheckingCooldowns}
+            reload={loadFiles}
+          />
+        }
         totalCount={entries.length}
         loadedCount={loadedCount}
         attentionCount={attentionCount}

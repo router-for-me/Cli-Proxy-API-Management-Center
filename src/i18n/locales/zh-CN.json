@@ -1701,6 +1701,14 @@
     "hide_details": "隐藏详情"
   },
   "quota_management": {
+    "cooldown_update": "更新全部模型冷却期",
+    "cooldown_hint": "如 Codex 提前强制重置（非重置卡模式），需要手动刷新模型冷却期，不然 cpa 可能会调用失败",
+    "cooldown_help": "何时更新冷却期？",
+    "cooldown_confirm": "检查所有分页中的 Codex 账号。额度恢复后，会向触发限额的模型发送简短测试请求，消耗少量额度。仅当测试全部通过时，才清除该账号的本地冷却。不会使用重置卡。",
+    "cooldown_start": "开始检查",
+    "cooldown_busy": "正在检查冷却期…",
+    "cooldown_empty": "没有需要更新冷却期的 Codex 账号。",
+    "cooldown_result": "Codex 账号已更新 {{updated}} 个，保留 {{kept}} 个，未能确认 {{failed}} 个。",
     "open_verification_link": "打开验证链接",
     "search_label": "搜索账号",
     "search_placeholder": "按文件名或邮箱搜索",

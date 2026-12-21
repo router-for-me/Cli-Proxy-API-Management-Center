@@ -1653,6 +1653,14 @@
     "hide_details": "Ẩn chi tiết"
   },
   "quota_management": {
+    "cooldown_update": "Cập nhật thời gian chờ mọi mô hình",
+    "cooldown_hint": "Khi Codex đặt lại hạn mức sớm mà không dùng thẻ, hãy cập nhật thời gian chờ để tránh lỗi gọi CPA.",
+    "cooldown_help": "Khi nào cần cập nhật?",
+    "cooldown_confirm": "Kiểm tra tài khoản Codex trên mọi trang. Khi hạn mức đã phục hồi, yêu cầu thử dùng một ít hạn mức. Chỉ xóa thời gian chờ cục bộ khi mọi mô hình liên quan đều vượt qua kiểm tra. Không dùng thẻ đặt lại.",
+    "cooldown_start": "Kiểm tra",
+    "cooldown_busy": "Đang kiểm tra…",
+    "cooldown_empty": "Không có thời gian chờ Codex cần cập nhật.",
+    "cooldown_result": "Đã cập nhật {{updated}}, giữ nguyên {{kept}}, chưa xác nhận {{failed}}.",
     "open_verification_link": "Mở liên kết xác minh",
     "title": "Quản lý Quota",
     "refresh_page_quotas": "Làm mới quota trên trang này",

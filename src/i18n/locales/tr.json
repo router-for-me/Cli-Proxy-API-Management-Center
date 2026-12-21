@@ -1708,6 +1708,14 @@
     "hide_details": "Ayrıntıları Gizle"
   },
   "quota_management": {
+    "cooldown_update": "Tüm model beklemelerini güncelle",
+    "cooldown_hint": "Codex kotayı sıfırlama kredisi olmadan erken yenilerse CPA isteklerinin başarısız olmaması için beklemeleri elle güncelleyin.",
+    "cooldown_help": "Ne zaman güncellenmeli?",
+    "cooldown_confirm": "Tüm sayfalardaki Codex hesapları kontrol edilir. Kota geri geldiğinde etkilenen modeller az miktarda kota ile test edilir. Yerel beklemeler yalnızca tüm testler başarılı olursa kaldırılır. Sıfırlama kredisi kullanılmaz.",
+    "cooldown_start": "Kontrol et",
+    "cooldown_busy": "Kontrol ediliyor…",
+    "cooldown_empty": "Güncellenecek Codex beklemesi yok.",
+    "cooldown_result": "Güncellenen {{updated}}, değişmeyen {{kept}}, doğrulanamayan {{failed}}.",
     "open_verification_link": "Doğrulama bağlantısını aç",
     "search_label": "Hesap Ara",
     "search_placeholder": "Dosya Adına veya E-postaya Göre Ara",

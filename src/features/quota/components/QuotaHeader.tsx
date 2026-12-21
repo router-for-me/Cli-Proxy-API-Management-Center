@@ -4,6 +4,7 @@ import { useCountUp } from '@/hooks/motion';
 import styles from './QuotaHeader.module.scss';
 
 export type QuotaHeaderProps = {
+  cooldownAction: React.ReactNode;
   totalCount: number;
   loadedCount: number;
   attentionCount: number;
@@ -64,6 +65,7 @@ export function QuotaHeader(props: QuotaHeaderProps) {
           <IconRefreshCw size={14} className={refreshing ? styles.spinning : undefined} />
           {t('quota_management.refresh_page_quotas')}
         </button>
+        {props.cooldownAction}
       </div>
     </header>
   );

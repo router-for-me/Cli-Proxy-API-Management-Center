@@ -77,8 +77,9 @@
 .actions {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 /* 墨色药丸主按钮（深色主题自动反相） */
@@ -155,5 +156,27 @@
 
   .spinning {
     animation: none;
+  }
+}
+
+.cooldownGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+}
+.cooldownAction {
+  @extend .primaryAction;
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-color);
+  line-height: 1.12;
+  padding: 9px 15px;
+  svg {
+    flex-shrink: 0;
+  }
+  &:hover:not(:disabled) {
+    background: var(--bg-secondary);
+    box-shadow: inset 0 0 0 1px var(--text-tertiary);
   }
 }
