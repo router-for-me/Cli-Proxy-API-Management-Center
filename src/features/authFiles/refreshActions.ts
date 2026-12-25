@@ -56,7 +56,7 @@ export async function refreshAuthFile(
     !name ||
     item.disabled === true ||
     isRuntimeOnlyAuthFile(item) ||
-    !supportsAuthFileManualRefresh(item.type ?? item.provider) ||
+    !supportsAuthFileManualRefresh(item.type ?? item.provider, item.supportsManualRefresh) ||
     pending.all ||
     pending.keys.has(key)
   ) {
