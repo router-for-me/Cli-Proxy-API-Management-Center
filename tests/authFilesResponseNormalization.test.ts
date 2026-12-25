@@ -74,6 +74,17 @@ describe('auth-files response normalization', () => {
     expect(result.files[0]?.project_id).toBe(' my-proj ');
   });
 
+  test('preserves explicit manual refresh capability and leaves older responses unset', () => {
+    const { files } = normalizeAuthFilesResponse(
+      responseWithRawFiles([
+        { name: 'a.json', supports_manual_refresh: true },
+        { name: 'b.json', supports_manual_refresh: false },
+        { name: 'c.json' },
+      ])
+    );
+    expect(files.map((file) => file.supportsManualRefresh)).toEqual([true, false, undefined]);
+  });
+
   test('normalizes generic plugin quota capability fields', () => {
     const result = normalizeAuthFilesResponse(
       responseWithRawFiles([{ name: 'kiro-a.json', supports_quota: true, quota_provider: 'kiro' }])

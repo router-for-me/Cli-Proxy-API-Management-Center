@@ -95,6 +95,21 @@ const credential = (authIndex: string): AuthFileItem => ({
 });
 
 describe('credential refresh action lifecycle', () => {
+  test('respects manual refresh capability without bypassing credential guards', async () => {
+    const h = harness();
+    const file = { ...credential('one'), type: 'example', supportsManualRefresh: true };
+    await h.single({ ...file, disabled: true });
+    await h.single({ ...file, runtimeOnly: true });
+    await h.single({ ...file, supportsManualRefresh: undefined });
+    await h.single({ ...credential('one'), supportsManualRefresh: false });
+    expect(h.calls).toHaveLength(0);
+    const pending = h.single(file);
+    expect(h.calls).toEqual([['one.json', 'one']]);
+    h.resolve(undefined);
+    await pending;
+    expect(h.loads).toBe(1);
+  });
+
   test('requires confirmation, prevents overlap, and exposes individual results', async () => {
     const h = harness();
     h.all();
