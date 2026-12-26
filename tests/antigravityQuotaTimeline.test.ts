@@ -82,8 +82,42 @@ describe('Antigravity grouped timeline', () => {
     expect(lanes).toHaveLength(3);
   });
 
-  test('other providers retain one lane per account', () => {
-    expect(buildTimelineLanes({ ...input, provider: 'plugin' })).toHaveLength(1);
+  test('plugin credentials get one lane per group when they report several', () => {
+    for (const maxPeriodHours of [5, 336]) {
+      const lanes = buildTimelineLanes({ ...input, provider: 'plugin', maxPeriodHours });
+      expect(lanes.map((lane) => lane.groupName)).toEqual(quota.groups.map((group) => group.label));
+      expect(new Set(lanes.map((lane) => lane.name)).size).toBe(3);
+      lanes.forEach((lane, index) => {
+        const bucket = quota.groups[index].buckets[maxPeriodHours === 5 ? 0 : 1];
+        expect(lane.provider).toBe('plugin');
+        expect(lane.anchorMs).toBe(bucket.resetAtMs!);
+        expect(lane.remaining).toBe(Math.round(bucket.remainingFraction * 100));
+      });
+    }
+  });
+
+  test('plugin credentials with at most one group keep the plain account lane', () => {
+    const [group] = quota.groups;
+    const lanes = buildTimelineLanes({
+      ...input,
+      provider: 'plugin',
+      quota: { ...quota, groups: [group] } as AntigravityQuotaState,
+    });
+    expect(lanes).toHaveLength(1);
+    expect(lanes[0].name).toBe('account.json');
+    expect(lanes[0].displayName).toBe('Account');
+    expect(lanes[0].groupName).toBeUndefined();
+    expect(lanes[0].anchorMs).toBe(group.buckets[1].resetAtMs!);
+    expect(
+      buildTimelineLanes({
+        ...input,
+        provider: 'plugin',
+        quota: { ...quota, groups: [] } as AntigravityQuotaState,
+      }).some(laneHasWindow)
+    ).toBe(false);
+  });
+
+  test('providers without quota groups retain one lane per account', () => {
     expect(buildTimelineLanes({ ...input, provider: 'codex' })).toHaveLength(1);
   });
 

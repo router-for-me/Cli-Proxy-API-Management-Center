@@ -397,18 +397,29 @@ export interface TimelineLaneInput {
 
 const clampPercent = (value: number) => Math.min(100, Math.max(0, value));
 
-/** Independent Antigravity pools must not compete for a single account lane. */
+/**
+ * Independent quota groups must not compete for a single account lane.
+ *
+ * Antigravity always labels its pools. Plugin credentials share the same group
+ * shape, but only need separate lanes when they report more than one group; a
+ * single-group plugin keeps its plain account lane.
+ */
 export function buildTimelineLanes(
   input: TimelineLaneInput,
   groupLabelFor: (label: string) => string = (label) => label
 ): TimelineLane[] {
-  if (input.provider !== 'antigravity' || input.quota?.status !== 'success') {
+  const grouped = input.provider === 'antigravity' || input.provider === 'plugin';
+  if (!grouped || input.quota?.status !== 'success') {
     return [buildTimelineLane(input)];
   }
 
   const groups =
     (input.quota as { groups?: { id: string; label: string; buckets: AntigravityBucketLike[] }[] })
       .groups ?? [];
+  if (input.provider === 'plugin' && groups.length <= 1) {
+    return [buildTimelineLane(input)];
+  }
+
   return groups.map((group) => {
     const groupName = groupLabelFor(group.label);
     return {
@@ -565,8 +576,7 @@ export function buildTimelineLane(input: TimelineLaneInput): TimelineLane {
   }
 
   if (provider === 'antigravity' || provider === 'plugin') {
-    // Antigravity inputs from buildTimelineLanes contain one independent group.
-    // Plugins retain their existing account-level window selection.
+    // Inputs split by buildTimelineLanes contain one independent group.
     const buckets = ((quota as { groups?: { buckets?: AntigravityBucketLike[] }[] }).groups ?? [])
       .flatMap((group) => group.buckets ?? [])
       .filter((bucket) => typeof bucket.resetAtMs === 'number');
