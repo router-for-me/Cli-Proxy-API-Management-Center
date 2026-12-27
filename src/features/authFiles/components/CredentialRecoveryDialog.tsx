@@ -40,6 +40,7 @@ export function CredentialRecoveryDialog({
 }) {
   const { t } = useTranslation();
   const resolvedTheme = useThemeStore((state) => state.resolvedTheme);
+  const [daybreakRecovery] = useState(() => file.recovery?.daybreakKeyRequired === true);
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<Phase>('starting');
   const [login, setLogin] = useState<Login>();
@@ -205,6 +206,7 @@ export function CredentialRecoveryDialog({
       }
     >
       <div className={dialogStyles.view} key={inFlow ? 'flow' : phase}>
+        {inFlow && daybreakRecovery && <p className="hint">{t('recovery.daybreak_sign_in')}</p>}
         {inFlow && (
           <SignInSteps
             login={login}
@@ -239,6 +241,7 @@ export function CredentialRecoveryDialog({
               <path className={dialogStyles.successCheck} d="M16 27l7 7 14-15" />
             </svg>
             <div className={dialogStyles.resultTitle}>{t('recovery.signed_in')}</div>
+            {daybreakRecovery && <p className="hint">{t('recovery.daybreak_retry')}</p>}
             <div className={dialogStyles.resultActions}>
               <button type="button" className={dialogStyles.primary} onClick={onClose}>
                 {t('siwc.done')}

@@ -46,6 +46,7 @@ export type AuthFileFieldsPatch = {
   websockets?: boolean;
   using_api?: boolean;
   use_siwc?: boolean;
+  daybreak_blue?: boolean;
   note?: string;
   excluded_models?: string[];
   'excluded-models'?: string[];
@@ -297,6 +298,10 @@ const normalizeAuthFileEntry = (
   observedAt: string | undefined,
   receivedAtMs: number
 ): AuthFileEntry => {
+  const blueModels = Array.isArray(entry.daybreak_blue_models)
+    ? entry.daybreak_blue_models.filter((id): id is string => typeof id === 'string' && !!id.trim())
+    : [];
+  const revision = readTextField(entry, 'daybreak_revision');
   const declaredStatusMessage =
     typeof entry.statusMessage === 'string' ? entry.statusMessage.trim() : '';
   const statusMessage = readTextField(entry, 'status_message') || declaredStatusMessage;
@@ -316,6 +321,12 @@ const normalizeAuthFileEntry = (
   return {
     ...entry,
     recovery: normalizeCredentialRecovery(entry),
+    daybreakBlue:
+      normalizeOAuthProviderKey(String(entry.type ?? entry.provider ?? '')) === 'codex' &&
+      blueModels.length > 0 &&
+      /^[a-zA-Z0-9_-]+$/.test(revision)
+        ? { enabled: entry.daybreak_blue === true, models: blueModels, revision }
+        : undefined,
     siwcBindSupported: entry.siwc_bind_supported === true,
     useSiwc: entry.use_siwc === true,
     siwcBound: entry.siwc_bound === true,
@@ -611,8 +622,12 @@ export const authFilesApi = {
       ...(authIndex ? { auth_index: authIndex } : {}),
     }),
 
-  patchFields: (name: string, fields: AuthFileFieldsPatch) =>
-    apiClient.patch('/credentials/fields', { name, ...fields }),
+  patchFields: (name: string, fields: AuthFileFieldsPatch, daybreakRevision?: string) => {
+    const blueChanged = fields.daybreak_blue !== undefined;
+    if (blueChanged && !daybreakRevision) throw new Error('Missing Daybreak revision');
+    const config = blueChanged ? { headers: { 'If-Match': `"${daybreakRevision}"` } } : undefined;
+    return apiClient.patch('/credentials/fields', { name, ...fields }, config);
+  },
 
   requestManualRefresh: async (name: string, authIndex?: string): Promise<void> => {
     // The refresh response may include tokens. Never return it to callers.

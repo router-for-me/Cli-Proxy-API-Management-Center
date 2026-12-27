@@ -44,6 +44,7 @@ export interface AuthFileCooldownSnapshot {
 /** The backend's sign-in verdict for a credential; unknown fields stay undefined. */
 export interface CredentialRecovery {
   requiresSignIn?: boolean;
+  daybreakKeyRequired?: boolean;
   /** `next_action`; `sign_in` accompanies requiresSignIn. */
   action?: string;
   /** `renewal_state`; only `expired_sign_in_required` changes the wording. */
@@ -53,6 +54,7 @@ export interface CredentialRecovery {
 export interface AuthFileItem {
   recovery?: CredentialRecovery;
   name: string;
+  daybreakBlue?: { enabled: boolean; models: string[]; revision: string };
   siwcBindSupported?: boolean;
   useSiwc?: boolean;
   siwcBound?: boolean;

@@ -13,6 +13,7 @@ export function normalizeCredentialRecovery(raw: unknown): CredentialRecovery | 
     typeof raw[key] === 'string' ? raw[key].trim() || undefined : undefined;
   const recovery: CredentialRecovery = {
     requiresSignIn: typeof raw.requires_sign_in === 'boolean' ? raw.requires_sign_in : undefined,
+    ...(raw.daybreak_key_required === true ? { daybreakKeyRequired: true } : {}),
     action: text('next_action'),
     renewal: text('renewal_state'),
   };

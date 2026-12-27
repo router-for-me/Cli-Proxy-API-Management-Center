@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "Sign in again",
+    "daybreak_key_required": "Daybreak requires a hardware key",
+    "daybreak_sign_in": "Sign in to the same OpenAI account with your registered hardware key.",
+    "daybreak_retry": "Reconnect your Codex client and retry the request.",
     "sign_in_required": "Sign-in required",
     "expired_sign_in_required": "Expired; sign in again",
     "wrongCallback": "Paste the callback URL from this sign-in attempt.",
@@ -404,6 +407,9 @@
     "weight_invalid_max": "Weight cannot exceed 1,000,000.",
     "disable_cooling_label": "Disable exponential cooldown (disable_cooling)",
     "disable_cooling_hint": "Skip failure cooldown and exponential backoff only for this credential; other credentials are unaffected.",
+    "credential_changed": "The credential changed. Reopen its settings.",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "Use Blue by default on {{models}}. An explicit Standard selection takes priority.",
     "use_siwc_label": "Use SIWC (use_siwc)",
     "use_siwc_hint": "Use the bound SIWC credential when enabled. Turning this off only disables SIWC and preserves binding data. Complete binding before enabling.",
     "websockets_label": "WebSockets (websockets)",

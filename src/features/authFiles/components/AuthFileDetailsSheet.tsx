@@ -57,8 +57,8 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const hintIdBase = useId();
-  const { disableControls, editor, updatedText, dirty, onClose, onCopyText, onSave, onChange } =
-    props;
+  const { editor, updatedText, dirty, onClose, onCopyText, onSave, onChange } = props;
+  const disableControls = props.disableControls || Boolean(editor?.error);
   const showConfirmation = useNotificationStore((state) => state.showConfirmation);
 
   const confirmClose = useCallback((): boolean | Promise<boolean> => {
@@ -294,6 +294,25 @@ export function AuthFileDetailsSheet(props: AuthFileDetailsSheetProps) {
                       />
                     </div>
                   )}
+                  {editor.providerKey === 'codex' && editor.daybreakBlue?.models.length ? (
+                    <div className="form-group">
+                      <FieldLabel
+                        as="label"
+                        label={t('auth_files.daybreak_blue_label')}
+                        hint={t('auth_files.daybreak_blue_hint', {
+                          models: editor.daybreakBlue.models.join(', '),
+                        })}
+                        hintId={`${hintIdBase}-daybreakBlue`}
+                      />
+                      <ToggleSwitch
+                        checked={editor.daybreakBlue.enabled}
+                        onChange={(value) => onChange('daybreakBlue', value)}
+                        disabled={disableControls || editor.saving || !editor.json}
+                        ariaLabel={t('auth_files.daybreak_blue_label')}
+                        ariaDescribedBy={`${hintIdBase}-daybreakBlue`}
+                      />
+                    </div>
+                  ) : null}
                   {supportsAuthFileUsingApi(editor.providerKey) && (
                     <div className="form-group">
                       <FieldLabel

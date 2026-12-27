@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "Войти повторно",
+    "daybreak_key_required": "Для Daybreak нужен аппаратный ключ",
+    "daybreak_sign_in": "Войдите в тот же аккаунт OpenAI с помощью зарегистрированного аппаратного ключа.",
+    "daybreak_retry": "Подключите клиент Codex заново и повторите запрос.",
     "sign_in_required": "Требуется вход",
     "expired_sign_in_required": "Срок истёк; войдите повторно",
     "wrongCallback": "Вставьте URL обратного вызова именно для этой попытки входа.",
@@ -408,6 +411,9 @@
     "weight_invalid_max": "Вес не может превышать 1 000 000.",
     "disable_cooling_label": "Отключить экспоненциальный cooldown (disable_cooling)",
     "disable_cooling_hint": "Отключает cooldown после ошибок и экспоненциальную задержку только для этих учётных данных; остальные не затрагиваются.",
+    "credential_changed": "Учётные данные изменились. Откройте настройки ещё раз.",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "Использовать Blue по умолчанию для {{models}}. Явный выбор стандартного режима имеет приоритет.",
     "use_siwc_label": "Использовать SIWC (use_siwc)",
     "use_siwc_hint": "Использовать привязанные учётные данные SIWC. Выключение отключает SIWC, сохраняя данные привязки. Перед включением выполните привязку.",
     "websockets_label": "WebSockets (websockets)",

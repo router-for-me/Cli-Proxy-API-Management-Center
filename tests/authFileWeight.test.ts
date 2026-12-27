@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import {
   buildAuthFileFieldsPatch,
+  codexEditorTargetChanged,
   type PrefixProxyEditorState,
 } from '../src/features/authFiles/hooks/useAuthFilesPrefixProxyEditor';
 import {
@@ -70,6 +71,41 @@ describe('auth-file SIWC toggle', () => {
     expect(buildAuthFileFieldsPatch({ ...editor, providerKey: 'claude' }, resolveError)).toEqual({});
     expect(buildAuthFileFieldsPatch({ ...editor, json: { use_siwc: true } }, resolveError)).toEqual({});
   });
+});
+
+test('a delayed Codex lookup cannot grant the drawer another member’s revision', () => {
+  const card = { name: 'same.json', authIndex: 'same', email: 'first@example.test' };
+  const live = {
+    ...card,
+    id_token: { chatgpt_account_id: 'workspace' },
+    daybreakBlue: { enabled: false, models: ['model'], revision: 'fresh' },
+  };
+  const changed = (email: string) => ({ ...live, email });
+  const known = { ...card, id_token: live.id_token };
+  expect(codexEditorTargetChanged(known, {}, changed('FIRST@example.test'))).toBe(false);
+  expect(codexEditorTargetChanged(card, { account_id: 'workspace' }, live)).toBe(true);
+  const noClaims = { ...card, daybreakBlue: live.daybreakBlue };
+  expect(codexEditorTargetChanged(known, {}, noClaims)).toBe(true);
+  expect(codexEditorTargetChanged(noClaims, {}, noClaims)).toBe(false);
+  const other = changed('second@example.test');
+  expect(codexEditorTargetChanged(card, card, other)).toBe(true);
+  expect(codexEditorTargetChanged(card, other, other)).toBe(true);
+  expect(codexEditorTargetChanged(card, other, live)).toBe(true);
+  expect(codexEditorTargetChanged(card, { account_id: 'other' }, live)).toBe(true);
+  const next = { ...live, daybreakBlue: { ...live.daybreakBlue, revision: 'next' } };
+  expect(codexEditorTargetChanged(live, card, next)).toBe(true);
+});
+
+test('Daybreak patches only a changed preference for an eligible Codex account', () => {
+  const draft = { models: ['gpt-6-sol'], initial: false, enabled: true, revision: 'r1' };
+  const editor = { ...makeEditor({}, ''), daybreakBlue: draft };
+  const patch = (daybreakBlue: typeof draft) =>
+    buildAuthFileFieldsPatch({ ...editor, daybreakBlue }, resolveError);
+  expect(patch(draft)).toEqual({ daybreak_blue: true });
+  expect(patch({ ...draft, enabled: false, initial: true })).toEqual({ daybreak_blue: false });
+  expect(patch({ ...draft, enabled: false })).toEqual({});
+  expect(patch({ ...draft, models: [] })).toEqual({});
+  expect(buildAuthFileFieldsPatch({ ...editor, providerKey: 'claude' }, resolveError)).toEqual({});
 });
 
 describe('auth-file credential weight patch', () => {
