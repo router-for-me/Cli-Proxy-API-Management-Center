@@ -16,6 +16,7 @@ import { ClaudeQuotaBody } from '@/features/quota/providers/claude/ClaudeQuotaBo
 import { KimiQuotaBody } from '@/features/quota/providers/kimi/KimiQuotaBody';
 import { AntigravityQuotaBody } from '@/features/quota/providers/antigravity/AntigravityQuotaBody';
 import { PluginQuotaBody } from '@/features/quota/providers/plugin/PluginQuotaBody';
+import { GoogleUltraQuotaBody } from '@/features/quota/providers/googleUltra/GoogleUltraQuotaBody';
 import { QUOTA_CLASS_KEYS, bindQuotaClasses } from '@/features/quota/types';
 import { formatInstantShort } from '@/utils/quota';
 import { DAY_MS, HOUR_MS } from '@/utils/time/durations';
@@ -23,6 +24,7 @@ import type {
   AntigravityQuotaState,
   ClaudeQuotaState,
   CodexQuotaState,
+  GoogleUltraQuotaState,
   KimiQuotaState,
   PluginQuotaState,
 } from '@/types';
@@ -315,5 +317,93 @@ describe('quota group notes', () => {
     );
     expect(markup).toContain('hidden="">Shared by every model</span>');
     expect(markup).not.toContain('antigravityQuotaGroupDescription');
+  });
+});
+
+describe('PluginQuotaBody', () => {
+  const bucket = {
+    id: 'credits-weekly-bucket-1',
+    label: 'Subscription credits',
+    window: 'weekly',
+    remainingFraction: 0.95,
+  };
+
+  test('pairs the reset instant with a countdown like the built-in cards', () => {
+    const resetAtMs = now + 5 * DAY_MS;
+    const quota: PluginQuotaState = {
+      status: 'success',
+      summary: [],
+      groups: [
+        {
+          id: 'credits',
+          label: 'Qwen Code',
+          buckets: [{ ...bucket, resetAtMs, resetTime: new Date(resetAtMs).toISOString() }],
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
+
+    expect(markup).toContain(formatInstantShort(resetAtMs));
+    expect(markup).toContain('quotaResetRelative');
+    expect(markup).toMatch(/5 days/);
+  });
+
+  test('still counts down for a cached bucket without resetAtMs', () => {
+    const resetAtMs = now + 3 * HOUR_MS;
+    const quota: PluginQuotaState = {
+      status: 'success',
+      summary: [],
+      groups: [
+        {
+          id: 'credits',
+          label: 'Qwen Code',
+          buckets: [{ ...bucket, resetTime: new Date(resetAtMs).toISOString() }],
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
+
+    expect(markup).toContain(formatInstantShort(resetAtMs));
+    expect(markup).toMatch(/3 hours/);
+  });
+
+  test('renders no reset label when the bucket carries no instant', () => {
+    const quota: PluginQuotaState = {
+      status: 'success',
+      summary: [],
+      groups: [{ id: 'credits', label: 'Qwen Code', buckets: [bucket] }],
+    };
+    const markup = renderToStaticMarkup(createElement(PluginQuotaBody, { quota, classes }));
+
+    expect(markup).not.toContain('quotaReset');
+  });
+});
+
+describe('GoogleUltraQuotaBody', () => {
+  test('pairs the reset instant with a countdown', () => {
+    const resetAtMs = now + 11 * DAY_MS;
+    const quota: GoogleUltraQuotaState = {
+      status: 'success',
+      groups: [
+        {
+          id: 'google-ultra',
+          label: 'Google AI Ultra',
+          buckets: [
+            {
+              id: 'monthly',
+              label: 'google_ultra_quota.monthly',
+              remainingFraction: 0.4,
+              resetAtMs,
+              resetTime: new Date(resetAtMs).toISOString(),
+            },
+          ],
+        },
+      ],
+    };
+    const markup = renderToStaticMarkup(createElement(GoogleUltraQuotaBody, { quota, classes }));
+
+    expect(markup).toContain(formatInstantShort(resetAtMs));
+    expect(markup).toContain('quotaResetRelative');
+    expect(markup).toMatch(/11 days/);
   });
 });
