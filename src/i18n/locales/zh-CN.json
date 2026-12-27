@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "重新登录",
+    "daybreak_key_required": "Daybreak 需要硬件安全密钥",
+    "daybreak_sign_in": "请使用已注册的硬件安全密钥登录同一个 OpenAI 账号。",
+    "daybreak_retry": "请重新连接 Codex 客户端并重试请求。",
     "sign_in_required": "需要重新登录",
     "expired_sign_in_required": "已过期，需要重新登录",
     "wrongCallback": "请粘贴本次登录的回调地址。",
@@ -402,6 +405,9 @@
     "weight_invalid_max": "权重不能超过 1,000,000。",
     "disable_cooling_label": "禁用指数冷却（disable_cooling）",
     "disable_cooling_hint": "开启后，仅当前凭证跳过失败后的冷却与指数退避；其他凭证不受影响。",
+    "credential_changed": "凭据已更改，请重新打开设置。",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "默认对 {{models}} 使用 Blue。明确选择标准模式时，以标准模式为准。",
     "use_siwc_label": "使用 SIWC（use_siwc）",
     "use_siwc_hint": "启用后使用已绑定的 SIWC 凭证。关闭仅停用 SIWC，不会删除绑定数据；启用前请先完成绑定。",
     "websockets_label": "WebSockets（websockets）",

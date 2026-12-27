@@ -10,6 +10,12 @@ import {
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { apiClient, authFilesApi, type AuthFileFieldsPatch } from '@/services/api';
+import {
+  getStatusFromError,
+  normalizeStringValue,
+  resolveCodexChatgptAccountId,
+} from '@/utils/quota';
+import { getAuthFileRefreshKey } from '@/features/authFiles/manualRefresh';
 import { notifyAuthFilesChanged } from '@/features/authFiles/authFilesEvents';
 import type { AuthFileItem } from '@/types';
 import { useNotificationStore } from '@/stores';
@@ -53,6 +59,7 @@ export type PrefixProxyEditorField =
   | 'websockets'
   | 'usingApi'
   | 'useSiwc'
+  | 'daybreakBlue'
   | 'note'
   | 'excludedModelsText'
   | 'headersText';
@@ -80,6 +87,7 @@ export type PrefixProxyEditorState = {
   disableCoolingTouched: boolean;
   websockets: boolean;
   websocketsTouched: boolean;
+  daybreakBlue?: AuthFileItem['daybreakBlue'] & { initial: boolean };
   useSiwc: boolean;
   useSiwcTouched: boolean;
   usingApi: boolean;
@@ -379,6 +387,10 @@ export const buildAuthFileFieldsPatch = (
     }
   }
 
+  const blue = editor.daybreakBlue;
+  if (editor.providerKey === 'codex' && blue?.models.length && blue.enabled !== blue.initial) {
+    patch.daybreak_blue = blue.enabled;
+  }
   if (supportsAuthFileSiwc(editor.providerKey) && editor.useSiwcTouched) {
     if (editor.useSiwc !== readAuthFileUseSiwc(original)) {
       patch.use_siwc = editor.useSiwc;
@@ -474,6 +486,9 @@ const buildPrefixProxyUpdatedText = (
     next = applyAuthFileUsingApi(next, patch.using_api);
   }
 
+  if (patch.daybreak_blue !== undefined) {
+    next.daybreak_blue = patch.daybreak_blue;
+  }
   if (patch.use_siwc !== undefined) {
     next.use_siwc = patch.use_siwc;
   }
@@ -481,16 +496,42 @@ const buildPrefixProxyUpdatedText = (
   return JSON.stringify(next);
 };
 
+// A file path and its auth index survive replacement by another workspace member.
+export function codexEditorTargetChanged(
+  card: AuthFileItem,
+  json: Record<string, unknown>,
+  current: AuthFileItem
+): boolean {
+  const emails = [card.email, json.email, current.email].map((v) =>
+    normalizeStringValue(v)?.toLowerCase()
+  );
+  const accounts = [
+    resolveCodexChatgptAccountId(card),
+    normalizeStringValue(json.account_id),
+    resolveCodexChatgptAccountId(current),
+  ];
+  if (new Set(emails.filter(Boolean)).size > 1 || new Set(accounts.filter(Boolean)).size > 1) {
+    return true;
+  }
+  // When discovery finishes after listing, both the member and workspace
+  // must match before the drawer can adopt the newly available revision.
+  if (!current.daybreakBlue) return false;
+  if (card.daybreakBlue) return card.daybreakBlue.revision !== current.daybreakBlue.revision;
+  return !emails[0] || !emails[2] || !accounts[0] || !accounts[2];
+}
+
 export function useAuthFilesPrefixProxyEditor(
   options: UseAuthFilesPrefixProxyEditorOptions
 ): UseAuthFilesPrefixProxyEditorResult {
   const { disableControls, loadFiles, onFilesMutated } = options;
-  const editorConnectionRef = useRef(apiClient.getConnectionRevision());
   const editorRequestRef = useRef(0);
   const { t } = useTranslation();
   const showNotification = useNotificationStore((state) => state.showNotification);
 
-  const [prefixProxyEditor, setPrefixProxyEditor] = useState<PrefixProxyEditorState | null>(null);
+  const [draft, setPrefixProxyEditor] = useState<
+    (PrefixProxyEditorState & { revision: number }) | null
+  >(null);
+  const prefixProxyEditor = draft?.revision === apiClient.getConnectionRevision() ? draft : null;
 
   const hasBlockingValidationError = Boolean(
     (prefixProxyEditor?.headersTouched && prefixProxyEditor.headersError) ||
@@ -515,6 +556,12 @@ export function useAuthFilesPrefixProxyEditor(
     setPrefixProxyEditor(null);
   };
 
+  const closeChangedCredential = () => {
+    closePrefixProxyEditor();
+    showNotification(t('auth_files.credential_changed'), 'warning');
+    return loadFiles();
+  };
+
   const openPrefixProxyEditor = async (file: AuthFileItem) => {
     const name = file.name;
     const fileProviderKey = normalizeProviderKey(String(file.type ?? file.provider ?? ''));
@@ -525,12 +572,12 @@ export function useAuthFilesPrefixProxyEditor(
       return;
     }
     const revision = apiClient.getConnectionRevision();
-    editorConnectionRef.current = revision;
     const requestId = ++editorRequestRef.current;
     const isCurrentEditor = () =>
       revision === apiClient.getConnectionRevision() && requestId === editorRequestRef.current;
 
     setPrefixProxyEditor({
+      revision,
       fileName: name,
       fileInfoText: JSON.stringify(file, null, 2),
       loading: true,
@@ -564,7 +611,15 @@ export function useAuthFilesPrefixProxyEditor(
     });
 
     try {
-      const rawText = await authFilesApi.downloadText(name);
+      // Discovery can finish after the card list loads. Read live eligibility
+      // for this credential only, never from the downloaded file or another card.
+      const index = String(file.authIndex ?? '').trim();
+      const [rawText, live] = await Promise.all([
+        authFilesApi.downloadText(name),
+        fileProviderKey === 'codex'
+          ? authFilesApi.list({ name, authIndex: index || undefined }).catch(() => undefined)
+          : undefined,
+      ]);
       if (!isCurrentEditor()) return;
       const trimmed = rawText.trim();
 
@@ -598,6 +653,12 @@ export function useAuthFilesPrefixProxyEditor(
       const providerKey = normalizeProviderKey(
         String(json.type ?? json.provider ?? file.type ?? file.provider ?? '')
       );
+      const key = getAuthFileRefreshKey(file);
+      const current = live?.files.find((entry) => getAuthFileRefreshKey(entry) === key);
+      if (current && codexEditorTargetChanged(file, json, current)) {
+        return closeChangedCredential();
+      }
+      const blue = current?.daybreakBlue;
       const prefix = typeof json.prefix === 'string' ? json.prefix : '';
       const proxyUrl = typeof json.proxy_url === 'string' ? json.proxy_url : '';
       const priority = parsePriorityValue(json.priority);
@@ -638,6 +699,8 @@ export function useAuthFilesPrefixProxyEditor(
           disableCoolingTouched: false,
           websockets,
           websocketsTouched: false,
+          daybreakBlue:
+            providerKey === 'codex' && blue ? { ...blue, initial: blue.enabled } : undefined,
           useSiwc: supportsAuthFileSiwc(providerKey) && readAuthFileUseSiwc(json),
           useSiwcTouched: false,
           usingApi,
@@ -702,6 +765,9 @@ export function useAuthFilesPrefixProxyEditor(
       if (field === 'websockets') {
         return { ...prev, websockets: Boolean(value), websocketsTouched: true };
       }
+      if (field === 'daybreakBlue' && prev.daybreakBlue) {
+        return { ...prev, daybreakBlue: { ...prev.daybreakBlue, enabled: Boolean(value) } };
+      }
       if (field === 'useSiwc') {
         return { ...prev, useSiwc: Boolean(value), useSiwcTouched: true };
       }
@@ -731,8 +797,14 @@ export function useAuthFilesPrefixProxyEditor(
   };
 
   const handlePrefixProxySave = async () => {
-    if (disableControls || prefixProxyEditor?.saving || !prefixProxyEditor?.json) return;
-    const revision = editorConnectionRef.current;
+    if (
+      disableControls ||
+      !prefixProxyEditor?.json ||
+      prefixProxyEditor.saving ||
+      prefixProxyEditor.error
+    )
+      return;
+    const { revision } = prefixProxyEditor;
     const requestId = editorRequestRef.current;
     const isCurrentEditor = () =>
       revision === apiClient.getConnectionRevision() && requestId === editorRequestRef.current;
@@ -756,7 +828,11 @@ export function useAuthFilesPrefixProxyEditor(
     });
 
     try {
-      await authFilesApi.patchFields(name, payload);
+      await authFilesApi.patchFields(
+        name,
+        payload,
+        prefixProxyEditor.daybreakBlue?.revision
+      );
       if (!isCurrentEditor()) return;
       onFilesMutated?.([name]);
       notifyAuthFilesChanged();
@@ -765,6 +841,14 @@ export function useAuthFilesPrefixProxyEditor(
       if (isCurrentEditor()) closePrefixProxyEditor();
     } catch (err: unknown) {
       if (!isCurrentEditor()) return;
+      const status = getStatusFromError(err);
+      if (payload.daybreak_blue !== undefined && (status === 409 || status === 412)) {
+        // Keep the rejected draft for review, but never retry it against a replacement.
+        const error = t('auth_files.credential_changed');
+        setPrefixProxyEditor({ ...prefixProxyEditor, saving: false, error });
+        showNotification(error, 'warning');
+        return loadFiles();
+      }
       const errorMessage = err instanceof Error ? err.message : '';
       showNotification(`${t('notification.update_failed')}: ${errorMessage}`, 'error');
       setPrefixProxyEditor((prev) => {

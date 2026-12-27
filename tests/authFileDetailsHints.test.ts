@@ -55,13 +55,17 @@ const editor = (providerKey: string): PrefixProxyEditorState => ({
   headersError: null,
 });
 
-const renderSheet = (providerKey: string) =>
+const renderSheet = (
+  providerKey: string,
+  daybreakBlue?: PrefixProxyEditorState['daybreakBlue'],
+  draft?: Partial<PrefixProxyEditorState>
+) =>
   render(
     createElement(AuthFileDetailsSheet, {
       disableControls: false,
-      editor: editor(providerKey),
+      editor: { ...editor(providerKey), daybreakBlue, ...draft },
       updatedText: '{}',
-      dirty: false,
+      dirty: Boolean(draft),
       onClose: noop,
       onCopyText: noop,
       onSave: noop,
@@ -119,6 +123,36 @@ describe('auth file details sheet hints', () => {
       // Only the hidden copy carries the text; no visible hint line remains.
       expect(markup.split(esc(hint))).toHaveLength(2);
     }
+  });
+
+  test('Daybreak Blue needs a live Codex model and exposes the eligible IDs in its hint', () => {
+    const blue = {
+      enabled: true,
+      initial: true,
+      models: ['gpt-6-sol', 'gpt-6-luna'],
+      revision: 'r1',
+    };
+    expect(renderSheet('codex')).not.toContain(copy.daybreak_blue_label);
+    expect(renderSheet('codex', { ...blue, models: [] })).not.toContain(copy.daybreak_blue_label);
+    expect(renderSheet('claude', blue)).not.toContain(copy.daybreak_blue_label);
+    const markup = renderSheet('codex', blue);
+    const hintId = describedBy(tipAfterLabel(markup, copy.daybreak_blue_label)!);
+    expect(markup).toContain('gpt-6-sol, gpt-6-luna');
+    const toggle = markup.match(/<input[^>]*aria-label="Daybreak Blue"[^>]*>/)?.[0];
+    expect(toggle).toContain(`aria-describedby="${hintId}"`);
+    expect(toggle).toContain('checked=""');
+  });
+
+  test('a rejected Blue draft keeps unrelated edits visible and blocks resubmission', () => {
+    const markup = renderSheet(
+      'codex',
+      { enabled: true, initial: false, models: ['gpt-6-sol'], revision: 'r1' },
+      { error: copy.credential_changed, prefix: 'unsaved-route' }
+    );
+    expect(markup).toContain(copy.credential_changed);
+    expect(markup).toContain('value="unsaved-route"');
+    expect(markup).toMatch(/<input[^>]*disabled=""[^>]*aria-label="Daybreak Blue"/);
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*><span>Save<\/span><\/button>/);
   });
 
   test('priority uses the Input InfoTip', () => {

@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "Đăng nhập lại",
+    "daybreak_key_required": "Daybreak yêu cầu khóa bảo mật phần cứng",
+    "daybreak_sign_in": "Đăng nhập vào cùng tài khoản OpenAI bằng khóa bảo mật phần cứng đã đăng ký.",
+    "daybreak_retry": "Kết nối lại ứng dụng Codex và thử lại yêu cầu.",
     "sign_in_required": "Cần đăng nhập",
     "expired_sign_in_required": "Đã hết hạn; hãy đăng nhập lại",
     "wrongCallback": "Dán URL callback của lần đăng nhập này.",
@@ -354,6 +357,9 @@
     "weight_invalid_max": "Trọng số không được vượt quá 1.000.000.",
     "disable_cooling_label": "Tắt cooldown lũy thừa (disable_cooling)",
     "disable_cooling_hint": "Bỏ qua cooldown thất bại và backoff lũy thừa chỉ cho credential này; các credential khác không bị ảnh hưởng.",
+    "credential_changed": "Thông tin xác thực đã thay đổi. Hãy mở lại phần cài đặt.",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "Dùng Blue theo mặc định cho {{models}}. Nếu chọn rõ chế độ Tiêu chuẩn, lựa chọn đó sẽ được ưu tiên.",
     "use_siwc_label": "Sử dụng SIWC (use_siwc)",
     "use_siwc_hint": "Sử dụng thông tin xác thực SIWC đã liên kết khi bật. Tắt chỉ vô hiệu hóa SIWC và giữ nguyên dữ liệu liên kết. Hoàn tất liên kết trước khi bật.",
     "websockets_label": "WebSocket (websockets)",

@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "Yeniden oturum aç",
+    "daybreak_key_required": "Daybreak için donanım anahtarı gerekiyor",
+    "daybreak_sign_in": "Kayıtlı donanım anahtarınızla aynı OpenAI hesabında oturum açın.",
+    "daybreak_retry": "Codex istemcisini yeniden bağlayıp isteği tekrar deneyin.",
     "sign_in_required": "Oturum açmak gerekiyor",
     "expired_sign_in_required": "Süre doldu; yeniden oturum açın",
     "wrongCallback": "Bu oturum açma denemesinin geri çağrı adresini yapıştırın.",
@@ -404,6 +407,9 @@
     "weight_invalid_max": "Ağırlık 1.000.000 Değerini Aşamaz.",
     "disable_cooling_label": "Üstel Soğumayı Devre Dışı Bırak (disable_cooling)",
     "disable_cooling_hint": "Yalnızca Bu Kimlik Bilgisi için Hata Soğumasını ve Üstel Geri Çekilmeyi Atla. Diğer Kimlik Bilgileri Etkilenmez.",
+    "credential_changed": "Kimlik bilgileri değişti. Ayarları yeniden açın.",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "{{models}} için varsayılan olarak Blue kullanılır. Standart mod açıkça seçilirse bu seçime öncelik verilir.",
     "use_siwc_label": "SIWC Kullan (use_siwc)",
     "use_siwc_hint": "Etkinleştirildiğinde Bağlı SIWC Kimlik Bilgisini Kullanır. Kapatmak Yalnızca SIWC'yi Devre Dışı Bırakır ve Bağlama Verilerini Korur. Etkinleştirmeden Önce Bağlamayı Tamamla.",
     "websockets_label": "WebSockets (websockets)",

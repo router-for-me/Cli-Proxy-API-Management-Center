@@ -1,6 +1,9 @@
 {
   "recovery": {
     "sign_in": "다시 로그인",
+    "daybreak_key_required": "Daybreak에 하드웨어 키 필요",
+    "daybreak_sign_in": "등록한 하드웨어 키를 사용하여 동일한 OpenAI 계정에 로그인하세요.",
+    "daybreak_retry": "Codex 클라이언트를 다시 연결하고 요청을 재시도하세요.",
     "sign_in_required": "로그인 필요",
     "expired_sign_in_required": "만료됨: 다시 로그인하세요",
     "wrongCallback": "이번 로그인 시도의 콜백 URL을 붙여 넣으세요.",
@@ -404,6 +407,9 @@
     "weight_invalid_max": "가중치는 1,000,000을 초과할 수 없습니다.",
     "disable_cooling_label": "지수 쿨다운 비활성화 (disable_cooling)",
     "disable_cooling_hint": "이 자격 증명에 대해서만 실패 쿨다운 및 지수 백오프를 건너뜁니다. 다른 자격 증명에는 영향을 주지 않습니다.",
+    "credential_changed": "인증 정보가 변경되었습니다. 설정을 다시 열어 주세요.",
+    "daybreak_blue_label": "Daybreak Blue",
+    "daybreak_blue_hint": "{{models}}에 기본적으로 Blue를 사용합니다. 표준 모드를 직접 선택하면 해당 설정이 우선합니다.",
     "use_siwc_label": "SIWC 사용 (use_siwc)",
     "use_siwc_hint": "활성화하면 연결된 SIWC 자격 증명을 사용합니다. 끄면 SIWC만 비활성화되며 연결 데이터는 유지됩니다. 활성화하기 전에 연결을 완료하세요.",
     "websockets_label": "WebSockets (websockets)",

@@ -164,6 +164,8 @@
 
 .signIn {
   display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   align-items: center;
   min-width: 0;
 }
@@ -182,7 +184,8 @@
   font-weight: 600;
   line-height: 1.4;
   color: color-mix(in srgb, var(--tone) 78%, var(--text-primary));
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .signInDot {

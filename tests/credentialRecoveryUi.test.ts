@@ -21,3 +21,9 @@ test('an expired sign-in says why; otherwise the plain request', () => {
     recoverySignInLabel(i18n.t, { requiresSignIn: true, renewal: 'expired_sign_in_required' })
   ).toBe('Expired; sign in again');
 });
+
+test('a hardware-key challenge asks for targeted sign-in without claiming expiration', () => {
+  const recovery = { requiresSignIn: false, daybreakKeyRequired: true };
+  expect(needsRecoverySignIn(recovery)).toBe(true);
+  expect(recoverySignInLabel(i18n.t, recovery)).toBe('Daybreak requires a hardware key');
+});
