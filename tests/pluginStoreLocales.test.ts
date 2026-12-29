@@ -183,6 +183,28 @@ describe('store entry display metadata', () => {
     }
   });
 
+  test('store search puts name and ID matches first, preserving registry order within groups', () => {
+    const entries = [
+      storeEntry({ id: 'logs', description: 'View metrics' }),
+      storeEntry({ id: 'charts', locales: { 'zh-CN': { name: 'Metrics 看板' } } }),
+      unrelatedEntry('other'),
+      storeEntry({ id: 'reports', tags: ['metrics'] }),
+      storeEntry({ id: 'metrics-export' }),
+      storeEntry({ id: 'monitor', name: 'Live Metrics', locales: { 'zh-CN': { name: '监控' } } }),
+    ];
+    const search = (query: string) =>
+      filterStoreEntries(entries, query, 'zh-CN').map((entry) => entry.id);
+
+    expect(search('  METRICS ')).toEqual([
+      'charts',
+      'metrics-export',
+      'monitor',
+      'logs',
+      'reports',
+    ]);
+    expect(search('')).toEqual(['logs', 'charts', 'other', 'reports', 'metrics-export', 'monitor']);
+  });
+
   test('an empty query keeps every entry and the search ignores case and padding', () => {
     const entries = [storeEntry({}), unrelatedEntry('b')];
     expect(filterStoreEntries(entries, '   ', 'en')).toHaveLength(2);
