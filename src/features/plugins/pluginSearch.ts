@@ -65,5 +65,19 @@ export const filterStoreEntries = (
 ): PluginStoreEntry[] => {
   const needle = normalizeSearchQuery(query);
   if (!needle) return [...entries];
-  return entries.filter((entry) => getStoreSearchText(entry, language).includes(needle));
+
+  // Keep registry order within each group, including ties across languages.
+  const nameMatches: PluginStoreEntry[] = [];
+  const otherMatches: PluginStoreEntry[] = [];
+  for (const entry of entries) {
+    if (!getStoreSearchText(entry, language).includes(needle)) continue;
+
+    const { name } = getStoreEntryDisplay(entry, language);
+    if ([entry.id, entry.name, name].some((text) => text.toLowerCase().includes(needle))) {
+      nameMatches.push(entry);
+    } else {
+      otherMatches.push(entry);
+    }
+  }
+  return [...nameMatches, ...otherMatches];
 };
