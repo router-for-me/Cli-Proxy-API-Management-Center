@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   IconArrowDownWideNarrow,
@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/icons';
 import { Select } from '@/components/ui/Select';
 import { SelectionCheckbox } from '@/components/ui/SelectionCheckbox';
+import { keepInViewport } from '@/components/ui/keepInViewport';
 import { getModelPickerView } from '../resourceView';
 import type { ProviderSortBy, SortDir } from '../types';
 import styles from './ResourceToolbar.module.scss';
@@ -46,6 +47,7 @@ export function ResourceToolbar({
   const [modelQuery, setModelQuery] = useState('');
   const modelsRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const sortOptions = useMemo(
     () => [
@@ -78,6 +80,10 @@ export function ResourceToolbar({
     () => getModelPickerView(availableModels, modelQuery),
     [availableModels, modelQuery]
   );
+
+  useLayoutEffect(() => {
+    if (modelsOpen && showSearch) searchRef.current?.focus({ preventScroll: true });
+  }, [modelsOpen, showSearch]);
 
   const toggleModel = (name: string) => {
     const next = new Set(selectedModels);
@@ -165,18 +171,19 @@ export function ResourceToolbar({
           <div
             id={popoverId}
             className={styles.popover}
+            ref={keepInViewport}
             role="dialog"
             aria-label={t('providersPage.toolbar.filter.allModels')}
           >
             {showSearch ? (
               <input
+                ref={searchRef}
                 type="search"
                 className={styles.popoverSearch}
                 value={modelQuery}
                 onChange={(event) => setModelQuery(event.target.value)}
                 placeholder={t('providersPage.discovery.searchPlaceholder')}
                 aria-label={t('providersPage.discovery.searchPlaceholder')}
-                autoFocus
               />
             ) : null}
             {visibleModels.length === 0 ? (
