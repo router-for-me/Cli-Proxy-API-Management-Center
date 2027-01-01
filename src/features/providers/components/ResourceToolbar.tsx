@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   IconArrowDownWideNarrow,
@@ -47,6 +47,7 @@ export function ResourceToolbar({
   const [modelQuery, setModelQuery] = useState('');
   const modelsRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const sortOptions = useMemo(
     () => [
@@ -79,6 +80,10 @@ export function ResourceToolbar({
     () => getModelPickerView(availableModels, modelQuery),
     [availableModels, modelQuery]
   );
+
+  useLayoutEffect(() => {
+    if (modelsOpen && showSearch) searchRef.current?.focus({ preventScroll: true });
+  }, [modelsOpen, showSearch]);
 
   const toggleModel = (name: string) => {
     const next = new Set(selectedModels);
@@ -172,13 +177,13 @@ export function ResourceToolbar({
           >
             {showSearch ? (
               <input
+                ref={searchRef}
                 type="search"
                 className={styles.popoverSearch}
                 value={modelQuery}
                 onChange={(event) => setModelQuery(event.target.value)}
                 placeholder={t('providersPage.discovery.searchPlaceholder')}
                 aria-label={t('providersPage.discovery.searchPlaceholder')}
-                autoFocus
               />
             ) : null}
             {visibleModels.length === 0 ? (
