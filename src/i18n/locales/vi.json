@@ -117,6 +117,7 @@
     "oauth": "Đăng nhập OAuth",
     "routing": "Định tuyến",
     "quota_management": "Quản lý Quota",
+    "cooldowns": "Cooldown",
     "plugins": "Plugin",
     "config_management": "Bảng cấu hình",
     "logs": "Trình xem Log",
@@ -137,6 +138,7 @@
     "oauth": "Ủy quyền OAuth",
     "routing": "Tầng ưu tiên và chuyển đổi dự phòng",
     "quota_management": "Quota credential OAuth",
+    "cooldowns": "Cooldown định tuyến cục bộ",
     "plugins": "Cài đặt, cập nhật & cấu hình",
     "logs": "Truy vết yêu cầu",
     "config_management": "Cấu hình gateway",
@@ -1652,6 +1654,20 @@
     "show_details": "Hiện chi tiết",
     "hide_details": "Ẩn chi tiết"
   },
+  "cooldowns_page": {
+    "meta": "Credential: {{count}} · Bản ghi cooldown: {{records}}",
+    "clear_all": "Xóa tất cả mục đang hiển thị",
+    "confirm": "Xóa cooldown định tuyến cục bộ cho {{count}} credential khớp với bộ lọc? Thao tác này không khôi phục quota ở upstream.",
+    "cleared": "Số credential đã xóa cooldown: {{count}}",
+    "failed": "Đã xóa: {{count}} · Thất bại: {{failed}}",
+    "unsupported": "Máy chủ này không cung cấp thông tin cooldown",
+    "empty": "Không có cooldown nào đang hoạt động",
+    "empty_hint": "Cooldown định tuyến cục bộ sẽ xuất hiện tại đây khi credential chạm giới hạn tần suất yêu cầu hoặc gặp lỗi từ upstream.",
+    "search": "Tìm credential, nhà cung cấp hoặc mô hình",
+    "no_matches": "Không có cooldown phù hợp",
+    "reset": "Đặt lại bộ lọc",
+    "glance_badge": "Cooldown cục bộ"
+  },
   "quota_management": {
     "open_verification_link": "Mở liên kết xác minh",
     "title": "Quản lý Quota",
@@ -2032,6 +2048,7 @@
     "toggle_collapse": "Thu gọn thanh bên",
     "expand": "Mở rộng",
     "collapse": "Thu gọn",
+    "cooldowns_count": "Credential đang trong thời gian cooldown: {{count}}",
     "auth_files_count": "File xác thực: {{count}}"
   },
   "footer": {

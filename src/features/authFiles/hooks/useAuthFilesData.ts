@@ -96,14 +96,12 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
   const [refreshingAllCredentials, setRefreshingAllCredentials] = useState(false);
   const [refreshResults, setRefreshResults] = useState<AuthFileRefreshResult[] | null>(null);
   const closeRefreshResults = useCallback(() => setRefreshResults(null), []);
-  const [cooldownResetting, setCooldownResetting] = useState<Record<string, boolean>>({});
   const [batchStatusUpdating, setBatchStatusUpdating] = useState(false);
   const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadPendingRef = useRef(false);
   const refreshPendingRef = useRef(createAuthFileRefreshPending());
-  const cooldownResetPendingRef = useRef<Set<string>>(new Set());
   const statusPendingRef = useRef(createAuthFileStatusPending());
   /** 列表请求代号：变更操作会使在途响应过期，防止旧轮询复活已删/已改文件。 */
   const loadRequestIdRef = useRef(0);
@@ -404,76 +402,10 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     [refreshDeps]
   );
 
-  const handleCooldownReset = useCallback(
-    (item: AuthFileItem) => {
-      const authIndex = String(item.authIndex ?? '').trim();
-      if (
-        !authIndex ||
-        !item.cooldownSnapshot?.records?.length ||
-        cooldownResetPendingRef.current.has(authIndex)
-      ) {
-        return;
-      }
-
-      const connectionRevision = apiClient.getConnectionRevision();
-      showConfirmation({
-        title: t('auth_files.cooldown_reset_title'),
-        message: t('auth_files.cooldown_reset_confirm', { name: item.name }),
-        confirmText: t('auth_files.cooldown_reset_button'),
-        variant: 'primary',
-        onConfirm: async () => {
-          if (
-            connectionRevision !== apiClient.getConnectionRevision() ||
-            cooldownResetPendingRef.current.has(authIndex)
-          ) {
-            return;
-          }
-          cooldownResetPendingRef.current.add(authIndex);
-          setCooldownResetting((prev) => ({ ...prev, [authIndex]: true }));
-
-          try {
-            await authFilesApi.resetCooldown(authIndex);
-            if (connectionRevision !== apiClient.getConnectionRevision()) return;
-            invalidateInFlightLoads();
-            setFiles((prev) =>
-              prev.map((file) =>
-                String(file.authIndex ?? '').trim() === authIndex && file.cooldownSnapshot
-                  ? {
-                      ...file,
-                      cooldownSnapshot: {
-                        ...file.cooldownSnapshot,
-                        receivedAtMs: Date.now(),
-                        records: [],
-                      },
-                    }
-                  : file
-              )
-            );
-            showNotification(
-              t('auth_files.cooldown_reset_success', { name: item.name }),
-              'success'
-            );
-            await loadFiles({ background: true });
-          } catch (err: unknown) {
-            if (connectionRevision !== apiClient.getConnectionRevision()) return;
-            const message = err instanceof Error ? err.message : t('notification.update_failed');
-            showNotification(
-              t('auth_files.cooldown_reset_failed', { name: item.name, message }),
-              'error'
-            );
-          } finally {
-            cooldownResetPendingRef.current.delete(authIndex);
-            setCooldownResetting((prev) => {
-              if (!prev[authIndex]) return prev;
-              const next = { ...prev };
-              delete next[authIndex];
-              return next;
-            });
-          }
-        },
-      });
-    },
-    [invalidateInFlightLoads, loadFiles, showConfirmation, showNotification, t]
+  const { cooldownResetting, handleCooldownReset } = useCooldownReset(
+    setFiles,
+    invalidateInFlightLoads,
+    loadFiles
   );
 
   const statusDeps = useMemo<AuthFileStatusDeps>(
@@ -610,4 +542,90 @@ export function useAuthFilesData(options?: UseAuthFilesDataOptions): UseAuthFile
     batchSetStatus,
     batchDelete,
   };
+}
+
+/** Pages listening to auth-files-changed already reload through the event. */
+export function useCooldownReset(
+  setFiles: React.Dispatch<React.SetStateAction<AuthFileItem[]>>,
+  invalidateInFlightLoads: () => void,
+  loadFiles?: (options: LoadFilesOptions) => Promise<void>
+) {
+  const { t } = useTranslation();
+  const showNotification = useNotificationStore((state) => state.showNotification);
+  const [cooldownResetting, setCooldownResetting] = useState<Record<string, boolean>>({});
+  const cooldownResetPendingRef = useRef<Set<string>>(new Set());
+  const handleCooldownReset = useCallback(
+    (item: AuthFileItem) => {
+      const authIndex = String(item.authIndex ?? '').trim();
+      if (
+        !authIndex ||
+        !item.cooldownSnapshot?.records?.length ||
+        cooldownResetPendingRef.current.has(authIndex)
+      ) {
+        return;
+      }
+
+      const connectionRevision = apiClient.getConnectionRevision();
+      useNotificationStore.getState().showConfirmation({
+        title: t('auth_files.cooldown_reset_title'),
+        message: t('auth_files.cooldown_reset_confirm', { name: item.name }),
+        confirmText: t('auth_files.cooldown_reset_button'),
+        variant: 'primary',
+        onConfirm: async () => {
+          if (
+            connectionRevision !== apiClient.getConnectionRevision() ||
+            cooldownResetPendingRef.current.has(authIndex)
+          ) {
+            return;
+          }
+          cooldownResetPendingRef.current.add(authIndex);
+          setCooldownResetting((prev) => ({ ...prev, [authIndex]: true }));
+
+          try {
+            await authFilesApi.resetCooldown(authIndex);
+            if (connectionRevision !== apiClient.getConnectionRevision()) return;
+            invalidateInFlightLoads();
+            setFiles((prev) =>
+              prev.map((file) =>
+                String(file.authIndex ?? '').trim() === authIndex && file.cooldownSnapshot
+                  ? {
+                      ...file,
+                      cooldownSnapshot: {
+                        ...file.cooldownSnapshot,
+                        receivedAtMs: Date.now(),
+                        records: [],
+                      },
+                    }
+                  : file
+              )
+            );
+            showNotification(
+              t('auth_files.cooldown_reset_success', { name: item.name }),
+              'success'
+            );
+            notifyAuthFilesChanged();
+            await loadFiles?.({ background: true });
+          } catch (err: unknown) {
+            if (connectionRevision !== apiClient.getConnectionRevision()) return;
+            const message = err instanceof Error ? err.message : t('notification.update_failed');
+            showNotification(
+              t('auth_files.cooldown_reset_failed', { name: item.name, message }),
+              'error'
+            );
+          } finally {
+            cooldownResetPendingRef.current.delete(authIndex);
+            setCooldownResetting((prev) => {
+              if (!prev[authIndex]) return prev;
+              const next = { ...prev };
+              delete next[authIndex];
+              return next;
+            });
+          }
+        },
+      });
+    },
+    [invalidateInFlightLoads, loadFiles, setFiles, showNotification, t]
+  );
+
+  return { cooldownResetting, handleCooldownReset };
 }

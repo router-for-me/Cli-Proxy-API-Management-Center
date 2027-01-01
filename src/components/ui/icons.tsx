@@ -526,6 +526,15 @@ export function IconSidebarOauth({ size = 20, ...props }: IconProps) {
   );
 }
 
+export function IconSidebarCooldowns({ size = 20, ...props }: IconProps) {
+  return (
+    <svg {...baseSvgProps} width={size} height={size} {...props}>
+      <path d="M10 2h4m-2 12 3-3" />
+      <circle cx="12" cy="14" r="8" />
+    </svg>
+  );
+}
+
 export function IconSidebarQuota({ size = 20, ...props }: IconProps) {
   return (
     <svg {...baseSvgProps} width={size} height={size} {...props}>

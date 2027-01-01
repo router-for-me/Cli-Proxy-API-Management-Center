@@ -117,6 +117,7 @@
     "oauth": "OAuth 登录",
     "routing": "路由编排",
     "quota_management": "额度管理",
+    "cooldowns": "冷却管理",
     "plugins": "插件",
     "config_management": "配置面板",
     "logs": "日志",
@@ -137,6 +138,7 @@
     "oauth": "OAuth 授权登录",
     "routing": "优先级分层与故障转移",
     "quota_management": "OAuth 凭证额度",
+    "cooldowns": "本地路由冷却",
     "plugins": "安装、更新与配置",
     "logs": "请求追踪与排查",
     "config_management": "网关基础配置",
@@ -1700,6 +1702,20 @@
     "show_details": "显示详情",
     "hide_details": "隐藏详情"
   },
+  "cooldowns_page": {
+    "meta": "{{count}} 个凭证 · {{records}} 条冷却记录",
+    "clear_all": "清除当前所有结果",
+    "confirm": "确定清除当前筛选结果中 {{count}} 个凭证的本地路由冷却状态吗？此操作不会恢复上游额度。",
+    "cleared": "已清除 {{count}} 个凭证的冷却状态",
+    "failed": "已清除 {{count}} 个，失败 {{failed}} 个",
+    "unsupported": "此服务器不提供冷却信息",
+    "empty": "当前没有生效的冷却",
+    "empty_hint": "当凭证触发上游限流或遇到错误时，本地路由冷却记录会显示在这里。",
+    "search": "搜索凭证、提供商或模型",
+    "no_matches": "没有匹配的冷却记录",
+    "reset": "重置筛选",
+    "glance_badge": "本地冷却"
+  },
   "quota_management": {
     "open_verification_link": "打开验证链接",
     "search_label": "搜索账号",
@@ -2080,6 +2096,7 @@
     "toggle_collapse": "收起侧边栏",
     "expand": "展开",
     "collapse": "收起",
+    "cooldowns_count": "冷却中的凭证：{{count}} 个",
     "auth_files_count": "认证文件：{{count}} 个"
   },
   "footer": {

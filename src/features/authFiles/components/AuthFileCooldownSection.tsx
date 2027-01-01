@@ -4,16 +4,14 @@ import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { AuthFileCooldownSnapshot } from '@/types/authFile';
-import { createSharedClock } from '@/utils/time/sharedClock';
+import { cooldownClock } from '@/features/cooldowns/logic';
 import { formatDateTimeValue } from '@/utils/format';
 import { cooldownReasonKey, summarizeCooldowns } from '@/features/authFiles/cooldowns';
 import styles from './AuthFileCooldownSection.module.scss';
 
-// One timer for visible cooldown cards, never one interval/request per credential.
-const clock = createSharedClock({ intervalMs: 1000 });
-
 export type AuthFileCooldownSectionProps = {
   snapshot?: AuthFileCooldownSnapshot;
+  defaultOpen?: boolean;
   resetting?: boolean;
   resetDisabled?: boolean;
   onReset?: () => void;
@@ -21,6 +19,7 @@ export type AuthFileCooldownSectionProps = {
 
 export function AuthFileCooldownSection({
   snapshot,
+  defaultOpen = false,
   resetting = false,
   resetDisabled = false,
   onReset,
@@ -34,6 +33,7 @@ export function AuthFileCooldownSection({
   return (
     <CooldownDetails
       snapshot={snapshot}
+      defaultOpen={defaultOpen}
       resetting={resetting}
       resetDisabled={resetDisabled}
       onReset={onReset}
@@ -43,17 +43,23 @@ export function AuthFileCooldownSection({
 
 function CooldownDetails({
   snapshot,
+  defaultOpen,
   resetting,
   resetDisabled,
   onReset,
 }: {
   snapshot: AuthFileCooldownSnapshot;
+  defaultOpen: boolean;
   resetting: boolean;
   resetDisabled: boolean;
   onReset?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const now = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
+  const now = useSyncExternalStore(
+    cooldownClock.subscribe,
+    cooldownClock.getSnapshot,
+    cooldownClock.getSnapshot
+  );
   const { rows, modelCount, credentialWide, earliestSeconds } = summarizeCooldowns(snapshot, now);
   const elapsed = earliestSeconds === 0;
   const duration = (seconds: number) => {
@@ -68,7 +74,10 @@ function CooldownDetails({
     : t('auth_files.cooldown_models', { count: modelCount });
 
   return (
-    <details className={`${styles.section} ${elapsed ? styles.elapsed : ''}`}>
+    <details
+      open={defaultOpen || undefined}
+      className={`${styles.section} ${elapsed ? styles.elapsed : ''}`}
+    >
       <summary className={styles.summary}>
         <span className={styles.summaryContent}>
           <span className={styles.scope}>

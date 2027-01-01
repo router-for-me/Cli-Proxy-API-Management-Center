@@ -117,6 +117,7 @@
     "oauth": "OAuth Girişi",
     "routing": "Yönlendirme",
     "quota_management": "Kota Yönetimi",
+    "cooldowns": "Soğuma Süreleri",
     "plugins": "Eklentiler",
     "config_management": "Yapılandırma Paneli",
     "logs": "Günlük Görüntüleyici",
@@ -137,6 +138,7 @@
     "oauth": "OAuth Yetkilendirmesi",
     "routing": "Öncelik katmanları ve yük devretme",
     "quota_management": "OAuth Kimlik Bilgisi Kotaları",
+    "cooldowns": "Yerel yönlendirme soğumaları",
     "plugins": "Kurulum, güncelleme ve yapılandırma",
     "logs": "İstek İzleme",
     "config_management": "Ağ Geçidi Yapılandırması",
@@ -1707,6 +1709,20 @@
     "show_details": "Ayrıntıları Göster",
     "hide_details": "Ayrıntıları Gizle"
   },
+  "cooldowns_page": {
+    "meta": "Kimlik bilgileri: {{count}} · Soğuma kayıtları: {{records}}",
+    "clear_all": "Gösterilenlerin tümünü temizle",
+    "confirm": "Filtreyle eşleşen {{count}} kimlik bilgisi için yerel yönlendirme soğumaları temizlensin mi? Bu işlem sağlayıcı kotasını geri getirmez.",
+    "cleared": "Soğuması temizlenen kimlik bilgileri: {{count}}",
+    "failed": "Temizlenen: {{count}} · Başarısız: {{failed}}",
+    "unsupported": "Bu sunucu soğuma bilgisi sağlamıyor",
+    "empty": "Etkin soğuma yok",
+    "empty_hint": "Sağlayıcının istek sınırına ulaşıldığında veya bir hata oluştuğunda ilgili kimlik bilgilerinin yerel yönlendirme soğumaları burada görünür.",
+    "search": "Kimlik bilgisi, sağlayıcı veya model ara",
+    "no_matches": "Eşleşen soğuma yok",
+    "reset": "Filtreleri sıfırla",
+    "glance_badge": "Yerel soğuma"
+  },
   "quota_management": {
     "open_verification_link": "Doğrulama bağlantısını aç",
     "search_label": "Hesap Ara",
@@ -2087,6 +2103,7 @@
     "toggle_collapse": "Kenar Çubuğunu Daralt",
     "expand": "Genişlet",
     "collapse": "Daralt",
+    "cooldowns_count": "Soğuma sürecindeki kimlik bilgileri: {{count}}",
     "auth_files_count": "Kimlik Doğrulama Dosyaları: {{count}}"
   },
   "footer": {

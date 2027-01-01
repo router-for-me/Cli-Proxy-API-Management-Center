@@ -32,6 +32,7 @@ import {
   IconSidebarProviders,
   IconSidebarQuickStart,
   IconSidebarQuota,
+  IconSidebarCooldowns,
   IconSidebarRouting,
   IconSidebarSystem,
   IconChevronDown,
@@ -45,6 +46,7 @@ import {
   useNotificationStore,
   useThemeStore,
 } from '@/stores';
+import { countCoolingCredentials } from '@/features/cooldowns/logic';
 import { AUTH_FILES_CHANGED_EVENT } from '@/features/authFiles/authFilesEvents';
 import {
   collectPluginResourceEntries,
@@ -67,6 +69,7 @@ const sidebarIcons: Record<string, ReactNode> = {
   authFiles: <IconSidebarAuthFiles size={18} />,
   oauth: <IconSidebarOauth size={18} />,
   quota: <IconSidebarQuota size={18} />,
+  cooldowns: <IconSidebarCooldowns size={18} />,
   routing: <IconSidebarRouting size={18} />,
   plugins: <IconSidebarPlugins size={18} />,
   config: <IconSidebarConfig size={18} />,
@@ -336,6 +339,7 @@ export function MainLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [cooldownsCount, setCooldownsCount] = useState<number | null>(null);
   const [authFilesCount, setAuthFilesCount] = useState<number | null>(null);
   const [railTooltip, setRailTooltip] = useState<{
     targetID: string;
@@ -528,16 +532,21 @@ export function MainLayout() {
     const requestID = ++authFilesCountRequestRef.current;
     if (connectionStatus !== 'connected') {
       setAuthFilesCount(null);
+      setCooldownsCount(null);
       return;
     }
 
     try {
       const response = await authFilesApi.list();
       if (requestID !== authFilesCountRequestRef.current) return;
+      setCooldownsCount(
+        Array.isArray(response?.files) ? countCoolingCredentials(response.files) : null
+      );
       setAuthFilesCount(Array.isArray(response?.files) ? response.files.length : null);
     } catch {
       if (requestID !== authFilesCountRequestRef.current) return;
       setAuthFilesCount(null);
+      setCooldownsCount(null);
     }
   }, [connectionStatus]);
 
@@ -678,6 +687,18 @@ export function MainLayout() {
           labelKey: 'nav.quota_management',
           metaKey: 'nav_meta.quota_management',
           icon: sidebarIcons.quota,
+        },
+        {
+          path: '/cooldowns',
+          labelKey: 'nav.cooldowns',
+          metaKey: 'nav_meta.cooldowns',
+          badge:
+            typeof cooldownsCount === 'number' && cooldownsCount > 0 ? cooldownsCount : undefined,
+          badgeLabel:
+            typeof cooldownsCount === 'number' && cooldownsCount > 0
+              ? t('sidebar.cooldowns_count', { count: cooldownsCount })
+              : undefined,
+          icon: sidebarIcons.cooldowns,
         },
         {
           path: '/logs',

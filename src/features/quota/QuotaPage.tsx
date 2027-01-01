@@ -25,6 +25,11 @@ import { useRevealGroup } from '@/hooks/motion';
 import { useAuthStore, useQuotaStore, useThemeStore } from '@/stores';
 import type { AuthFileItem, ResolvedTheme } from '@/types';
 import { getQuotaCacheKey } from '@/utils/quota/identity';
+import {
+  useCooldownReset,
+  type LoadFilesOptions,
+} from '@/features/authFiles/hooks/useAuthFilesData';
+import { isResettablyCooling } from '@/features/cooldowns/logic';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
 import { QuotaHeader } from './components/QuotaHeader';
 import { QuotaCard } from './components/QuotaCard';
@@ -100,33 +105,44 @@ export function QuotaPage() {
   const sessionGeneration = useQuotaStore((state) => state.cacheGeneration);
   const [filesGeneration, setFilesGeneration] = useState<number | null>(null);
   const listRequestRef = useRef(0);
-  const loadFiles = useCallback(async () => {
-    const requestId = ++listRequestRef.current;
-    if (connectionStatus !== 'connected') {
-      setFiles([]);
-      setFilesGeneration(null);
-      setLoading(false);
-      return;
-    }
-    const isCurrent = () =>
-      requestId === listRequestRef.current &&
-      sessionGeneration === useQuotaStore.getState().cacheGeneration;
-    setLoading(true);
-    setError('');
-    try {
-      const data = await authFilesApi.list();
-      if (!isCurrent()) return;
-      setFiles(data?.files || []);
-      setFilesGeneration(sessionGeneration);
-    } catch (err: unknown) {
-      if (!isCurrent()) return;
-      const message = err instanceof Error ? err.message : t('notification.refresh_failed');
-      setError(message);
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [connectionStatus, sessionGeneration, t]);
+  const loadFiles = useCallback(
+    async (options?: LoadFilesOptions) => {
+      const requestId = ++listRequestRef.current;
+      if (connectionStatus !== 'connected') {
+        setFiles([]);
+        setFilesGeneration(null);
+        setLoading(false);
+        return;
+      }
+      const isCurrent = () =>
+        requestId === listRequestRef.current &&
+        sessionGeneration === useQuotaStore.getState().cacheGeneration;
+      if (!options?.background) setLoading(true);
+      setError('');
+      try {
+        const data = await authFilesApi.list();
+        if (!isCurrent()) return;
+        setFiles(data?.files || []);
+        setFilesGeneration(sessionGeneration);
+      } catch (err: unknown) {
+        if (!isCurrent()) return;
+        const message = err instanceof Error ? err.message : t('notification.refresh_failed');
+        setError(message);
+      } finally {
+        if (isCurrent()) setLoading(false);
+      }
+    },
+    [connectionStatus, sessionGeneration, t]
+  );
 
+  const invalidateInFlightLoads = useCallback(() => {
+    listRequestRef.current += 1;
+  }, []);
+  const { cooldownResetting, handleCooldownReset: handleClearCooldown } = useCooldownReset(
+    setFiles,
+    invalidateInFlightLoads,
+    loadFiles
+  );
   useHeaderRefresh(loadFiles);
 
   useEffect(() => {
@@ -364,12 +380,17 @@ export function QuotaPage() {
   const cardKey = (entry: QuotaFileEntry) => `${entry.type}:${getQuotaCacheKey(entry.file)}`;
   const renderCard = (entry: QuotaFileEntry, index: number) => {
     const key = cardKey(entry);
+    const authIndex = String(entry.file.authIndex ?? '').trim();
     return (
       <QuotaCard
         key={key}
         entry={entry}
         quota={getQuota(entry)}
         resolvedTheme={resolvedTheme}
+        cooldownResetting={Boolean(cooldownResetting[authIndex])}
+        onClearCooldown={
+          isResettablyCooling(entry.file) ? () => handleClearCooldown(entry.file) : undefined
+        }
         canRefresh={canUseActions && !entry.file.disabled}
         resetting={resettingQuotaName === getQuotaCacheKey(entry.file)}
         entranceDelayMs={cardEntranceDelay(index)}

@@ -117,6 +117,7 @@
     "oauth": "OAuth 로그인",
     "routing": "라우팅",
     "quota_management": "할당량 관리",
+    "cooldowns": "쿨다운",
     "plugins": "플러그인",
     "config_management": "설정 패널",
     "logs": "로그 뷰어",
@@ -137,6 +138,7 @@
     "oauth": "OAuth 권한 부여",
     "routing": "우선순위 계층과 장애 조치",
     "quota_management": "OAuth 자격 증명 할당량",
+    "cooldowns": "로컬 라우팅 쿨다운",
     "plugins": "설치, 업데이트 및 설정",
     "logs": "요청 추적",
     "config_management": "게이트웨이 설정",
@@ -1707,6 +1709,20 @@
     "show_details": "세부 정보 보기",
     "hide_details": "세부 정보 숨기기"
   },
+  "cooldowns_page": {
+    "meta": "자격 증명 {{count}}개 · 쿨다운 기록 {{records}}건",
+    "clear_all": "표시된 항목 모두 해제",
+    "confirm": "현재 조건에 맞는 자격 증명 {{count}}개의 로컬 라우팅 쿨다운을 해제하시겠습니까? 업스트림 할당량은 복구되지 않습니다.",
+    "cleared": "쿨다운을 해제한 자격 증명: {{count}}개",
+    "failed": "해제 {{count}}개 · 실패 {{failed}}개",
+    "unsupported": "이 서버는 쿨다운 정보를 제공하지 않습니다",
+    "empty": "활성 쿨다운 없음",
+    "empty_hint": "업스트림 요청 제한에 도달하거나 오류가 발생하면 해당 자격 증명의 로컬 라우팅 쿨다운이 여기에 표시됩니다.",
+    "search": "자격 증명, 제공업체 또는 모델 검색",
+    "no_matches": "일치하는 쿨다운 없음",
+    "reset": "필터 초기화",
+    "glance_badge": "로컬 쿨다운"
+  },
   "quota_management": {
     "open_verification_link": "인증 링크 열기",
     "search_label": "계정 검색",
@@ -2087,6 +2103,7 @@
     "toggle_collapse": "사이드바 접기",
     "expand": "펼치기",
     "collapse": "접기",
+    "cooldowns_count": "쿨다운 중인 자격 증명: {{count}}개",
     "auth_files_count": "인증 파일: {{count}}개"
   },
   "footer": {

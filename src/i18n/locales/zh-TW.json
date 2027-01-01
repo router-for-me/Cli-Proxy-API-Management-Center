@@ -117,6 +117,7 @@
     "oauth": "OAuth 登入",
     "routing": "路由編排",
     "quota_management": "配額管理",
+    "cooldowns": "冷卻管理",
     "plugins": "插件",
     "config_management": "設定面板",
     "logs": "記錄",
@@ -137,6 +138,7 @@
     "oauth": "OAuth 授權登入",
     "routing": "優先級分層與故障轉移",
     "quota_management": "OAuth 憑證配額",
+    "cooldowns": "本機路由冷卻",
     "plugins": "安裝、更新與設定",
     "logs": "請求追蹤與排查",
     "config_management": "閘道基礎設定",
@@ -1700,6 +1702,20 @@
     "show_details": "顯示詳情",
     "hide_details": "隱藏詳情"
   },
+  "cooldowns_page": {
+    "meta": "{{count}} 個憑證 · {{records}} 筆冷卻紀錄",
+    "clear_all": "清除目前所有結果",
+    "confirm": "確定清除目前篩選結果中 {{count}} 個憑證的本機路由冷卻狀態嗎？此操作不會恢復上游配額。",
+    "cleared": "已清除 {{count}} 個憑證的冷卻狀態",
+    "failed": "已清除 {{count}} 個，失敗 {{failed}} 個",
+    "unsupported": "此伺服器不提供冷卻資訊",
+    "empty": "目前沒有生效的冷卻",
+    "empty_hint": "當憑證觸發上游速率限制或發生錯誤時，本機路由冷卻紀錄會顯示在這裡。",
+    "search": "搜尋憑證、供應商或模型",
+    "no_matches": "沒有符合的冷卻紀錄",
+    "reset": "重設篩選",
+    "glance_badge": "本機冷卻"
+  },
   "quota_management": {
     "open_verification_link": "開啟驗證連結",
     "search_label": "搜尋帳號",
@@ -2080,6 +2096,7 @@
     "toggle_collapse": "收起側邊欄",
     "expand": "展開",
     "collapse": "收起",
+    "cooldowns_count": "冷卻中的憑證：{{count}} 個",
     "auth_files_count": "驗證檔案：{{count}} 個"
   },
   "footer": {
