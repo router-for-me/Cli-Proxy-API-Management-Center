@@ -110,6 +110,10 @@ export const normalizeProviderKey = normalizeOAuthProviderKey;
 export const supportsAuthFileManualRefresh = (provider: unknown): boolean =>
   AUTH_FILE_MANUAL_REFRESH_PROVIDERS.has(normalizeProviderKey(String(provider ?? '')));
 
+export const canManuallyRefreshAuthFile = (file: AuthFileItem): boolean =>
+  supportsAuthFileManualRefresh(file.type ?? file.provider) ||
+  file.supportsManualRefresh === true;
+
 export const buildOAuthProviderOptions = (values: Iterable<unknown>): string[] => {
   const extraProviders = new Set<string>();
 

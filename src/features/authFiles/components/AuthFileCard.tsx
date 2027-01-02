@@ -18,6 +18,7 @@ import type { AuthFileItem } from '@/types';
 import { statusBarDataFromRecentRequests } from '@/utils/recentRequests';
 import { formatDateTimeValue, formatFileSize } from '@/utils/format';
 import {
+  canManuallyRefreshAuthFile,
   formatModified,
   getAuthFileStatusMessage,
   hasAuthFileStatusWarning,
@@ -25,7 +26,6 @@ import {
   getTypeLabel,
   isRuntimeOnlyAuthFile,
   normalizeProviderKey,
-  supportsAuthFileManualRefresh,
   type AuthFileQuotaFilter,
   type ResolvedTheme,
 } from '@/features/authFiles/constants';
@@ -94,7 +94,7 @@ export function AuthFileCard(props: AuthFileCardProps) {
   const providerKey = normalizeProviderKey(String(file.type ?? file.provider ?? 'unknown'));
   const isAistudio = providerKey === 'aistudio';
   const showModelsButton = !isRuntimeOnly || isAistudio;
-  const showManualRefreshButton = !isRuntimeOnly && supportsAuthFileManualRefresh(providerKey);
+  const showManualRefreshButton = !isRuntimeOnly && canManuallyRefreshAuthFile(file);
   const isManualRefreshing = manualRefreshing[getAuthFileRefreshKey(file)] === true;
   const typeLabel = getTypeLabel(t, providerKey);
   const typeColor = getTypeColor(providerKey, resolvedTheme);

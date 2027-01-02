@@ -184,4 +184,20 @@ describe('credential refresh action lifecycle', () => {
     await h.single(item);
     expect(h.calls).toEqual([]);
   });
+
+  test('refreshes a plugin OAuth credential flagged as manually refreshable', async () => {
+    const h = harness();
+    const pending = h.single({ name: 'qwen.json', type: 'qwen', supportsManualRefresh: true });
+    expect(h.calls).toEqual([['qwen.json', undefined]]);
+    h.resolve(undefined);
+    await pending;
+    expect(h.loads).toBe(1);
+    expect(h.mutations).toBe(1);
+  });
+
+  test('ignores a plugin credential without manual refresh support', async () => {
+    const h = harness();
+    await h.single({ name: 'qwen.json', type: 'qwen' });
+    expect(h.calls).toEqual([]);
+  });
 });
