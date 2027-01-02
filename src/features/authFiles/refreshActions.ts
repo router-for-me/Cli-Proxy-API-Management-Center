@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { TFunction } from 'i18next';
 import type { AuthFileRefreshResult } from '@/services/api/authFiles';
 import type { AuthFileItem, NotificationType } from '@/types';
-import { isRuntimeOnlyAuthFile, supportsAuthFileManualRefresh } from './constants';
+import { canManuallyRefreshAuthFile, isRuntimeOnlyAuthFile } from './constants';
 import { getAuthFileRefreshKey } from './manualRefresh';
 
 /** Single and all-credential refreshes exclude each other. */
@@ -56,7 +56,7 @@ export async function refreshAuthFile(
     !name ||
     item.disabled === true ||
     isRuntimeOnlyAuthFile(item) ||
-    !supportsAuthFileManualRefresh(item.type ?? item.provider) ||
+    !canManuallyRefreshAuthFile(item) ||
     pending.all ||
     pending.keys.has(key)
   ) {

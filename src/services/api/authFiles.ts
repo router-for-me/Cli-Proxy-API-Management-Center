@@ -308,6 +308,7 @@ const normalizeAuthFileEntry = (
   const priority = readIntegerField(entry['priority']);
   const weight = readIntegerField(entry['weight']);
   const supportsQuota = readBooleanField(entry['supports_quota'] ?? entry.supportsQuota);
+  const supportsManualRefresh = readTextField(entry, 'account_type').toLowerCase() === 'oauth';
   const quotaProvider =
     readTextField(entry, 'quota_provider') || readTextField(entry, 'quotaProvider');
   const quotaPluginId =
@@ -328,6 +329,7 @@ const normalizeAuthFileEntry = (
     runtimeOnly: readRuntimeOnlyField(entry),
     authIndex: normalizeRecentRequestAuthIndex(entry['auth_index'] ?? entry.authIndex),
     ...(supportsQuota !== undefined ? { supportsQuota } : {}),
+    ...(supportsManualRefresh ? { supportsManualRefresh: true } : {}),
     ...(quotaProvider ? { quotaProvider } : {}),
     quotaPluginId: quotaPluginId || undefined,
     recentRequests: normalizeRecentRequestBuckets(entry.recent_requests ?? entry.recentRequests),

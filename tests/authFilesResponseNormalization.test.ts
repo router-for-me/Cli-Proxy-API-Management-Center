@@ -1,4 +1,8 @@
 import { describe, expect, test } from 'bun:test';
+import {
+  canManuallyRefreshAuthFile,
+  supportsAuthFileManualRefresh,
+} from '@/features/authFiles/constants';
 import { normalizeAuthFilesResponse } from '../src/services/api/authFiles';
 import type { AuthFilesResponse } from '../src/types/authFile';
 
@@ -120,5 +124,56 @@ describe('auth-files response normalization', () => {
 
     expect(result.files[0]?.account).toBe('sk-live-abcd');
     expect(result.files[0]?.accountType).toBeUndefined();
+  });
+
+  test('derives supportsManualRefresh for OAuth plugin credentials without exposing account_type', () => {
+    const result = normalizeAuthFilesResponse(
+      responseWithRawFiles([{ name: 'qwen.json', type: 'qwen', account_type: ' OAuth ' }])
+    );
+
+    expect(result.files[0]?.supportsManualRefresh).toBe(true);
+    expect(result.files[0]?.accountType).toBeUndefined();
+  });
+
+  test('omits supportsManualRefresh for API-key and secret-looking account types', () => {
+    const result = normalizeAuthFilesResponse(
+      responseWithRawFiles([
+        { name: 'api-key.json', type: 'qwen', account: 'sk-live-abcd', account_type: 'api_key' },
+        {
+          name: 'secret.json',
+          type: 'qwen',
+          account: 'sk-live-abcd',
+          account_type: 'sk-live-abcd',
+        },
+      ])
+    );
+
+    for (const file of result.files) {
+      expect(file.supportsManualRefresh).toBeUndefined();
+      expect('supportsManualRefresh' in file).toBe(false);
+      expect(file.accountType).toBeUndefined();
+    }
+  });
+
+  test('recovers account_type oauth from a merged duplicate entry', () => {
+    const result = normalizeAuthFilesResponse(
+      responseWithRawFiles([
+        { name: 'qwen.json', source: 'file', path: '/auths/qwen.json', account_type: '' },
+        { name: 'qwen.json', source: 'memory', type: 'qwen', account_type: 'oauth' },
+      ])
+    );
+
+    expect(result.files).toHaveLength(1);
+    expect(result.files[0]?.supportsManualRefresh).toBe(true);
+    expect(result.files[0]?.accountType).toBeUndefined();
+  });
+
+  test('canManuallyRefreshAuthFile accepts built-in providers and OAuth-capable plugins only', () => {
+    expect(
+      canManuallyRefreshAuthFile({ name: 'qwen.json', type: 'qwen', supportsManualRefresh: true })
+    ).toBe(true);
+    expect(canManuallyRefreshAuthFile({ name: 'qwen.json', type: 'qwen' })).toBe(false);
+    expect(canManuallyRefreshAuthFile({ name: 'codex.json', type: 'codex' })).toBe(true);
+    expect(supportsAuthFileManualRefresh('devin')).toBe(false);
   });
 });

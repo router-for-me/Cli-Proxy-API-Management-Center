@@ -72,6 +72,8 @@ export interface AuthFileItem {
   authIndex?: string | number | null;
   /** Generic plugin quota capability advertised by CPA's auth-files API. */
   supportsQuota?: boolean;
+  /** True only when the backend reports an OAuth credential eligible for manual refresh. */
+  supportsManualRefresh?: boolean;
   quotaProvider?: string;
   /** Backend-selected quota plugin; authoritative when supplied by v8 credentials. */
   quotaPluginId?: string;
