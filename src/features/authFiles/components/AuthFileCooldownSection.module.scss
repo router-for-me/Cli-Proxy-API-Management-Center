@@ -136,6 +136,14 @@
   min-width: 0;
 }
 
+/* Button 会再包一层行内 span；vertical-align 去掉图标基线撑高的那几像素。 */
+.resetButtonContent {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  vertical-align: top;
+}
+
 .elapsed {
   color: var(--text-secondary);
 }
@@ -143,5 +151,88 @@
 @media (hover: hover) and (pointer: fine) {
   .summary:hover {
     background: var(--bg-secondary);
+  }
+}
+
+/* ---------- embedded：嵌在额度卡 / 冷却卡里，卡片自身的边框就是收尾 ---------- */
+
+.embedded {
+  border-bottom: 0;
+
+  /* 折叠时 summary 的点击区仍是 40px，只收回视觉上多出来的底部留白。 */
+  &:not([open]) {
+    margin-bottom: -8px;
+  }
+
+  .body {
+    padding-bottom: 0;
+  }
+
+  /* 末行自带 9px 下内边距，不再叠加外边距。 */
+  .foot {
+    margin-top: 0;
+  }
+}
+
+/* 与额度卡 .actionPill 同尺寸的描边药丸；琥珀色表明它作用于冷却而非额度。 */
+.embedded .foot .resetButton:global(.btn) {
+  gap: 6px;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-color: var(--warning-border);
+  border-radius: $radius-full;
+  background: none;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--warning-text);
+  white-space: nowrap;
+  transition:
+    transform var(--dur-press, 160ms) var(--ease-out-strong, ease-out),
+    border-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out),
+    background-color var(--dur-hover, 200ms) var(--ease-out-strong, ease-out);
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  /* 与 13px 图标同占位，切换到加载态时按钮宽度不变。 */
+  :global(.loading-spinner) {
+    width: 13px;
+    height: 13px;
+    border-width: 2px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .embedded .summary:hover {
+    background: none;
+
+    .chevron {
+      color: var(--text-primary);
+    }
+  }
+
+  .embedded .foot .resetButton:global(.btn):hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--warning-text) 55%, transparent);
+    background: var(--warning-bg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .embedded .foot .resetButton:global(.btn) {
+    transition: none;
+
+    &:active:not(:disabled) {
+      transform: none;
+    }
   }
 }

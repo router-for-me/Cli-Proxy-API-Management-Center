@@ -236,6 +236,7 @@ export function QuotaCard(props: QuotaCardProps) {
         ) : (
           <AuthFileCooldownSection
             snapshot={file.cooldownSnapshot}
+            embedded
             resetting={cooldownResetting}
             resetDisabled={!canRefresh || Boolean(cooldownResetting)}
             onReset={onClearCooldown}

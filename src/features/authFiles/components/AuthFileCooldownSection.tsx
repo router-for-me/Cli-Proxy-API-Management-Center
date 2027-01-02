@@ -12,6 +12,8 @@ import styles from './AuthFileCooldownSection.module.scss';
 export type AuthFileCooldownSectionProps = {
   snapshot?: AuthFileCooldownSnapshot;
   defaultOpen?: boolean;
+  /** Inside a card that supplies its own edge: no closing rule, compact pill action. */
+  embedded?: boolean;
   resetting?: boolean;
   resetDisabled?: boolean;
   onReset?: () => void;
@@ -20,6 +22,7 @@ export type AuthFileCooldownSectionProps = {
 export function AuthFileCooldownSection({
   snapshot,
   defaultOpen = false,
+  embedded = false,
   resetting = false,
   resetDisabled = false,
   onReset,
@@ -34,6 +37,7 @@ export function AuthFileCooldownSection({
     <CooldownDetails
       snapshot={snapshot}
       defaultOpen={defaultOpen}
+      embedded={embedded}
       resetting={resetting}
       resetDisabled={resetDisabled}
       onReset={onReset}
@@ -44,12 +48,14 @@ export function AuthFileCooldownSection({
 function CooldownDetails({
   snapshot,
   defaultOpen,
+  embedded,
   resetting,
   resetDisabled,
   onReset,
 }: {
   snapshot: AuthFileCooldownSnapshot;
   defaultOpen: boolean;
+  embedded: boolean;
   resetting: boolean;
   resetDisabled: boolean;
   onReset?: () => void;
@@ -76,7 +82,9 @@ function CooldownDetails({
   return (
     <details
       open={defaultOpen || undefined}
-      className={`${styles.section} ${elapsed ? styles.elapsed : ''}`}
+      className={`${styles.section} ${embedded ? styles.embedded : ''} ${
+        elapsed ? styles.elapsed : ''
+      }`}
     >
       <summary className={styles.summary}>
         <span className={styles.summaryContent}>
@@ -145,13 +153,16 @@ function CooldownDetails({
             <Button
               variant="secondary"
               size="sm"
+              className={styles.resetButton}
               onClick={onReset}
               loading={resetting}
               disabled={resetDisabled}
               title={t('auth_files.cooldown_reset_hint')}
             >
-              {!resetting && <IconRefreshCw size={14} />}
-              {t('auth_files.cooldown_reset_button')}
+              <span className={styles.resetButtonContent}>
+                {!resetting && <IconRefreshCw size={embedded ? 13 : 14} aria-hidden="true" />}
+                {t('auth_files.cooldown_reset_button')}
+              </span>
             </Button>
           )}
         </div>

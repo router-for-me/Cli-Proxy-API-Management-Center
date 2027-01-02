@@ -10,7 +10,12 @@ import {
 } from '@/features/authFiles/authFilesEvents';
 import { AuthFileCooldownSection } from '@/features/authFiles/components/AuthFileCooldownSection';
 import { ProviderTabs } from '@/features/authFiles/components/ProviderTabs';
-import { getAuthFileIcon, getTypeLabel } from '@/features/authFiles/constants';
+import {
+  getAuthFileIcon,
+  getThemeSurfaceIconBackground,
+  getTypeLabel,
+  isThemeSurfaceIconProvider,
+} from '@/features/authFiles/constants';
 import { useCooldownReset } from '@/features/authFiles/hooks/useAuthFilesData';
 import { useHeaderRefresh } from '@/hooks/useHeaderRefresh';
 import { apiClient, authFilesApi } from '@/services/api';
@@ -147,10 +152,10 @@ function CooldownList() {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
-        <div>
-          <h1>{t('nav.cooldowns')}</h1>
+        <div className={styles.copy}>
+          <h1 className={styles.title}>{t('nav.cooldowns')}</h1>
           {connected && !oldBackend && !error && (!loading || files.length > 0) && (
-            <p className={styles.meta}>
+            <p className={`${styles.meta} ${entries.length > 0 ? styles.metaCooling : ''}`}>
               {t('cooldowns_page.meta', {
                 count: entries.length,
                 records: entries.reduce((sum, entry) => sum + entry.summary.rows.length, 0),
@@ -160,23 +165,33 @@ function CooldownList() {
         </div>
         <div className={styles.actions}>
           {clearableEntries.length > 0 && (
-            <Button
-              variant="secondary"
-              disabled={disableControls || clearingAll || Object.keys(resetting).length > 0}
-              loading={clearingAll}
+            <button
+              type="button"
+              className={styles.secondaryAction}
               onClick={handleClearAll}
+              disabled={disableControls || clearingAll || Object.keys(resetting).length > 0}
+              aria-busy={clearingAll}
             >
+              {clearingAll && (
+                <IconRefreshCw size={14} className={styles.spinning} aria-hidden="true" />
+              )}
               {t('cooldowns_page.clear_all')}
-            </Button>
+            </button>
           )}
-          <Button
+          <button
+            type="button"
+            className={styles.primaryAction}
             onClick={loadFiles}
             disabled={!connected || loading || clearingAll}
-            loading={loading}
+            aria-busy={loading}
           >
-            {!loading && <IconRefreshCw size={14} />}
+            <IconRefreshCw
+              size={14}
+              className={loading ? styles.spinning : undefined}
+              aria-hidden="true"
+            />
             {t('common.refresh')}
-          </Button>
+          </button>
         </div>
       </header>
       {!connected ? (
@@ -193,7 +208,7 @@ function CooldownList() {
           description={t('cooldowns_page.empty_hint')}
         />
       ) : (
-        <>
+        <div className={styles.workbench}>
           <ProviderTabs
             types={tabs}
             counts={buildCooldownProviderCounts(entries)}
@@ -233,27 +248,43 @@ function CooldownList() {
                 const label = getTypeLabel(t, provider);
                 return (
                   <article className={styles.card} key={`${provider}:${file.name}:${authIndex}`}>
-                    <header className={styles.identity}>
-                      <ProviderArtwork
-                        provider={provider}
-                        src={getAuthFileIcon(provider, theme)}
-                        className={styles.icon}
+                    <header className={styles.head}>
+                      <span
+                        className={styles.iconWrap}
+                        style={
+                          isThemeSurfaceIconProvider(provider)
+                            ? { background: getThemeSurfaceIconBackground(theme) }
+                            : undefined
+                        }
                       >
-                        {label.slice(0, 1).toUpperCase()}
-                      </ProviderArtwork>
-                      <div>
-                        <h2>{displayName}</h2>
-                        <span>{label}</span>
-                        {file.disabled && (
-                          <span className={styles.disabled}>
-                            {t('auth_files.health_status_disabled')}
+                        <ProviderArtwork
+                          provider={provider}
+                          src={getAuthFileIcon(provider, theme)}
+                          className={styles.icon}
+                        >
+                          <span className={styles.iconFallback} aria-hidden="true">
+                            {label.slice(0, 1).toUpperCase()}
                           </span>
-                        )}
+                        </ProviderArtwork>
+                      </span>
+                      <div className={styles.identity}>
+                        <h2 className={styles.fileName} title={displayName}>
+                          {displayName}
+                        </h2>
+                        <p className={styles.provider}>
+                          {label}
+                          {file.disabled && (
+                            <span className={styles.disabled}>
+                              {t('auth_files.health_status_disabled')}
+                            </span>
+                          )}
+                        </p>
                       </div>
                     </header>
                     <AuthFileCooldownSection
                       snapshot={entry.snapshot}
                       defaultOpen
+                      embedded
                       resetting={Boolean(resetting[authIndex])}
                       resetDisabled={
                         disableControls || Boolean(resetting[authIndex]) || clearingAll
@@ -265,7 +296,7 @@ function CooldownList() {
               })}
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );
