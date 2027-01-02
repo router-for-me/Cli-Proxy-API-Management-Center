@@ -4,16 +4,16 @@ import { Button } from '@/components/ui/Button';
 import { IconChevronDown, IconRefreshCw } from '@/components/ui/icons';
 import { InfoTip } from '@/components/ui/Tooltip';
 import type { AuthFileCooldownSnapshot } from '@/types/authFile';
-import { createSharedClock } from '@/utils/time/sharedClock';
+import { cooldownClock } from '@/features/cooldowns/logic';
 import { formatDateTimeValue } from '@/utils/format';
 import { cooldownReasonKey, summarizeCooldowns } from '@/features/authFiles/cooldowns';
 import styles from './AuthFileCooldownSection.module.scss';
 
-// One timer for visible cooldown cards, never one interval/request per credential.
-const clock = createSharedClock({ intervalMs: 1000 });
-
 export type AuthFileCooldownSectionProps = {
   snapshot?: AuthFileCooldownSnapshot;
+  defaultOpen?: boolean;
+  /** Inside a card that supplies its own edge: no closing rule, compact pill action. */
+  embedded?: boolean;
   resetting?: boolean;
   resetDisabled?: boolean;
   onReset?: () => void;
@@ -21,6 +21,8 @@ export type AuthFileCooldownSectionProps = {
 
 export function AuthFileCooldownSection({
   snapshot,
+  defaultOpen = false,
+  embedded = false,
   resetting = false,
   resetDisabled = false,
   onReset,
@@ -34,6 +36,8 @@ export function AuthFileCooldownSection({
   return (
     <CooldownDetails
       snapshot={snapshot}
+      defaultOpen={defaultOpen}
+      embedded={embedded}
       resetting={resetting}
       resetDisabled={resetDisabled}
       onReset={onReset}
@@ -43,17 +47,25 @@ export function AuthFileCooldownSection({
 
 function CooldownDetails({
   snapshot,
+  defaultOpen,
+  embedded,
   resetting,
   resetDisabled,
   onReset,
 }: {
   snapshot: AuthFileCooldownSnapshot;
+  defaultOpen: boolean;
+  embedded: boolean;
   resetting: boolean;
   resetDisabled: boolean;
   onReset?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const now = useSyncExternalStore(clock.subscribe, clock.getSnapshot, clock.getSnapshot);
+  const now = useSyncExternalStore(
+    cooldownClock.subscribe,
+    cooldownClock.getSnapshot,
+    cooldownClock.getSnapshot
+  );
   const { rows, modelCount, credentialWide, earliestSeconds } = summarizeCooldowns(snapshot, now);
   const elapsed = earliestSeconds === 0;
   const duration = (seconds: number) => {
@@ -68,7 +80,12 @@ function CooldownDetails({
     : t('auth_files.cooldown_models', { count: modelCount });
 
   return (
-    <details className={`${styles.section} ${elapsed ? styles.elapsed : ''}`}>
+    <details
+      open={defaultOpen || undefined}
+      className={`${styles.section} ${embedded ? styles.embedded : ''} ${
+        elapsed ? styles.elapsed : ''
+      }`}
+    >
       <summary className={styles.summary}>
         <span className={styles.summaryContent}>
           <span className={styles.scope}>
@@ -136,13 +153,16 @@ function CooldownDetails({
             <Button
               variant="secondary"
               size="sm"
+              className={styles.resetButton}
               onClick={onReset}
               loading={resetting}
               disabled={resetDisabled}
               title={t('auth_files.cooldown_reset_hint')}
             >
-              {!resetting && <IconRefreshCw size={14} />}
-              {t('auth_files.cooldown_reset_button')}
+              <span className={styles.resetButtonContent}>
+                {!resetting && <IconRefreshCw size={embedded ? 13 : 14} aria-hidden="true" />}
+                {t('auth_files.cooldown_reset_button')}
+              </span>
             </Button>
           )}
         </div>

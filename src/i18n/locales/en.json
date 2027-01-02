@@ -117,6 +117,7 @@
     "oauth": "OAuth Login",
     "routing": "Routing",
     "quota_management": "Quota Management",
+    "cooldowns": "Cooldowns",
     "plugins": "Plugins",
     "config_management": "Config Panel",
     "logs": "Logs Viewer",
@@ -137,6 +138,7 @@
     "oauth": "OAuth authorization",
     "routing": "Priority tiers and failover",
     "quota_management": "OAuth credential quotas",
+    "cooldowns": "Local routing cooldowns",
     "plugins": "Install, update & configure",
     "logs": "Request tracing",
     "config_management": "Gateway configuration",
@@ -1707,6 +1709,20 @@
     "show_details": "Show details",
     "hide_details": "Hide details"
   },
+  "cooldowns_page": {
+    "meta": "Credentials: {{count}} · Cooldown records: {{records}}",
+    "clear_all": "Clear all shown",
+    "confirm": "Clear local routing cooldowns for the matching credentials ({{count}})? This does not restore upstream quota.",
+    "cleared": "Credentials cleared: {{count}}",
+    "failed": "Cleared: {{count}} · Failed: {{failed}}",
+    "unsupported": "This server does not report cooldowns",
+    "empty": "No active cooldowns",
+    "empty_hint": "Local routing cooldowns appear here when credentials hit upstream rate limits or errors.",
+    "search": "Search credentials, providers or models",
+    "no_matches": "No matching cooldowns",
+    "reset": "Reset filters",
+    "glance_badge": "Local cooldown"
+  },
   "quota_management": {
     "open_verification_link": "Open verification link",
     "search_label": "Search accounts",
@@ -2087,6 +2103,7 @@
     "toggle_collapse": "Collapse sidebar",
     "expand": "Expand",
     "collapse": "Collapse",
+    "cooldowns_count": "Credentials on cooldown: {{count}}",
     "auth_files_count": "Authentication files: {{count}}"
   },
   "footer": {

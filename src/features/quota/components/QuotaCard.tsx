@@ -1,3 +1,5 @@
+import { AuthFileCooldownSection } from '@/features/authFiles/components/AuthFileCooldownSection';
+import { hasCooldownRecords } from '@/features/cooldowns/logic';
 import { QuotaErrorMessage } from '@/features/quota/components/QuotaErrorMessage';
 import { ProviderArtwork } from '@/components/common/ProviderArtwork';
 /**
@@ -45,6 +47,8 @@ export type QuotaCardProps = {
    * false the full card. Undefined (other layouts) shows the full card with no toggle.
    */
   glance?: boolean;
+  cooldownResetting?: boolean;
+  onClearCooldown?: () => void;
   onToggleGlance?: () => void;
   /** Codex only: credentials in the panel sharing this account user's credit setting. */
   creditOverageSharedCount?: number;
@@ -61,6 +65,8 @@ export function QuotaCard(props: QuotaCardProps) {
     resetting,
     entranceDelayMs,
     glance,
+    cooldownResetting,
+    onClearCooldown,
     onToggleGlance,
     creditOverageSharedCount = 1,
     onRefresh,
@@ -223,6 +229,19 @@ export function QuotaCard(props: QuotaCardProps) {
           />
         )}
       </div>
+
+      {hasCooldownRecords(file) &&
+        (glance ? (
+          <span className={styles.cooldownBadge}>{t('cooldowns_page.glance_badge')}</span>
+        ) : (
+          <AuthFileCooldownSection
+            snapshot={file.cooldownSnapshot}
+            embedded
+            resetting={cooldownResetting}
+            resetDisabled={!canRefresh || Boolean(cooldownResetting)}
+            onReset={onClearCooldown}
+          />
+        ))}
 
       {status !== 'idle' && !glance && (
         <footer className={styles.actionRow}>
